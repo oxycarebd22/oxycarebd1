@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="bn" data-style="mix">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="pages.about_title">আমাদের সম্পর্কে</title>
+<!--I18N_DATA-->
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/assets/css/theme.css">
+<link rel="stylesheet" href="/assets/css/landing.css">
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="common.home">Home</a>
+<header class="site-header">
+  <div class="container">
+    <a class="logo" href="/">OxyCare <span>BD</span></a>
+    <nav class="site-nav" data-i18n-aria-label="common.menu" aria-label="Menu">
+      <a href="/#features" data-i18n="nav.features">Features</a>
+      <a href="/#templates" data-i18n="nav.templates">Templates</a>
+      <a href="/#pricing" data-i18n="nav.pricing">Pricing</a>
+      <a href="/contact" data-i18n="nav.contact">যোগাযোগ করুন</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-ghost" href="/app" data-i18n="nav.login">Login করুন</a>
+      <a class="btn" href="/app?mode=register" data-i18n="nav.get_started">শুরু করুন</a>
+    </div>
+  </div>
+</header>
+<main id="main"><div class="container prose">
+<h1 data-i18n="pages.about_title">আমাদের সম্পর্কে</h1>
+<p data-i18n="pages.about_p1">OxyCare BD বাংলাদেশের মানুষ আর ছোট business-কে কোনো coding ছাড়াই সহজ Website তৈরি আর Publish করতে সাহায্য করে।</p>
+<p data-i18n="pages.about_p2">আপনি Register করুন, একটা Template বেছে নিন, লেখা আর Image Edit করুন, তারপর Publish করুন। আপনার Site-এর নিজের web address পেয়ে যাবেন।</p>
+<p data-i18n="pages.about_p3">Free Plan আছে, আর বেশি Site আর Storage-এর জন্য Pro আর Business Plan আছে। Manual-এ bKash, Nagad, bank দিয়ে, অথবা Online-এ SSLCommerz (BDT) আর Stripe (USD) দিয়ে Payment করা যায়।</p>
+</div></main>
+<footer class="site-footer">
+  <div class="container">
+    <div>
+      <h3>OxyCare <span style="color:var(--brand)">BD</span></h3>
+      <p class="social-links">
+        <a href="{{SOCIAL_FACEBOOK}}">Facebook</a>
+        <a href="{{SOCIAL_X}}">X</a>
+        <a href="{{SOCIAL_LINKEDIN}}">LinkedIn</a>
+        <a href="{{SOCIAL_YOUTUBE}}">YouTube</a>
+        <a href="{{SOCIAL_INSTAGRAM}}">Instagram</a>
+      </p>
+    </div>
+    <div>
+      <h3 data-i18n="nav.features">Features</h3>
+      <ul>
+        <li><a href="/#features" data-i18n="nav.features">Features</a></li>
+        <li><a href="/#templates" data-i18n="nav.templates">Templates</a></li>
+        <li><a href="/#pricing" data-i18n="nav.pricing">Pricing</a></li>
+        <li><a href="/#how" data-i18n="nav.how">কীভাবে কাজ করে</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 data-i18n="pages.footer_about">আমাদের সম্পর্কে</h3>
+      <ul>
+        <li><a href="/about" data-i18n="pages.footer_about">আমাদের সম্পর্কে</a></li>
+        <li><a href="/contact" data-i18n="pages.footer_contact">যোগাযোগ করুন</a></li>
+        <li><a href="/app" data-i18n="nav.dashboard">Dashboard</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 data-i18n="pages.footer_terms">ব্যবহারের শর্তাবলি</h3>
+      <ul>
+        <li><a href="/terms" data-i18n="pages.footer_terms">ব্যবহারের শর্তাবলি</a></li>
+        <li><a href="/privacy" data-i18n="pages.footer_privacy">Privacy Policy</a></li>
+        <li><a href="/refund" data-i18n="pages.footer_refund">Refund Policy</a></li>
+        <li><a href="/cookies" data-i18n="pages.footer_cookies">Cookies</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© {{YEAR}} {{COMPANY_NAME}}। সর্বস্বত্ব সংরক্ষিত।</span>
+    <span class="lang-switch"> · <a href="?lang=en">English</a> · <a href="?lang=bn-mix">বাংলা</a></span>
+  </div>
+</footer>
+<div id="toasts" aria-live="polite"></div>
+<script src="/assets/js/i18n.js" defer></script>
+<script src="/assets/js/ui.js" defer></script>
+</body>
+</html>

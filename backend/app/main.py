@@ -1302,6 +1302,14 @@ def _html_page(request: Request, relpath: str, status_code: int = 200) -> HTMLRe
             text = text.replace("{{" + _token + "}}", _html.escape(_url, quote=True))
         else:
             text = re.sub(_pat, "", text, flags=re.DOTALL)
+    # Hide company contact rows whose env value is not configured.
+    for _field, _val in (("email", config.SUPPORT_EMAIL), ("phone", config.SUPPORT_PHONE),
+                         ("address", config.COMPANY_ADDRESS)):
+        if not (_val or "").strip():
+            text = re.sub(
+                r'<p[^>]*class="[^"]*company-field[^"]*"[^>]*data-field="' + _field + r'"[^>]*>.*?</p>',
+                "", text, flags=re.DOTALL,
+            )
     if not config.SHOW_LANG_SWITCH:
         text = re.sub(
             r'<(span|p)[^>]*class="[^"]*lang-switch[^"]*"[^>]*>.*?</\1>',
