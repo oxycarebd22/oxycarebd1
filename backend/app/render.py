@@ -87,8 +87,9 @@ def _valid_color(color) -> str:
 
 
 def _img(site) -> str:
-    if getattr(site, "hero_image_id", None):
-        return f'<img class="hero-img" src="/media/{site.hero_image_id}" alt="">'
+    pub = getattr(site, "hero_public_id", None) or getattr(site, "hero_image_id", None)
+    if pub:
+        return f'<img class="hero-img" src="/media/{pub}" alt="">'
     return ""
 
 
@@ -140,7 +141,8 @@ def render_site(site, lang: str | None = None) -> str:
     title_e = html.escape(title)
     hero_e = html.escape(hero)
     desc_e = html.escape(hero[:160])
-    og_image = f"/media/{site.hero_image_id}" if site.hero_image_id else ""
+    _pub = getattr(site, "hero_public_id", None) or getattr(site, "hero_image_id", None)
+    og_image = f"/media/{_pub}" if _pub else ""
     head = _head(title_e, desc_e, color, lang, available_langs(site), og_image)
     img = _img(site)
 

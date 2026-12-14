@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..database import db_ok
-from ..deps import get_db
+from ..deps import get_db, require_role
 from ..i18n import COOKIE_NAME, lang_headers, pick_lang, wants_cookie
 from ..models import ContactMessage, Site
 from ..render import source_lang_of
@@ -21,17 +21,18 @@ from ..services.publish import os_writable
 
 
 @router.get("/api/health")
-def health():
-    return {"status": "ok", "database": "ok" if db_ok() else "FAIL",
-            "env": config.APP_ENV, "payment_mode": config.PAYMENT_MODE}
+def health(request: Request):
+    engine = getattr(request.app.state, "engine", None)
+    return {"status": "ok", "database": "ok" if db_ok(engine) else "FAIL"}
 
 
 @router.get("/api/debug/connections")
-def debug_connections():
-    """Connection checklist. Shows configured/not-configured only — never secrets."""
+def debug_connections(request: Request, admin=Depends(require_role("admin", "super_admin"))):
+    """Admin-only connection checklist (Wave 2.11). Booleans only — never secrets."""
+    engine = getattr(request.app.state, "engine", None)
     storage_ok = config.PUBLISH_DIR.exists() and os_writable(config.PUBLISH_DIR)
     return {
-        "database": {"connected": db_ok(), "type": "sqlite-dev" if config.DATABASE_URL.startswith("sqlite") else "postgres"},
+        "database": {"connected": db_ok(engine), "type": "sqlite-dev" if config.DATABASE_URL.startswith("sqlite") else "postgres"},
         "jwt_secret": {"configured": config.JWT_SECRET != "dev-only-change-me-in-production"},
         "publish_storage": {"connected": storage_ok, "path": str(config.PUBLISH_DIR)},
         "email_smtp": {"connected": bool(config.SMTP_HOST), "note": "blank = dev mode, no mails sent"},

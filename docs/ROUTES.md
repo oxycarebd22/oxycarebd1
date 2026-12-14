@@ -4,6 +4,8 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 
 - `GET /` — Landing Page
 - `GET /about` —  Page Route
+- `GET /api/admin/audit` — Admin Audit
+- `GET /api/admin/audit/export.csv` — Admin Audit Export
 - `GET /api/admin/contact-messages` — Admin Contact Messages
 - `POST /api/admin/contact-messages/{message_id}/read` — Admin Contact Read
 - `GET /api/admin/dashboard` — Admin Dashboard
@@ -18,14 +20,29 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `POST /api/admin/subscriptions/send-expiry-warnings` — Send Expiry Warnings Endpoint
 - `GET /api/admin/users` — Admin Users
 - `PATCH /api/admin/users/{user_id}` — Update User
+- `POST /api/auth/2fa/disable` — Totp Disable
+- `POST /api/auth/2fa/enroll` — Totp Enroll
+- `POST /api/auth/2fa/verify` — Totp Verify
+- `POST /api/auth/change-password` — Change Password
+- `POST /api/auth/forgot-password` — Forgot Password
 - `POST /api/auth/login` — Login
+- `POST /api/auth/logout` — Logout
+- `POST /api/auth/logout-all` — Logout All
 - `GET /api/auth/me` — Me
+- `POST /api/auth/mfa` — Mfa Verify
+- `POST /api/auth/refresh` — Refresh
 - `POST /api/auth/register` — Register
+- `POST /api/auth/resend-verification` — Resend Verification
+- `POST /api/auth/reset-password` — Reset Password
+- `GET /api/auth/sessions` — List Sessions
+- `DELETE /api/auth/sessions/{session_id}` — Delete Session
+- `POST /api/auth/verify-email` — Verify Email
 - `POST /api/contact` — Public Contact
 - `GET /api/debug/connections` — Debug Connections
 - `GET /api/employee/dashboard` — Employee Dashboard
 - `GET /api/employee/users` — Employee Users
 - `GET /api/health` — Health
+- `GET /api/me/usage` — My Usage
 - `GET /api/media` — List Media
 - `POST /api/media` — Upload Media
 - `DELETE /api/media/{media_id}` — Delete Media
@@ -50,7 +67,7 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /contact` —  Page Route
 - `GET /cookies` —  Page Route
 - `GET /landing` — Landing Page Alias
-- `GET /media/{media_id}` — Serve Media
+- `GET /media/{public_id}` — Serve Media
 - `GET /privacy` —  Page Route
 - `GET /refund` —  Page Route
 - `GET /site/{subdomain}` — Serve Site

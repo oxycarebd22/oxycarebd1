@@ -11,12 +11,14 @@ from ..deps import get_current_user, get_db
 from ..models import Media, Site, User, utcnow
 from ..schemas import ROLES, TEMPLATES, SiteIn, SiteUpdateIn  # noqa: F401
 from ..services.out import site_out
-from ..services.publish import get_owned_site, write_published
+from ..services.plans import check_publish_limit, check_site_limit, require_verified
+from ..services.publish import get_owned_site, remove_published, write_published
 from ..services.site_logic import _apply_manual_translations, _autofill_translations, _check_source_lang, slugify
 
 
 @router.post("/api/sites")
 def create_site(body: SiteIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    check_site_limit(db, user)
     if body.template not in TEMPLATES:
         raise HTTPException(422, f"Unknown template. Use one of {sorted(TEMPLATES)}")
     if body.hero_image_id:
@@ -53,11 +55,19 @@ def publish_site(site_id: int, db: Session = Depends(get_db), user: User = Depen
         raise HTTPException(404, "Site not found")
     if s.status == "suspended":
         raise HTTPException(403, "Site suspended by admin")
+    require_verified(user)
+    check_publish_limit(db, user, s)
     _autofill_translations(db, s)
-    write_published(s)
-    s.status = "published"
-    s.published_at = utcnow()
-    db.commit(); db.refresh(s)
+    try:
+        write_published(s, db)
+        s.status = "published"
+        s.published_at = utcnow()
+        db.commit()
+    except Exception:
+        db.rollback()
+        remove_published(s)  # compensating cleanup (Wave 2.12)
+        raise
+    db.refresh(s)
     return site_out(s)
 
 
@@ -66,7 +76,9 @@ def unpublish_site(site_id: int, db: Session = Depends(get_db), user: User = Dep
     s = db.get(Site, site_id)
     if not s or (user.role == "user" and s.owner_id != user.id):
         raise HTTPException(404, "Site not found")
-    s.status = "draft"; db.commit(); db.refresh(s)
+    s.status = "draft"
+    remove_published(s)
+    db.commit(); db.refresh(s)
     return site_out(s)
 
 
@@ -95,8 +107,8 @@ def update_site(site_id: int, body: SiteUpdateIn, db: Session = Depends(get_db),
     _autofill_translations(db, s)
     db.refresh(s)
     republished = False
-    if s.status == "published":  # editor saves go live immediately
-        write_published(s)
+    if s.status == "published":  # editor saves go live immediately (legacy PUT)
+        write_published(s, db)
         republished = True
     out = site_out(s)
     out["republished"] = republished

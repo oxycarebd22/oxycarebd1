@@ -19,15 +19,17 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)
+from conftest import verify_registered_user
 
 
 def auth(email, password, name="Test User"):
     r = client.post("/api/auth/register", json={"name": name, "email": email, "password": password})
+    verify_registered_user(client, app, email)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 
-def login(email, pw="admin12345"):
+def login(email, pw="AdminPass123!"):
     r = client.post("/api/auth/login", json={"email": email, "password": pw})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
@@ -50,13 +52,13 @@ def test_checkout_requires_login():
 
 
 def test_checkout_free_plan_rejected():
-    h = auth("pay1@example.com", "password123")
+    h = auth("pay1@example.com", "Password123!")
     r = client.post("/api/payments/checkout", headers=h, json={"plan_id": 1, "gateway": "stripe", "currency": "USD"})
     assert r.status_code == 400
 
 
 def test_checkout_invalid_gateway():
-    h = auth("pay2@example.com", "password123")
+    h = auth("pay2@example.com", "Password123!")
     r = client.post("/api/payments/checkout", headers=h, json={"plan_id": 2, "gateway": "unknown", "currency": "USD"})
     assert r.status_code == 400
 
@@ -74,7 +76,7 @@ def test_checkout_stripe_configured(monkeypatch):
     
     monkeypatch.setattr(stripe.checkout.Session, "create", mock_create)
     
-    h = auth("pay3@example.com", "password123")
+    h = auth("pay3@example.com", "Password123!")
     r = client.post("/api/payments/checkout", headers=h, json={"plan_id": 2, "gateway": "stripe", "currency": "USD"})
     assert r.status_code == 200, r.text
     data = r.json()
@@ -98,7 +100,7 @@ def test_checkout_sslcommerz_configured(monkeypatch):
     
     monkeypatch.setattr(httpx, "post", mock_post)
     
-    h = auth("pay4@example.com", "password123")
+    h = auth("pay4@example.com", "Password123!")
     r = client.post("/api/payments/checkout", headers=h, json={"plan_id": 2, "gateway": "sslcommerz", "currency": "BDT"})
     assert r.status_code == 200, r.text
     data = r.json()
@@ -112,7 +114,7 @@ def test_stripe_webhook_idempotent(monkeypatch):
 
     import stripe
     
-    h = auth("pay5@example.com", "password123")
+    h = auth("pay5@example.com", "Password123!")
     user = client.get("/api/auth/me", headers=h).json()
     user_id = user["id"]
     session_id = f"cs_test_{uuid.uuid4().hex[:12]}"
@@ -175,7 +177,7 @@ def test_sslcommerz_webhook_idempotent(monkeypatch):
     
     monkeypatch.setattr(httpx, "post", mock_post)
     
-    h = auth("pay6@example.com", "password123")
+    h = auth("pay6@example.com", "Password123!")
     user = client.get("/api/auth/me", headers=h).json()
     user_id = user["id"]
     
@@ -210,7 +212,7 @@ def test_invoice_list_after_payment(monkeypatch):
 
     import stripe
     
-    h = auth("pay7@example.com", "password123")
+    h = auth("pay7@example.com", "Password123!")
     user = client.get("/api/auth/me", headers=h).json()
     user_id = user["id"]
     session_id = f"cs_test_{uuid.uuid4().hex[:12]}"
@@ -263,7 +265,7 @@ def test_expire_check_downgrades():
     from app.main import utcnow
     from app.models import Plan, Subscription, User
     
-    h = auth("pay8@example.com", "password123")
+    h = auth("pay8@example.com", "Password123!")
     user = client.get("/api/auth/me", headers=h).json()
     
     # Create expired subscription

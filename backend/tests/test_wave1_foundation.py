@@ -37,14 +37,14 @@ def test_money_all_gateway_currency_pairs():
 
 
 def test_password_new_and_legacy_formats_and_rehash():
-    h = hash_password("password123")
+    h = hash_password("Password123!")
     assert h.startswith("pbkdf2_sha256$600000$")
-    assert verify_password("password123", h)
+    assert verify_password("Password123!", h)
     assert not needs_rehash(h)
     salt = b"\x01" * 16
-    dk = hashlib.pbkdf2_hmac("sha256", b"password123", salt, 200_000)
+    dk = hashlib.pbkdf2_hmac("sha256", b"Password123!", salt, 200_000)
     legacy = f"pbkdf2${salt.hex()}${dk.hex()}"
-    assert verify_password("password123", legacy)
+    assert verify_password("Password123!", legacy)
     assert not verify_password("wrong-password", legacy)
     assert needs_rehash(legacy)
 
@@ -62,11 +62,11 @@ def test_two_apps_do_not_share_state(isolated_settings, make_client):
     )
     c2, _ = make_client(s2)
     email = f"iso-{uuid.uuid4().hex[:8]}@example.com"
-    r = c1.post("/api/auth/register", json={"name": "Iso User", "email": email, "password": "password123"})
+    r = c1.post("/api/auth/register", json={"name": "Iso User", "email": email, "password": "Password123!"})
     assert r.status_code == 200, r.text
     # Same credentials must not exist in app 2 (fresh DB + engine).
-    assert c2.post("/api/auth/login", json={"email": email, "password": "password123"}).status_code == 401
-    assert c1.post("/api/auth/login", json={"email": email, "password": "password123"}).status_code == 200
+    assert c2.post("/api/auth/login", json={"email": email, "password": "Password123!"}).status_code == 401
+    assert c1.post("/api/auth/login", json={"email": email, "password": "Password123!"}).status_code == 200
 
 
 def test_error_envelope_and_request_id(isolated_client):
@@ -94,9 +94,11 @@ def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
     assert {"users", "plans", "sites", "alembic_version"} <= set(inspect(engine).get_table_names())
     downgrade_to(engine, "-1", database_url=url)
     names_after_down = set(inspect(engine).get_table_names())
-    assert "plans" not in names_after_down
+    # Head is now 0002_security: downgrading one step drops its tables, keeps baseline.
+    assert "refresh_sessions" not in names_after_down
+    assert "plans" in names_after_down
     run_migrations(engine, database_url=url)
-    assert "plans" in set(inspect(engine).get_table_names())
+    assert "refresh_sessions" in set(inspect(engine).get_table_names())
 
 
 def test_alembic_upgrade_legacy_archive_db(tmp_path):

@@ -110,7 +110,7 @@
   function skeletonInto(container, count) {
     container.replaceChildren();
     for (var i = 0; i < (count || 3); i++) {
-      container.appendChild(h("div", { class: "skeleton", style: "height:44px;margin-bottom:10px" }));
+      container.appendChild(h("div", { class: "skeleton skeleton-row" }));
     }
   }
 

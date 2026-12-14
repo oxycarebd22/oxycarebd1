@@ -50,7 +50,7 @@ def test_contact_form_validation_and_store():
     assert ok.status_code == 200, ok.text
     assert ok.json()["ok"] is True
 
-    login = client.post("/api/auth/login", json={"email": "admin@oxycarebd.local", "password": "admin12345"})
+    login = client.post("/api/auth/login", json={"email": "admin@oxycarebd.local", "password": "AdminPass123!"})
     assert login.status_code == 200, login.text
     admin = {"Authorization": f"Bearer {login.json()['token']}"}
     msgs = client.get("/api/admin/contact-messages", headers=admin)
@@ -64,7 +64,7 @@ def test_contact_honeypot_stores_nothing():
         "name": "Bot", "email": bot_email, "message": "spam spam spam spam",
         "website": "http://spam.example"})
     assert r.status_code == 200  # pretend success
-    login = client.post("/api/auth/login", json={"email": "admin@oxycarebd.local", "password": "admin12345"})
+    login = client.post("/api/auth/login", json={"email": "admin@oxycarebd.local", "password": "AdminPass123!"})
     admin = {"Authorization": f"Bearer {login.json()['token']}"}
     msgs = client.get("/api/admin/contact-messages", headers=admin).json()
     assert not any(m["email"] == bot_email for m in msgs)

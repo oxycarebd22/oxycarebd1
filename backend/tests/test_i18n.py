@@ -17,6 +17,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)
+from conftest import verify_registered_user
+
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 I18N_DIR = os.path.join(ROOT, "frontend", "assets", "i18n")
 
@@ -101,7 +103,8 @@ def test_bangla_site_served_to_banglish_visitor():
     # earlier tests, which would (correctly) serve the English version.
     c = TestClient(app)
     email = f"lang-{uuid.uuid4().hex[:10]}@example.com"
-    r = client.post("/api/auth/register", json={"name": "Lang User", "email": email, "password": "password123"})
+    r = client.post("/api/auth/register", json={"name": "Lang User", "email": email, "password": "Password123!"})
+    verify_registered_user(client, app, email)
     h = {"Authorization": f"Bearer {r.json()['token']}"}
     sub = f"langtest-{uuid.uuid4().hex[:8]}"
     r = client.post("/api/sites", headers=h, json={

@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)
+from conftest import verify_registered_user
 
 
 class FakeResp:
@@ -58,7 +59,8 @@ def enable_libre(monkeypatch, calls, **kw):
 
 def auth():
     email = f"tr-{uuid.uuid4().hex[:10]}@example.com"
-    r = client.post("/api/auth/register", json={"name": "Tr User", "email": email, "password": "password123"})
+    r = client.post("/api/auth/register", json={"name": "Tr User", "email": email, "password": "Password123!"})
+    verify_registered_user(client, app, email)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
@@ -134,6 +136,7 @@ def test_autofill_on_publish_and_manual_override_preserved(monkeypatch):
     assert 'lang="bn"' in page.text
 
     # Manual Banglish title must survive a later auto-translation pass.
+    h = auth()  # fresh user: first user is at the Free 1-site limit (Wave 2)
     sub2 = f"manual-{uuid.uuid4().hex[:8]}"
     r = client.post("/api/sites", headers=h, json={
         "name": "Shop2", "subdomain": sub2, "template": "business",

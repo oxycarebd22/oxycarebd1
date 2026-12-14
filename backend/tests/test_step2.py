@@ -13,17 +13,21 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)
+from conftest import verify_registered_user
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de"
+    "0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082")
 
 
 def reg(email, name="T User"):
-    r = client.post("/api/auth/register", json={"name": name, "email": email, "password": "password123"})
+    r = client.post("/api/auth/register", json={"name": name, "email": email, "password": "Password123!"})
+    verify_registered_user(client, app, email)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}, r.json()["user"]
 
 
-def login(email, pw="admin12345"):
+def login(email, pw="AdminPass123!"):
     r = client.post("/api/auth/login", json={"email": email, "password": pw})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
@@ -65,7 +69,8 @@ def test_media_upload_serve_delete_and_type_check():
                     files={"file": ("pic.png", PNG, "image/png")})
     assert r.status_code == 200, r.text
     mid = r.json()["id"]
-    img = client.get(f"/media/{mid}")
+    pub = r.json()["public_id"]  # Wave 2: public URL is the random id, not numeric
+    img = client.get(r.json()["url"])
     assert img.status_code == 200 and img.content[:4] == b"\x89PNG"
 
     bad = client.post("/api/media", headers=h,
@@ -76,11 +81,12 @@ def test_media_upload_serve_delete_and_type_check():
     s = make_site(h, "media-shop")
     client.put(f"/api/sites/{s['id']}", headers=h, json={"hero_image_id": mid})
     client.post(f"/api/sites/{s['id']}/publish", headers=h)
-    assert f"/media/{mid}" in client.get("/site/media-shop/").text
+    assert f"/media/{pub}" in client.get("/site/media-shop/").text
 
     assert client.delete(f"/api/media/{mid}", headers=h).status_code == 200
-    assert client.get(f"/media/{mid}").status_code == 404
-    assert f"/media/{mid}" not in client.get("/site/media-shop/").text
+    assert client.get(f"/media/{pub}").status_code == 404
+    assert client.get(f"/media/{mid}").status_code == 404  # numeric route removed
+    assert f"/media/{pub}" not in client.get("/site/media-shop/").text
 
 
 def test_admin_panel_suspend_and_employee_ticket_flow():

@@ -4,10 +4,13 @@ from .. import config
 from ..models import Plan, Subscription, User, utcnow
 
 
-def send_email(to: str, subject: str, body: str):
-    """Send email via SMTP. In dev mode (no SMTP_HOST), just log."""
+def send_email(to: str, subject: str, body: str, outbox=None):
+    """Send email via SMTP. In dev mode (no SMTP_HOST), log + capture to the
+    app's dev outbox (tests/e2e hook; never used when SMTP is configured)."""
     if not config.SMTP_HOST:
-        print(f"[DEV EMAIL] To: {to} | Subject: {subject} | Body: {body[:100]}...")
+        if outbox is not None:
+            outbox.append({"to": to, "subject": subject, "body": body})
+        print(f"[DEV EMAIL] To: {to} | Subject: {subject}")
         return True
     try:
         import smtplib

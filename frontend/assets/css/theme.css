@@ -65,6 +65,9 @@ body {
   line-height: 1.6; font-size: 16px;
 }
 html[data-style="mix"] body { line-height: 1.7; }
+.u-center{text-align:center}.u-center-mt{text-align:center;margin-top:32px}.card-gap{margin-bottom:16px}
+.card-gap-lg{margin-bottom:24px}.brand-accent{color:var(--brand)}.hp-field{display:none}
+.row-gap{display:flex;gap:10px;flex-wrap:wrap}.skeleton-row{height:44px;margin-bottom:10px}
 html[data-style="mix"] .btn, html[data-style="mix"] nav a { letter-spacing: 0; text-transform: none; }
 img { max-width: 100%; }
 a { color: var(--brand); }

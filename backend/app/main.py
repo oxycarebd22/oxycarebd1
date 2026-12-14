@@ -13,11 +13,13 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import config
 from .config import Settings
-from .database import Base, make_engine, make_session_factory
+from .database import make_engine, make_session_factory
+from .deps import enforce_token_policy
 from .errors import envelope
 from .models import Plan, User, utcnow  # noqa: F401  (utcnow re-exported for tests)
-from .security import hash_password
+from .security_headers import SecurityMiddleware
 from .services.billing import format_amount  # noqa: F401  (re-exported for tests)
+from .services.security_ops import RateLimiter
 
 logger = logging.getLogger("oxycarebd")
 
@@ -45,43 +47,7 @@ class _RequestIdMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def _seed(db, settings: Settings) -> None:
-    if db.query(Plan).count() == 0:
-        db.add_all([
-            Plan(name="Free", price_bdt=0, price_usd=0, max_sites=1, storage_mb=100, custom_domain="no"),
-            Plan(name="Pro", price_bdt=499, price_usd=900, max_sites=5, storage_mb=5120, custom_domain="yes"),
-            Plan(name="Business", price_bdt=1499, price_usd=2500, max_sites=25, storage_mb=25600, custom_domain="yes"),
-        ])
-        db.commit()
-    if db.query(User).filter(User.email == settings.bootstrap_admin_email).first() is None:
-        free = db.query(Plan).filter(Plan.name == "Free").first()
-        db.add(User(
-            name=settings.bootstrap_admin_name,
-            email=settings.bootstrap_admin_email,
-            hashed_password=hash_password(settings.bootstrap_admin_password),
-            role="super_admin",
-            plan_id=free.id if free else None,
-        ))
-        db.commit()
-
-
-def init_db_for(settings: Settings, engine, session_factory) -> None:
-    """Migrate + seed one app's database (used by lifespan and legacy init_db)."""
-    config.validate_config(settings)
-    _apply(settings)
-    settings.ensure_dirs()
-    is_sqlite = settings.database_url.startswith("sqlite")
-    if is_sqlite or settings.auto_migrate:
-        from .migrate import run_migrations
-
-        run_migrations(engine, database_url=settings.database_url)
-    else:
-        Base.metadata.create_all(bind=engine)
-    db = session_factory()
-    try:
-        _seed(db, settings)
-    finally:
-        db.close()
+from .services.bootstrap import init_db_for  # noqa: E402,F401  (re-exported)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -101,9 +67,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.settings = settings
     application.state.engine = make_engine(settings.database_url)
     application.state.session_factory = make_session_factory(application.state.engine)
+    application.state.rate_limiter = RateLimiter()
+    application.state.dev_outbox = []  # dev-mode email capture (tests/e2e hooks)
+    application.state.authz_check = enforce_token_policy
     _apply(settings)
 
     application.add_middleware(_RequestIdMiddleware)
+    application.add_middleware(SecurityMiddleware)
 
     @application.exception_handler(StarletteHTTPException)
     async def _http_handler(request: Request, exc: StarletteHTTPException):

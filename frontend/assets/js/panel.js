@@ -3,7 +3,7 @@
   "use strict";
   var h = window.UI.h;
   var t = window.t;
-  var TOKEN_KEY = "hy_token";
+  var MEM_TOKEN = "";  // access token in memory only (Wave 2, D4)
   var state = { me: null, sites: [], media: [], plans: [], tickets: [], view: "overview", editorOther: null };
 
   var VIEW_TITLES = {
@@ -15,7 +15,8 @@
   var LOADERS = {};
 
   function $(id) { return document.getElementById(id); }
-  function token() { return localStorage.getItem(TOKEN_KEY) || ""; }
+  function token() { return MEM_TOKEN; }
+  function setToken(v) { MEM_TOKEN = v || ""; }
   function isStaff() { return state.me && ["employee", "admin", "super_admin"].indexOf(state.me.role) >= 0; }
   function isAdmin() { return state.me && ["admin", "super_admin"].indexOf(state.me.role) >= 0; }
 
@@ -28,6 +29,12 @@
     return data.error || data.message || "";
   }
 
+  function refreshOnce() {
+    return fetch(location.origin + "/api/auth/refresh", { method: "POST", credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { if (data && data.token) { setToken(data.token); return true; } return false; })
+      .catch(function () { return false; });
+  }
   function api(path, opts) {
     opts = opts || {};
     var headers = {};
@@ -35,6 +42,7 @@
     if (token()) headers["Authorization"] = "Bearer " + token();
     return fetch(location.origin + path, {
       method: opts.method || "GET",
+      credentials: "same-origin",
       headers: headers,
       body: opts.form ? opts.body : (opts.body != null ? JSON.stringify(opts.body) : undefined)
     }).then(function (r) {
@@ -42,14 +50,36 @@
         var data = null;
         try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
         if (!r.ok) {
-          if (r.status === 401) { /* keep token; caller decides */ }
+          if (r.status === 401 && !opts._retried && path.indexOf("/api/auth/") !== 0) {
+            return refreshOnce().then(function (ok) {
+              if (ok) return api(path, Object.assign({}, opts, { _retried: true }));
+              var err = new Error(window.I18N.translateServerError(detailText(data)));
+              err.status = r.status;
+              throw err;
+            });
+          }
           var err = new Error(window.I18N.translateServerError(detailText(data)));
           err.status = r.status;
+          err.code = data && data.code;
           throw err;
         }
         return data;
       });
     });
+  }
+  function completeLogin(r) {
+    if (r && r.mfa_token) {
+      var code = window.prompt(t("security.enter_code"));  // interim (Wave 4: dedicated MFA view)
+      if (!code) return Promise.reject(new Error(t("errors.generic")));
+      return api("/api/auth/mfa", { method: "POST", body: { code: code, mfa_token: r.mfa_token } })
+        .then(function (r2) { setToken(r2.token); return afterLogin(); });
+    }
+    if (r && r.mfa_enroll_required) {
+      setToken(r.token);
+      return afterLogin();  // limited token reaches only 2FA enrol endpoints (Wave 4 UI)
+    }
+    setToken(r.token);
+    return afterLogin();
   }
 
   function showFormError(boxId, err) {
@@ -84,7 +114,7 @@
     return h("div", { class: "card stat" }, h("div", { class: "big", text: String(big) }), h("div", { text: label }), extra || null);
   }
   function meter(used, limit) {
-    return h("div", { class: "meter" }, h("i", { style: "width:" + pct(used, limit) + "%" }));
+    return h("div", { class: "meter" }, h("i", { class: "meter-w" + Math.round(pct(used, limit) / 10) * 10 }));
   }
 
   /* ---------- auth ---------- */
@@ -117,8 +147,9 @@
     });
   }
   function doLogout() {
-    localStorage.removeItem(TOKEN_KEY);
+    setToken("");
     state.me = null;
+    fetch(location.origin + "/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(function () {});
     showAuth("login");
   }
 
@@ -238,7 +269,7 @@
       var card = h("article", { class: "card site-card" },
         h("div", { class: "row" },
           h("div", { class: "grow" },
-            h("h3", { text: s.name, style: "margin:0 0 4px" }),
+            h("h3", { class: "u-m0b4", text: s.name }),
             h("div", { text: s.subdomain }),
             h("div", { text: s.title || "" })),
           statusBadge(s.status),
@@ -395,13 +426,13 @@
               .catch(function (e) { window.UI.toast(e.message, "error"); })
               .then(function () { window.UI.setLoading(send, false); });
           });
-          repliesBox.appendChild(h("div", { style: "display:flex;gap:8px;margin-top:8px" }, input, send));
+          repliesBox.appendChild(h("div", { class: "u-flex-gap8 u-mt8" }, input, send));
         }
       }).catch(function (e) { window.UI.toast(e.message, "error"); });
     });
     var kids = [
-      h("div", { class: "row", style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center" },
-        h("strong", { text: tk.subject, style: "flex:1;min-width:160px" }),
+      h("div", { class: "row u-flex-gap10" },
+        h("strong", { class: "u-grow", text: tk.subject }),
         h("span", { class: "badge " + (tk.status === "open" ? "badge-info" : "badge-warning"), text: tk.status }),
         toggle)
     ];
@@ -417,7 +448,7 @@
       kids[0].appendChild(closeBtn);
     }
     kids.push(repliesBox);
-    return h("article", { class: "card", style: "margin-bottom:12px" }, kids);
+    return h("article", { class: "card u-mb12" }, kids);
   }
 
   /* ---------- admin / staff ---------- */
@@ -458,7 +489,7 @@
         });
         kids.push(vb);
       }
-      box.appendChild(h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)" }, kids,
+      box.appendChild(h("div", { class: "u-flex-gap10 u-rowline" }, kids,
         h("span", { class: "badge", text: o.status })));
     });
   }
@@ -488,7 +519,7 @@
       });
       act.push(toggleBtn);
       if (state.me && state.me.role === "super_admin") {
-        var roleSel = h("select", { class: "input", style: "width:auto;min-height:36px" });
+        var roleSel = h("select", { class: "input u-w-auto" });
         ["user", "employee", "admin", "super_admin"].forEach(function (r) {
           var o = h("option", { value: r, text: r });
           if (r === u.role) o.selected = true;
@@ -509,7 +540,7 @@
         h("td", { text: u.name }), h("td", { text: u.email }), h("td", { text: u.role }),
         h("td", { text: planName ? planName.name : String(u.plan_id || "") }),
         h("td", null, h("span", { class: "badge " + (u.status === "active" ? "badge-success" : "badge-danger"), text: u.status })),
-        h("td", null, h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, act))));
+        h("td", null, h("div", { class: "u-flex-gap8" }, act))));
     });
     box.appendChild(h("div", { class: "tblwrap" }, h("table", { class: "tbl" }, h("tbody", null, rows))));
   }
@@ -536,7 +567,7 @@
         });
         kids.push(rb);
       }
-      box.appendChild(h("div", { style: "padding:10px 0;border-bottom:1px solid var(--border)" }, kids));
+      box.appendChild(h("div", { class: "u-rowline" }, kids));
     });
   }
 
@@ -570,7 +601,7 @@
       e.preventDefault(); hideFormError("login-error");
       var btn = $("login-btn"); window.UI.setLoading(btn, true);
       api("/api/auth/login", { method: "POST", body: { email: $("login-email").value.trim(), password: $("login-password").value } })
-        .then(function (r) { localStorage.setItem(TOKEN_KEY, r.token); return afterLogin(); })
+        .then(function (r) { return completeLogin(r); })
         .catch(function (err) { showFormError("login-error", err); })
         .then(function () { window.UI.setLoading(btn, false); });
     });
@@ -583,7 +614,7 @@
       pwErr.classList.remove("show"); $("reg-password").removeAttribute("aria-invalid");
       var btn = $("register-btn"); window.UI.setLoading(btn, true);
       api("/api/auth/register", { method: "POST", body: { name: $("reg-name").value.trim(), email: $("reg-email").value.trim(), password: pw } })
-        .then(function (r) { localStorage.setItem(TOKEN_KEY, r.token); return afterLogin(); })
+        .then(function (r) { return completeLogin(r); })
         .catch(function (err) { showFormError("register-error", err); })
         .then(function () { window.UI.setLoading(btn, false); });
     });
@@ -692,10 +723,21 @@
   /* ---------- boot ---------- */
   bind();
   window.I18N.apply(document);
-  if (token()) {
-    showPanel();
-    afterLogin().catch(function () { doLogout(); showAuth(wantRegister() ? "register" : "login"); });
-  } else {
+  refreshOnce().then(function (ok) {
+    if (ok) {
+      showPanel();
+      return afterLogin().catch(function () { showAuth(wantRegister() ? "register" : "login"); });
+    }
+    showAuth(wantRegister() ? "register" : "login");
+    if (wantRegister()) {
+      var target0 = document.getElementById("signup");
+      if (target0) target0.scrollIntoView();
+      var first0 = document.getElementById("reg-name");
+      if (first0) first0.focus();
+    }
+    return null;
+  });
+  if (false) {
     showAuth(wantRegister() ? "register" : "login");
     if (wantRegister()) {
       var target = document.getElementById("signup");

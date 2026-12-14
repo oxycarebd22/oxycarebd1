@@ -343,5 +343,8 @@
     "message_length": "Message হতে হবে 10 থেকে 5000 অক্ষরের মধ্যে।",
     "rate_limit": "অনেক Message পাঠিয়েছেন। একটু পরে আবার চেষ্টা করুন।",
     "source_lang_bad": "ভাষা হবে English অথবা Banglish।"
+  },
+  "security": {
+    "enter_code": "আপনার Verification code লিখুন"
   }
 }

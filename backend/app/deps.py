@@ -5,12 +5,15 @@
 Falls back to the legacy module-level SessionLocal/config when state is
 absent (tools that mount routers without create_app).
 """
+from datetime import datetime, timedelta, timezone
+
 import jwt
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import config
 from .database import SessionLocal
+from .errors import ApiError
 from .models import User
 
 bearer = HTTPBearer(auto_error=False)
@@ -59,6 +62,39 @@ def _get_current_user(
 
 get_current_user = _get_current_user
 get_current_user_db = _get_current_user
+
+
+PASSWORD_CHANGE_ALLOWED = {
+    "/api/auth/change-password", "/api/auth/logout", "/api/auth/logout-all",
+    "/api/auth/me", "/api/auth/2fa/enroll", "/api/auth/2fa/verify",
+}
+
+
+def enforce_token_policy(request: Request, user: User, payload: dict) -> None:
+    """Per-request authorization policy (Wave 2): limited-scope tokens and
+    forced password change. Registered as app.state.authz_check."""
+    path = request.url.path
+    if payload.get("scope") == "mfa_enrol" and not path.startswith("/api/auth/2fa/"):
+        raise ApiError(403, "Enrol 2FA first", code="mfa_enroll_only")
+    if getattr(user, "must_change_password", False) and path not in PASSWORD_CHANGE_ALLOWED:
+        raise ApiError(403, "Password change required", code="password_change_required")
+
+
+def require_fresh_auth(request: Request, user: User = Depends(get_current_user)) -> User:
+    """Recent authentication (password/TOTP within 10 minutes) for sensitive
+    admin actions (Wave 2.8)."""
+    last = getattr(user, "last_auth_at", None)
+    if last is None:
+        raise ApiError(403, "Recent authentication required", code="fresh_auth_required")
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) - last > timedelta(minutes=10):
+        raise ApiError(403, "Recent authentication required", code="fresh_auth_required")
+    return user
+
+
+def get_rate_limiter(request: Request):
+    return getattr(request.app.state, "rate_limiter", None)
 
 
 def require_role(*roles: str):

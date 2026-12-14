@@ -29,7 +29,7 @@
 <main id="main"><div class="container prose">
 <h1 data-i18n="pages.contact_title">যোগাযোগ করুন</h1>
 <p data-i18n="pages.contact_sub">আমাদের Message পাঠান, আপনার Email-এ উত্তর দেব।</p>
-<div class="card" style="margin-bottom:24px">
+<div class="card card-gap-lg">
 <h2 data-i18n="pages.contact_direct_title">সরাসরি যোগাযোগ করুন</h2>
 <p class="company-field" data-field="email"><strong data-i18n="pages.support_email_label">Support Email</strong> {SUPPORT_EMAIL}</p>
 <p class="company-field" data-field="phone"><strong data-i18n="pages.support_phone_label">Support Phone</strong> {SUPPORT_PHONE}</p>
@@ -40,7 +40,7 @@
 <div class="field"><label for="ct-email" data-i18n="pages.contact_email">Email</label><input class="input" id="ct-email" type="email" required></div>
 <div class="field"><label for="ct-subject" data-i18n="pages.contact_subject">বিষয়</label><input class="input" id="ct-subject" type="text"></div>
 <div class="field"><label for="ct-message" data-i18n="pages.contact_message">Message</label><textarea class="input" id="ct-message" required></textarea></div>
-<div aria-hidden="true" style="display:none"><label>Website<input id="ct-website" type="text" tabindex="-1" autocomplete="off"></label></div>
+<div aria-hidden="true" class="hp-field"><label>Website<input id="ct-website" type="text" tabindex="-1" autocomplete="off"></label></div>
 <div class="alert alert-error" id="contact-error" role="alert" aria-live="assertive" hidden></div>
 <div class="alert alert-success" id="contact-success" role="status" aria-live="polite" hidden><span data-i18n="pages.contact_success">Message পেয়েছি। ধন্যবাদ — শীঘ্রই উত্তর দেব।</span></div>
 <button class="btn" type="submit" id="ct-send-btn" data-i18n="pages.contact_send">Message পাঠান</button>
@@ -49,7 +49,7 @@
 <footer class="site-footer">
   <div class="container">
     <div>
-      <h3>OxyCare <span style="color:var(--brand)">BD</span></h3>
+      <h3>OxyCare <span class="brand-accent">BD</span></h3>
       <p class="social-links">
         <a href="{{SOCIAL_FACEBOOK}}">Facebook</a>
         <a href="{{SOCIAL_X}}">X</a>

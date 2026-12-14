@@ -110,3 +110,31 @@ by this session.
   envelope. Recorded in `docs/API_CHANGELOG.md`.
 - Ruff ignores `E702` (pre-existing semicolon style in extracted legacy code)
   and `E741`; everything else enabled (E, F, I) is clean.
+
+## Upgrade V2 — Wave 2
+
+- **Over-limit policy (W2.10):** after a downgrade, existing sites keep
+  working; creating a site, newly publishing a draft beyond the limit, or
+  uploading beyond the storage quota is blocked with structured
+  `plan_limit_*` errors. UI shows an "over limit" notice (Wave 4).
+- **Email verification is enforced strictly** (publish/buy blocked until
+  verified, including in development). Legacy test auth helpers were updated
+  to consume the dev-outbox verification email; functional behaviour follows
+  the spec rather than a dev-mode exemption.
+- **Rate-limit sizing:** register is limited generously (120/min/IP) because
+  shared-IP environments (NAT, test runners) would otherwise lock out real
+  users; brute-force protection relies mainly on DB lockout (5 → 15 min),
+  which unlike the in-memory limiter works across workers. The in-memory
+  `RateLimiter` single-process limitation is documented on the class.
+- **TOTP secrets** are stored encrypted (stdlib authenticated encryption
+  derived from `JWT_SECRET`); recovery codes are stored only as hashes.
+- **Test bootstrap password** changed to `AdminPass123!` in
+  `backend/tests/conftest.py` only (real `.env` untouched — the real
+  bootstrap admin still has the default password and will be forced to
+  change it on first login, per W2.6). Legacy tests' passwords were updated
+  from `password123` to policy-passing `Password123!`.
+- **Interim panel MFA/token handling (Wave 2):** `panel.js` keeps the access
+  token in memory and silently refreshes via the cookie; MFA completion uses
+  a temporary prompt until the Wave-4 Security page replaces it. Inline
+  styles in panel/public HTML+JS were replaced with CSS utility classes so
+  the CSP holds; detailed components arrive in Wave 4.

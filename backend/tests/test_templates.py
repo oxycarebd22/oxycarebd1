@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)
+from conftest import verify_registered_user
 
 MARKERS = {
     "business": ('data-template="business"', 'id="services"'),
@@ -25,15 +26,16 @@ MARKERS = {
 
 def auth():
     email = f"tpl-{uuid.uuid4().hex[:10]}@example.com"
-    r = client.post("/api/auth/register", json={"name": "Tpl User", "email": email, "password": "password123"})
+    r = client.post("/api/auth/register", json={"name": "Tpl User", "email": email, "password": "Password123!"})
+    verify_registered_user(client, app, email)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 
 def test_four_templates_render_distinct_markup():
-    h = auth()
     pages = {}
     for template in MARKERS:
+        h = auth()  # fresh user per site: Free plan allows 1 site (Wave 2)
         sub = f"{template}-{uuid.uuid4().hex[:8]}"
         r = client.post("/api/sites", headers=h, json={
             "name": f"{template} site", "subdomain": sub, "template": template,

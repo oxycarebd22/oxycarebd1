@@ -20,6 +20,8 @@ from ..services.billing import (
     format_amount,
 )
 from ..services.email import send_expiry_warnings
+from ..services.plans import require_verified
+from ..services.security_ops import log_event
 
 
 @router.get("/api/plans")
@@ -39,6 +41,7 @@ def create_plan(body: PlanIn, db: Session = Depends(get_db),
 
 @router.post("/api/payments/manual-orders")
 def create_order(body: PaymentIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    require_verified(user)
     plan = db.get(Plan, body.plan_id)
     if not plan:
         raise HTTPException(404, "Plan not found")
@@ -49,7 +52,7 @@ def create_order(body: PaymentIn, db: Session = Depends(get_db), user: User = De
 
 
 @router.post("/api/admin/payments/{order_id}/verify")
-def verify_order(order_id: int, db: Session = Depends(get_db),
+def verify_order(order_id: int, request: Request, db: Session = Depends(get_db),
                  admin: User = Depends(require_role("admin", "super_admin"))):
     o = db.get(PaymentOrder, order_id)
     if not o:
@@ -58,12 +61,15 @@ def verify_order(order_id: int, db: Session = Depends(get_db),
     u = db.get(User, o.user_id)
     if u:
         u.plan_id = o.plan_id
+    log_event(db, admin.id, "payment.verified", "payment_order", o.id, request=request,
+              meta={"user_id": o.user_id, "plan_id": o.plan_id})
     db.commit()
     return {"id": o.id, "status": o.status, "user_plan_id": o.plan_id}
 
 
 @router.post("/api/payments/checkout")
 def create_checkout(body: CheckoutIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    require_verified(user)
     plan = db.get(Plan, body.plan_id)
     if not plan:
         raise HTTPException(404, "Plan not found")

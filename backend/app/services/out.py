@@ -23,8 +23,12 @@ def site_out(s: Site):
 
 
 def media_out(m: Media):
-    return {"id": m.id, "original_name": m.original_name, "content_type": m.content_type,
-            "size_bytes": m.size_bytes, "url": f"/media/{m.id}", "owner_id": m.owner_id}
+    pub = getattr(m, "public_id", None) or str(m.id)
+    return {"id": m.id, "public_id": getattr(m, "public_id", None),
+            "original_name": m.original_name, "content_type": m.content_type,
+            "size_bytes": m.size_bytes, "url": f"/media/{pub}",
+            "thumb_url": f"/media/{pub}?variant=thumb",
+            "alt_text": getattr(m, "alt_text", "") or "", "owner_id": m.owner_id}
 
 
 def reply_out(r: TicketReply):

@@ -15,7 +15,7 @@
 <!-- Auth (login / register). Register card has id="signup" so /app#signup lands here. -->
 <div id="auth-screen">
   <div class="auth-wrap">
-    <p style="text-align:center"><a class="logo" href="/">OxyCare <span>BD</span></a></p>
+    <p class="u-center"><a class="logo" href="/">OxyCare <span>BD</span></a></p>
 
     <section class="card" id="login-card">
       <h1 data-i18n="auth.login_title">Login করুন</h1>
@@ -194,7 +194,7 @@
           </div>
         </div>
         <div class="alert alert-error" id="editor-error" role="alert" aria-live="assertive" hidden></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="row-gap">
           <button class="btn" type="submit" id="editor-save-btn" data-i18n="editor.save_button">Save করুন</button>
           <button class="btn btn-ghost" type="button" id="editor-cancel-btn" data-i18n="common.cancel">বাতিল করুন</button>
         </div>
@@ -292,17 +292,17 @@
       <h2 data-i18n="admin.admin_title">Admin</h2>
       <div class="stats-grid" id="admin-stats"></div>
 
-      <div class="card" style="margin-bottom:16px">
+      <div class="card card-gap">
         <h3 data-i18n="admin.payments_title">অপেক্ষমাণ Payment</h3>
         <div id="admin-payments" aria-live="polite"></div>
       </div>
 
-      <div class="card" style="margin-bottom:16px">
+      <div class="card card-gap">
         <h3 data-i18n="admin.users_title">Users</h3>
         <div id="admin-users" aria-live="polite"></div>
       </div>
 
-      <form class="card" id="employee-form" style="margin-bottom:16px">
+      <form class="card card-gap" id="employee-form">
         <h3 data-i18n="admin.employees_title">Employees</h3>
         <div class="field">
           <label for="emp-name" data-i18n="auth.name_label">Name</label>

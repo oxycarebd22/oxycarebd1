@@ -20,6 +20,17 @@ class User(Base):
     status = Column(String(30), default="active", nullable=False)  # active|suspended
     plan_id = Column(Integer, ForeignKey("plans.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow)
+    # Wave 2 security/account columns
+    must_change_password = Column(Boolean, default=False, nullable=False)
+    email_verified_at = Column(DateTime(timezone=True), nullable=True)
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
+    last_auth_at = Column(DateTime(timezone=True), nullable=True)
+    failed_login_count = Column(Integer, default=0, nullable=False)
+    locked_until = Column(DateTime(timezone=True), nullable=True)
+    totp_secret_enc = Column(String(512), nullable=True)
+    totp_enabled = Column(Boolean, default=False, nullable=False)
+    totp_recovery_hashes = Column(Text, default="[]")
+    email_notifications = Column(Boolean, default=True, nullable=False)
 
     sites = relationship("Site", back_populates="owner")
     plan = relationship("Plan")
@@ -35,6 +46,7 @@ class Plan(Base):
     max_sites = Column(Integer, default=1)
     storage_mb = Column(Integer, default=100)
     custom_domain = Column(String(10), default="no")
+    is_active = Column(Boolean, default=True, nullable=False)
 
 
 class Site(Base):
@@ -88,6 +100,10 @@ class Media(Base):
     content_type = Column(String(80), default="application/octet-stream")
     size_bytes = Column(Integer, default=0)
     created_at = Column(DateTime(timezone=True), default=utcnow)
+    # Wave 2 media hardening
+    public_id = Column(String(12), unique=True, index=True, nullable=True)
+    alt_text = Column(Text, default="")
+    thumb_name = Column(String(255), default="")
 
 
 class TicketReply(Base):
@@ -172,3 +188,53 @@ class ContactMessage(Base):
     ip_address = Column(String(64), default="")
     status = Column(String(30), default="new")  # new|read|done
     created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class RefreshSession(Base):
+    """Wave 2 (D4): rotating refresh-token families."""
+    __tablename__ = "refresh_sessions"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    family_id = Column(String(64), nullable=False, index=True)
+    token_hash = Column(String(64), unique=True, index=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    last_used_at = Column(DateTime(timezone=True), nullable=True)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    ip_prefix = Column(String(32), default="")
+    user_agent = Column(String(200), default="")
+
+
+class AuthToken(Base):
+    """Single-use verify-email / reset-password tokens (hashed)."""
+    __tablename__ = "auth_tokens"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    purpose = Column(String(30), nullable=False)
+    token_hash = Column(String(64), unique=True, index=True, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class AuditLog(Base):
+    """Append-only audit log (Wave 2.7). No update/delete endpoints."""
+    __tablename__ = "audit_logs"
+    id = Column(Integer, primary_key=True)
+    actor_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    action = Column(String(120), nullable=False, index=True)
+    target_type = Column(String(60), default="")
+    target_id = Column(String(120), default="")
+    ip_prefix = Column(String(32), default="")
+    meta = Column(Text, default="{}")
+    created_at = Column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class SecurityEvent(Base):
+    __tablename__ = "security_events"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    event_type = Column(String(120), nullable=False, index=True)
+    ip_prefix = Column(String(32), default="")
+    meta = Column(Text, default="{}")
+    created_at = Column(DateTime(timezone=True), default=utcnow, index=True)

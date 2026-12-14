@@ -19,11 +19,13 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)
+from conftest import verify_registered_user
 
 
 def auth():
     email = f"matrix-{uuid.uuid4().hex[:10]}@example.com"
-    r = client.post("/api/auth/register", json={"name": "Matrix User", "email": email, "password": "password123"})
+    r = client.post("/api/auth/register", json={"name": "Matrix User", "email": email, "password": "Password123!"})
+    verify_registered_user(client, app, email)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 

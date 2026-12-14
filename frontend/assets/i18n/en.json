@@ -343,5 +343,8 @@
     "message_length": "Message must be between 10 and 5000 characters",
     "rate_limit": "Too many messages. Please try again later.",
     "source_lang_bad": "Site language must be English or Banglish"
+  },
+  "security": {
+    "enter_code": "Enter your verification code"
   }
 }
