@@ -63,8 +63,9 @@ COMPANY_ADDRESS = os.getenv("COMPANY_ADDRESS", "")
 SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", "")
 SUPPORT_PHONE = os.getenv("SUPPORT_PHONE", "")
 
-# Footer language override link (small, unobtrusive). Default on for a11y.
-SHOW_LANG_SWITCH = os.getenv("SHOW_LANG_SWITCH", "true").strip().lower() not in {
+# Footer language override link. Hidden by default (Banglish correction);
+# ?lang=en still works without any visible button.
+SHOW_LANG_SWITCH = os.getenv("SHOW_LANG_SWITCH", "false").strip().lower() not in {
     "false",
     "0",
     "no",

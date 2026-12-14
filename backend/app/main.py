@@ -1,20 +1,26 @@
-import html
+import html as _html
+import json
 import re
+import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles  # noqa: F401  (kept for future static mounts)
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config
 from .database import Base, SessionLocal, db_ok, engine, get_db
+from .i18n import COOKIE_NAME, inject_i18n, lang_headers, load_dictionary, pick_lang, wants_cookie
 from .migrations import run_migrations
 from .models import ContactMessage, Media, PaymentOrder, Plan, Site, Ticket, TicketReply, Translation, User, utcnow, PaymentSession, WebhookEvent, Subscription
+from .render import available_langs, parse_translations, render_site, source_lang_of
 from .security import create_token, get_current_user, hash_password, require_role, verify_password
+from .translate import translate_cached
 
 # ---------- email scaffold ----------
 def send_email(to: str, subject: str, body: str):
@@ -62,12 +68,14 @@ def send_expiry_warnings(db: Session):
             user = db.get(User, sub.user_id)
             plan = db.get(Plan, sub.plan_id)
             if user and plan:
-                subject = f"Your {plan.name} plan expires in {days_before} day(s)"
+                # Banglish email voice (default bn-mix; plain English is not
+                # auto-selected after the Banglish correction).
+                subject = f"আপনার {plan.name} Plan {days_before} দিনের মধ্যে শেষ হবে"
                 body = f"""
-                <p>Hi {user.name},</p>
-                <p>Your <strong>{plan.name}</strong> plan expires on <strong>{sub.current_period_end.strftime('%Y-%m-%d')}</strong>.</p>
-                <p>To continue enjoying {plan.max_sites} sites and {plan.storage_mb} MB storage, please renew your subscription.</p>
-                <p><a href="{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app">Login to renew</a></p>
+                <p>স্বাগতম, {user.name}!</p>
+                <p>আপনার <strong>{plan.name}</strong> Plan শেষ হবে <strong>{sub.current_period_end.strftime('%Y-%m-%d')}</strong> তারিখে।</p>
+                <p>{plan.max_sites}টি Site আর {plan.storage_mb} MB Storage চালিয়ে যেতে অনুগ্রহ করে Renew করুন।</p>
+                <p><a href="{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app">Renew করতে Login করুন</a></p>
                 """
                 if send_email(user.email, subject, body):
                     sent += 1
@@ -136,6 +144,11 @@ class SiteIn(BaseModel):
     hero_text: str = ""
     color: str = "#2563eb"
     hero_image_id: int | None = None
+    source_lang: str = "en"
+    title_en: str | None = None
+    hero_text_en: str | None = None
+    title_bn: str | None = None
+    hero_text_bn: str | None = None
 
 
 class SiteUpdateIn(BaseModel):
@@ -145,6 +158,11 @@ class SiteUpdateIn(BaseModel):
     hero_text: str | None = None
     color: str | None = None
     hero_image_id: int | None = None
+    source_lang: str | None = None
+    title_en: str | None = None
+    hero_text_en: str | None = None
+    title_bn: str | None = None
+    hero_text_bn: str | None = None
 
 
 class UserUpdateIn(BaseModel):
@@ -203,6 +221,7 @@ def site_out(s: Site):
             "title": s.title, "hero_text": s.hero_text, "color": s.color,
             "hero_image_id": s.hero_image_id, "source_lang": getattr(s, "source_lang", None) or "en",
             "translations": getattr(s, "translations", None) or "{}",
+            "auto_translate": (config.TRANSLATE_PROVIDER or "none").strip().lower() != "none",
             "status": s.status, "owner_id": s.owner_id, "url": url}
 
 
@@ -210,6 +229,73 @@ def slugify(s: str) -> str:
     s = re.sub(r"[^a-z0-9-]", "-", s.lower()).strip("-")
     s = re.sub(r"-+", "-", s)
     return s[:63] or "mysite"
+
+
+_LANG_FIELDS = ("title_en", "hero_text_en", "title_bn", "hero_text_bn")
+
+
+def _check_source_lang(value) -> str | None:
+    if value is None:
+        return None
+    v = str(value).lower()
+    if v in ("bn", "bn-mix", "bn-bd", "bn-in"):
+        return "bn-mix"
+    if v != "en":
+        raise HTTPException(422, "source_lang must be en or bn")
+    return v
+
+
+def _apply_manual_translations(site: Site, data: dict) -> None:
+    """Store owner-typed other-language text; pops lang fields from data.
+    API fields title_bn/hero_text_bn map to the bn-mix entry."""
+    trans = parse_translations(site)
+    touched = False
+    for api_lang, lang in (("en", "en"), ("bn", "bn-mix")):
+        tk, hk = f"title_{api_lang}", f"hero_text_{api_lang}"
+        if tk in data or hk in data:
+            entry = dict(trans.get(lang) or {})
+            if data.get(tk) is not None:
+                entry["title"] = data[tk]
+            if data.get(hk) is not None:
+                entry["hero_text"] = data[hk]
+            entry["manual"] = True
+            trans[lang] = entry
+            touched = True
+        data.pop(tk, None)
+        data.pop(hk, None)
+    if touched:
+        site.translations = json.dumps(trans, ensure_ascii=False)
+
+
+def _autofill_translations(db: Session, site: Site) -> None:
+    """Auto-translate missing other-language title/hero; never blocks, never
+    overwrites a manual entry. No-op when no provider is configured."""
+    try:
+        if (config.TRANSLATE_PROVIDER or "none").strip().lower() == "none":
+            return
+        src = source_lang_of(site)
+        other = "bn-mix" if src == "en" else "en"
+        trans = parse_translations(site)
+        entry = dict(trans.get(other) or {})
+        if entry.get("manual"):
+            return
+        changed = False
+        for field, value in (("title", site.title or site.name), ("hero_text", site.hero_text)):
+            if value and not (entry.get(field) or "").strip():
+                result = translate_cached(db, value, src, other)
+                if result:
+                    entry[field] = result
+                    changed = True
+        if changed:
+            entry.setdefault("manual", False)
+            trans[other] = entry
+            site.translations = json.dumps(trans, ensure_ascii=False)
+            db.commit()
+    except Exception:
+        try:
+            db.rollback()
+        except Exception:
+            pass
 
 
 # ---------- health / debug connections ----------
@@ -265,8 +351,17 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
 
 
 @app.get("/api/auth/me")
-def me(user: User = Depends(get_current_user)):
-    return user_out(user)
+def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    out = user_out(user)
+    plan = db.get(Plan, user.plan_id) if user.plan_id else None
+    out["plan_name"] = plan.name if plan else None
+    out["max_sites"] = plan.max_sites if plan else None
+    out["storage_mb"] = plan.storage_mb if plan else None
+    out["sites_used"] = db.query(Site).filter(Site.owner_id == user.id).count()
+    used = db.query(Media).filter(Media.owner_id == user.id).all()
+    out["storage_used_mb"] = round(sum(m.size_bytes or 0 for m in used) / (1024 * 1024), 2)
+    out["media_count"] = len(used)
+    return out
 
 
 # ---------- plans ----------
@@ -303,10 +398,15 @@ def create_site(body: SiteIn, db: Session = Depends(get_db), user: User = Depend
     sub = slugify(body.subdomain)
     if db.query(Site).filter(Site.subdomain == sub).first():
         raise HTTPException(409, "Subdomain already taken")
+    src_lang = _check_source_lang(body.source_lang) or "en"
     s = Site(owner_id=user.id, name=body.name, subdomain=sub, template=body.template,
              title=body.title or body.name, hero_text=body.hero_text, color=body.color,
-             hero_image_id=body.hero_image_id)
+             hero_image_id=body.hero_image_id, source_lang=src_lang)
+    data = body.model_dump(exclude_unset=True)
+    _apply_manual_translations(s, data)
     db.add(s); db.commit(); db.refresh(s)
+    _autofill_translations(db, s)
+    db.refresh(s)
     return site_out(s)
 
 
@@ -326,23 +426,14 @@ def get_owned_site(site_id: int, db: Session, user: User) -> Site:
 
 
 def write_published(s: Site):
+    """Write index.html (source language) + index.<lang>.html per version."""
     out_dir = config.PUBLISH_DIR / s.subdomain
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "index.html").write_text(render_site(s), encoding="utf-8")
-
-
-def render_site(s: Site) -> str:
-    title = html.escape(s.title or s.name)
-    hero = html.escape(s.hero_text or "Welcome to our website.")
-    color = html.escape(s.color) if re.fullmatch(r"#[0-9a-fA-F]{6}", s.color or "") else "#2563eb"
-    img = f'<img src="/media/{s.hero_image_id}" alt="" style="max-width:100%;border-radius:12px;margin-top:24px">' if s.hero_image_id else ""
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<title>{title}</title><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{{font-family:system-ui;margin:0}}header{{background:{color};color:#fff;padding:64px 24px;text-align:center}}
-main{{max-width:800px;margin:40px auto;padding:0 24px}}footer{{text-align:center;color:#888;padding:24px}}</style></head>
-<body><header><h1>{title}</h1><p>{hero}</p>{img}</header>
-<main><h2>About</h2><p>This website was published with OxyCare BD.</p></main>
-<footer>Powered by OxyCare BD</footer></body></html>"""
+    src = source_lang_of(s)
+    (out_dir / "index.html").write_text(render_site(s, lang=src), encoding="utf-8")
+    for lang in available_langs(s):
+        if lang != src:
+            (out_dir / f"index.{lang}.html").write_text(render_site(s, lang=lang), encoding="utf-8")
 
 
 @app.post("/api/sites/{site_id}/publish")
@@ -352,6 +443,7 @@ def publish_site(site_id: int, db: Session = Depends(get_db), user: User = Depen
         raise HTTPException(404, "Site not found")
     if s.status == "suspended":
         raise HTTPException(403, "Site suspended by admin")
+    _autofill_translations(db, s)
     write_published(s)
     s.status = "published"
     s.published_at = utcnow()
@@ -370,12 +462,21 @@ def unpublish_site(site_id: int, db: Session = Depends(get_db), user: User = Dep
 
 @app.get("/site/{subdomain}/")
 @app.get("/site/{subdomain}")
-def serve_site(subdomain: str, db: Session = Depends(get_db)):
+def serve_site(subdomain: str, request: Request, db: Session = Depends(get_db)):
     s = db.query(Site).filter(Site.subdomain == subdomain).first()
-    f = config.PUBLISH_DIR / subdomain / "index.html"
-    if not s or s.status != "published" or not f.exists():
+    base = config.PUBLISH_DIR / subdomain / "index.html"
+    if not s or s.status != "published" or not base.exists():
         return JSONResponse({"error": "Site not published"}, status_code=404)
-    return FileResponse(f, media_type="text/html")
+    lang = pick_lang(request)
+    f = base
+    if lang != source_lang_of(s):
+        alt = config.PUBLISH_DIR / subdomain / f"index.{lang}.html"
+        if alt.exists():
+            f = alt
+    resp = FileResponse(f, media_type="text/html", headers=lang_headers())
+    if wants_cookie(request, lang):
+        resp.set_cookie(COOKIE_NAME, lang, max_age=365 * 24 * 3600, samesite="lax")
+    return resp
 
 
 # ---------- payments (manual Phase 1) ----------
@@ -852,9 +953,17 @@ def update_site(site_id: int, body: SiteUpdateIn, db: Session = Depends(get_db),
         m = db.get(Media, data["hero_image_id"])
         if not m or (user.role == "user" and m.owner_id != user.id):
             raise HTTPException(404, "Hero image not found")
+    if "source_lang" in data:
+        sl = _check_source_lang(data["source_lang"])
+        if sl:
+            s.source_lang = sl
+        data.pop("source_lang", None)
+    _apply_manual_translations(s, data)
     for k, v in data.items():
         setattr(s, k, v)
     db.commit(); db.refresh(s)
+    _autofill_translations(db, s)
+    db.refresh(s)
     republished = False
     if s.status == "published":  # editor saves go live immediately
         write_published(s)
@@ -1066,6 +1175,81 @@ def employee_users(db: Session = Depends(get_db),
             for u in db.query(User).order_by(User.id).all()]
 
 
+# ---------- public contact form (Phase 4) ----------
+class ContactIn(BaseModel):
+    name: str = ""
+    email: str = ""
+    subject: str = ""
+    message: str = ""
+    website: str = ""  # honeypot: real users never fill this
+
+
+_contact_hits: dict = {}  # ip -> [timestamps], in-memory rate limit (acceptable here)
+_CONTACT_LIMIT = 5
+_CONTACT_WINDOW = 600  # seconds
+
+
+def _contact_rate_ok(ip: str) -> bool:
+    now = time.time()
+    hits = [t for t in _contact_hits.get(ip, []) if now - t < _CONTACT_WINDOW]
+    _contact_hits[ip] = hits
+    if len(hits) >= _CONTACT_LIMIT:
+        return False
+    hits.append(now)
+    return True
+
+
+@app.post("/api/contact")
+def public_contact(body: ContactIn, request: Request, db: Session = Depends(get_db)):
+    if (body.website or "").strip():
+        # Honeypot tripped: pretend success, store nothing.
+        return {"ok": True, "detail": "Message received. Thank you — we will reply soon."}
+    ip = request.client.host if request.client else ""
+    if not _contact_rate_ok(ip):
+        raise HTTPException(429, "Too many messages. Please try again later.")
+    name = (body.name or "").strip()
+    email = (body.email or "").strip()
+    message = (body.message or "").strip()
+    if len(name) < 2 or len(name) > 120:
+        raise HTTPException(422, "Please enter your name (2-120 characters).")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email or ""):
+        raise HTTPException(422, "Please enter a valid email address.")
+    if len(message) < 10 or len(message) > 5000:
+        raise HTTPException(422, "Message must be between 10 and 5000 characters.")
+    msg = ContactMessage(name=name, email=email, subject=(body.subject or "")[:300],
+                         message=message, ip_address=ip[:64], status="new")
+    db.add(msg); db.commit()
+    notify_to = config.SUPPORT_EMAIL or config.SMTP_FROM
+    try:
+        send_email(notify_to, f"New contact message from {name}",
+                   f"From: {name} <{email}>\n\n{message}")
+    except Exception:
+        pass
+    return {"ok": True, "detail": "Message received. Thank you — we will reply soon."}
+
+
+def contact_out(m: ContactMessage):
+    return {"id": m.id, "name": m.name, "email": m.email, "subject": m.subject,
+            "message": m.message, "status": m.status,
+            "created_at": m.created_at.isoformat() if m.created_at else None}
+
+
+@app.get("/api/admin/contact-messages")
+def admin_contact_messages(db: Session = Depends(get_db),
+                           admin: User = Depends(require_role("admin", "super_admin"))):
+    return [contact_out(m) for m in db.query(ContactMessage).order_by(ContactMessage.id.desc()).all()]
+
+
+@app.post("/api/admin/contact-messages/{message_id}/read")
+def admin_contact_read(message_id: int, db: Session = Depends(get_db),
+                       admin: User = Depends(require_role("admin", "super_admin"))):
+    m = db.get(ContactMessage, message_id)
+    if not m:
+        raise HTTPException(404, "Message not found")
+    m.status = "read"; db.commit(); db.refresh(m)
+    return contact_out(m)
+
+
 # ---------- frontend (static pages) ----------
 def _resolve_frontend() -> Path:
     # Local dev: <project>/backend/app/main.py -> parents[2] == <project>
@@ -1083,18 +1267,84 @@ def _resolve_frontend() -> Path:
 
 _frontend = _resolve_frontend()
 
-if _frontend.exists():
-    @app.get("/")
-    def landing_page():
-        landing = _frontend / "landing.html"
-        if landing.exists():
-            return FileResponse(landing, media_type="text/html")
-        return FileResponse(_frontend / "index.html", media_type="text/html")
+_assets = _frontend / "assets"
+if _assets.exists():
+    app.mount("/assets", StaticFiles(directory=str(_assets)), name="assets")
 
-    @app.get("/landing")
-    def landing_page_alias():
-        return landing_page()
 
-    @app.get("/app")
-    def app_page():
-        return FileResponse(_frontend / "index.html", media_type="text/html")
+def _html_page(request: Request, relpath: str, status_code: int = 200) -> HTMLResponse:
+    """Serve an HTML file with server-side language negotiation + injection."""
+    path = _frontend / relpath
+    if not path.exists():
+        return HTMLResponse("Not found", status_code=404)
+    lang = pick_lang(request)
+    text = path.read_text(encoding="utf-8")
+    # Company identity from config (never invented): {{COMPANY_NAME}} etc.
+    from datetime import date as _date
+
+    text = (
+        text.replace("{{COMPANY_NAME}}", _html.escape(config.COMPANY_NAME))
+        .replace("{{COMPANY_ADDRESS}}", _html.escape(config.COMPANY_ADDRESS))
+        .replace("{{SUPPORT_EMAIL}}", _html.escape(config.SUPPORT_EMAIL))
+        .replace("{{SUPPORT_PHONE}}", _html.escape(config.SUPPORT_PHONE))
+        .replace("{{YEAR}}", str(_date.today().year))
+    )
+    # Social icons render only when the env URL is set; never invented.
+    for _token, _url in (
+        ("SOCIAL_FACEBOOK", config.SOCIAL_FACEBOOK),
+        ("SOCIAL_X", config.SOCIAL_X),
+        ("SOCIAL_LINKEDIN", config.SOCIAL_LINKEDIN),
+        ("SOCIAL_YOUTUBE", config.SOCIAL_YOUTUBE),
+        ("SOCIAL_INSTAGRAM", config.SOCIAL_INSTAGRAM),
+    ):
+        _pat = r'<a[^>]*href="\{\{' + _token + r'\}\}"[^>]*>.*?</a>'
+        if _url:
+            text = text.replace("{{" + _token + "}}", _html.escape(_url, quote=True))
+        else:
+            text = re.sub(_pat, "", text, flags=re.DOTALL)
+    if not config.SHOW_LANG_SWITCH:
+        text = re.sub(
+            r'<(span|p)[^>]*class="[^"]*lang-switch[^"]*"[^>]*>.*?</\1>',
+            "", text, flags=re.DOTALL,
+        )
+    text = inject_i18n(text, lang, load_dictionary(_frontend, lang))
+    resp = HTMLResponse(text, status_code=status_code, headers=lang_headers())
+    if wants_cookie(request, lang):
+        resp.set_cookie(COOKIE_NAME, lang, max_age=365 * 24 * 3600, samesite="lax")
+    return resp
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 404 and not request.url.path.startswith("/api/") \
+            and not request.url.path.startswith("/site/") \
+            and not request.url.path.startswith("/media/"):
+        return _html_page(request, "pages/404.html", status_code=404)
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+
+@app.get("/")
+def landing_page(request: Request):
+    landing = _frontend / "landing.html"
+    if landing.exists():
+        return _html_page(request, "landing.html")
+    return _html_page(request, "index.html")
+
+
+@app.get("/landing")
+def landing_page_alias(request: Request):
+    return landing_page(request)
+
+
+@app.get("/app")
+def app_page(request: Request):
+    return _html_page(request, "index.html")
+
+
+for _page in ("about", "contact", "terms", "privacy", "refund", "cookies"):
+    def _make_page(name=_page):
+        def _page_route(request: Request):
+            return _html_page(request, f"pages/{name}.html")
+        return _page_route
+
+    app.get(f"/{_page}")(_make_page())
