@@ -1,0 +1,41 @@
+# Production skeleton — NOT yet tested (no Docker in dev sandbox).
+# Usage on server: cp .env.example .env  (fill secrets)  &&  docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: oxycarebd
+      POSTGRES_USER: oxycarebd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-strong}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://oxycarebd:${POSTGRES_PASSWORD:-change-me-strong}@db:5432/oxycarebd
+      PUBLISH_DIR: /app/published_sites
+    volumes:
+      - published_sites:/app/published_sites
+    restart: unless-stopped
+    depends_on:
+      - db
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+    restart: unless-stopped
+    depends_on:
+      - app
+
+volumes:
+  db_data:
+  published_sites:
+  caddy_data:

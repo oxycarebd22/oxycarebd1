@@ -1,0 +1,28 @@
+SIMPLE STEPS - PLEASE FOLLOW ONLY THESE 3 STEPS
+
+STEP 1
+Open your project folder:  D:\Projects\oxycarebd
+Download oxycarebd-for-your-folder.zip from the chat.
+Right-click the zip  ->  Extract All  ->  choose  D:\Projects\oxycarebd
+If Windows asks "replace files?" click: Replace the files in the destination.
+Now your SAME folder has everything inside it:
+  START_HERE.bat, backend, frontend, .vscode, README.md ...
+
+STEP 2
+Double-click this file:  START_HERE.bat
+Wait 1-2 minutes first time. A black window opens. Keep it open.
+Your browser opens automatically: http://127.0.0.1:8000/app
+
+STEP 3
+Login:
+  Email:    admin@oxycarebd.local
+  Password: admin12345
+Done - you can create a website, click Publish, and see it live.
+
+TO OPEN IN VS CODE (after STEP 1)
+Double-click:  OPEN_IN_VSCODE.bat
+
+IF SOMETHING FAILS
+- "Python is not installed" -> install Python 3.12 from python.org, tick "Add Python to PATH", run START_HERE.bat again.
+- Browser shows nothing -> wait 10 seconds, press F5 in browser.
+- Screenshot the black window error and send it to me. I will fix from that.

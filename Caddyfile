@@ -1,0 +1,6 @@
+# Replace yourdomain.com with your real domain, then Caddy gives free auto-HTTPS.
+# Wildcard (*.yourdomain.com) requires DNS-01 / internal handling — enable with your registrar DNS API at launch phase.
+yourdomain.com {
+	encode gzip
+	reverse_proxy app:8000
+}

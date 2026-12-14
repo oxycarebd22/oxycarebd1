@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OxyCare BD Publisher — Control Panel</title>
+<style>
+body{font-family:system-ui;background:#0b1220;color:#e8eef7;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:24px}
+.card{background:#131d33;border:1px solid #26365a;border-radius:12px;padding:20px;margin:16px 0}
+input,button,select{padding:10px;border-radius:8px;border:1px solid #33477a;background:#0e1830;color:#fff;margin:4px}
+button{background:#2563eb;border:0;cursor:pointer;font-weight:600}
+button.secondary{background:#334155} button.danger{background:#b91c1c} button.ghost{background:transparent;border:1px solid #7db4ff;color:#7db4ff}
+.muted{color:#93a4c4} .ok{color:#4ade80} .err{color:#f87171} .badge{background:#1e3a5f;border-radius:20px;padding:2px 10px;font-size:12px}
+a{color:#7db4ff} table{width:100%;border-collapse:collapse} td,th{padding:8px;border-bottom:1px solid #26365a;text-align:left;vertical-align:top}
+img.thumb{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#0e1830;border:1px solid #26365a;border-radius:10px;padding:12px 18px}.stat b{font-size:22px;display:block}
+</style></head><body><div class="wrap">
+<h1>OxyCare BD — Website Publisher</h1>
+<p class="muted">API: <span id="api"></span> · <button class="secondary" onclick="health()">Test connection</button> <span id="health"></span> · <span id="who" class="badge">not logged in</span></p>
+
+<div class="card"><h2>Login / Register</h2>
+<input id="name" placeholder="Name (register only)"><input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="register()">Register</button><button onclick="login()">Login</button>
+<button class="secondary" onclick="logout()">Logout</button><p id="authMsg" class="muted"></p>
+<p class="muted">Demo admin: admin@oxycarebd.local / admin12345</p></div>
+
+<div class="card"><h2>Plans</h2><div id="plans" class="muted">Loading…</div></div>
+
+<div class="card"><h2>1 · Create Website</h2>
+<input id="sname" placeholder="Site name"><input id="ssub" placeholder="subdomain e.g. my-shop">
+<input id="stitle" placeholder="Title"><input id="shero" placeholder="Hero text">
+<select id="stemplate"><option>business</option><option>portfolio</option><option>shop</option><option>landing</option></select>
+<button onclick="createSite()">Create site</button><p id="siteMsg" class="muted"></p></div>
+
+<div class="card"><h2>2 · My Websites + Editor</h2>
+<button class="secondary" onclick="loadSites()">Refresh</button>
+<div id="sites" class="muted">Login first.</div>
+<hr style="border-color:#26365a">
+<h3>Editor — select a site above, then edit &amp; save (published sites update live)</h3>
+<input type="hidden" id="esite">
+<input id="etitle" placeholder="Title"><input id="ehero" placeholder="Hero text">
+<input id="ecolor" type="color" value="#2563eb">
+<select id="etemplate"><option>business</option><option>portfolio</option><option>shop</option><option>landing</option></select>
+<select id="eimage"><option value="">No hero image</option></select>
+<button onclick="saveEditor()">Save editor</button> <span id="editorMsg" class="muted"></span></div>
+
+<div class="card"><h2>3 · Media Library (images)</h2>
+<input type="file" id="mfile" accept=".png,.jpg,.jpeg,.webp,.gif">
+<button onclick="uploadMedia()">Upload</button> <button class="secondary" onclick="loadMedia()">Refresh</button>
+<p id="mediaMsg" class="muted"></p><div id="media"></div></div>
+
+<div class="card"><h2>4 · Buy Plan (manual bKash)</h2>
+<select id="planSel"></select><input id="txn" placeholder="Transaction ID">
+<button onclick="order()">Submit payment</button><p id="payMsg" class="muted"></p></div>
+
+<div class="card"><h2>5 · Support Tickets</h2>
+<input id="tsubj" placeholder="Subject"><input id="tmsg" placeholder="Message">
+<button onclick="ticket()">Open ticket</button> <button class="secondary" onclick="loadTickets()">Refresh tickets</button>
+<p id="ticketMsg" class="muted"></p><div id="tickets"></div></div>
+
+<div class="card" id="adminCard"><h2>👑 Admin Panel <span class="muted">(admin / super-admin only)</span></h2>
+<button onclick="loadAdmin()">Load admin dashboard</button> <button class="secondary" onclick="loadAdminPayments()">Payments queue</button>
+<button class="secondary" onclick="loadAdminSites()">All sites</button>
+<div id="adminDash" class="muted" style="margin-top:12px"></div>
+<div id="adminUsers"></div><div id="adminPayments"></div><div id="adminSites"></div>
+<hr style="border-color:#26365a"><h3>Create employee account</h3>
+<input id="empName" placeholder="Employee name"><input id="empEmail" placeholder="Employee email"><input id="empPw" type="password" placeholder="Employee password">
+<button onclick="createEmployee()">Create employee</button> <span id="empMsg" class="muted"></span></div>
+
+<div class="card" id="empCard"><h2>🧑‍💼 Employee Panel <span class="muted">(employee / admin only)</span></h2>
+<button onclick="loadEmp()">Load employee dashboard</button> <button class="secondary" onclick="loadTickets()">My ticket queue</button>
+<div id="empDash" class="muted" style="margin-top:12px"></div>
+<p class="muted">Reply/close tickets from section 5 above (staff buttons appear on tickets).</p></div>
+
+</div>
+<script>
+const API = location.origin; document.getElementById('api').textContent = API;
+let token = localStorage.getItem('hy_token') || '', me = null, mySites = [], myMedia = [], myTickets = [];
+const H = () => ({...(token?{Authorization:'Bearer '+token}:{})});
+const HJ = () => ({'Content-Type':'application/json', ...H()});
+async function api(path, opts={}){ const r = await fetch(API+path,{...opts,headers:opts.headers||HJ()}); const d = await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.detail||('HTTP '+r.status)); return d; }
+function val(id){ return document.getElementById(id).value.trim(); }
+function msg(id,t,err){ const e=document.getElementById(id); e.textContent=t; e.className=err?'err':'ok'; }
+function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+
+async function health(){ try{ const d=await api('/api/health'); document.getElementById('health').innerHTML='<span class=ok>Connected · DB '+d.database+'</span>'; }catch(e){ document.getElementById('health').innerHTML='<span class=err>NOT connected: '+e.message+'</span>'; } }
+async function loadPlans(){ try{ const ps=await api('/api/plans'); document.getElementById('plans').innerHTML=ps.map(p=>`${p.name} — ৳${p.price_bdt}/mo · ${p.max_sites} site(s) · ${p.storage_mb} MB`).join('<br>'); document.getElementById('planSel').innerHTML=ps.map(p=>`<option value="${p.id}">${p.name} ৳${p.price_bdt}</option>`).join(''); }catch(e){} }
+
+async function register(){ try{ const d=await api('/api/auth/register',{method:'POST',body:JSON.stringify({name:val('name'),email:val('email'),password:val('password')})}); setToken(d);}catch(e){msg('authMsg',e.message,1)} }
+async function login(){ try{ const d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:val('email'),password:val('password')})}); setToken(d);}catch(e){msg('authMsg',e.message,1)} }
+function setToken(d){ token=d.token; localStorage.setItem('hy_token',token); me=d.user; document.getElementById('who').textContent=d.user.email+' · '+d.user.role; msg('authMsg','Logged in'); loadSites(); loadMedia(); loadTickets(); }
+async function refreshMe(){ if(!token) return; try{ me=await api('/api/auth/me'); document.getElementById('who').textContent=me.email+' · '+me.role; }catch(e){ logout(); } }
+function logout(){ token=''; me=null; localStorage.removeItem('hy_token'); document.getElementById('who').textContent='not logged in'; document.getElementById('sites').textContent='Login first.'; document.getElementById('media').innerHTML=''; document.getElementById('tickets').innerHTML=''; }
+
+async function createSite(){ try{ const d=await api('/api/sites',{method:'POST',body:JSON.stringify({name:val('sname'),subdomain:val('ssub'),title:val('stitle'),hero_text:val('shero'),template:val('stemplate')})}); msg('siteMsg','Created: '+d.subdomain); loadSites(); }catch(e){msg('siteMsg',e.message,1)} }
+async function loadSites(){ if(!token) return; try{ mySites=await api('/api/sites');
+ document.getElementById('sites').innerHTML = mySites.length? '<table><tr><th>Site</th><th>Status</th><th>Actions</th></tr>'+mySites.map(s=>`<tr><td><b>${esc(s.name)}</b><br><a href="${s.url}" target="_blank">${esc(s.url)}</a><br><span class="muted">${s.template}</span></td><td><span class="badge">${s.status}</span></td><td><button onclick="publish(${s.id})">Publish</button> <button class="secondary" onclick="unpublish(${s.id})">Unpublish</button> <button class="ghost" onclick="openEditor(${s.id})">Edit</button></td></tr>`).join('')+'</table>' : 'No sites yet.';
+}catch(e){msg('siteMsg',e.message,1)} }
+async function publish(id){ try{ await api(`/api/sites/${id}/publish`,{method:'POST'}); loadSites(); }catch(e){msg('siteMsg',e.message,1)} }
+async function unpublish(id){ try{ await api(`/api/sites/${id}/unpublish`,{method:'POST'}); loadSites(); }catch(e){msg('siteMsg',e.message,1)} }
+
+function openEditor(id){ const s=mySites.find(x=>x.id===id); if(!s) return;
+ document.getElementById('esite').value=id; document.getElementById('etitle').value=s.title||''; document.getElementById('ehero').value=s.hero_text||'';
+ document.getElementById('ecolor').value=s.color||'#2563eb'; document.getElementById('etemplate').value=s.template; document.getElementById('eimage').value=s.hero_image_id||'';
+ msg('editorMsg','Editing: '+s.name); window.scrollTo({top:document.getElementById('etitle').offsetTop-100,behavior:'smooth'}); }
+async function saveEditor(){ const id=document.getElementById('esite').value; if(!id){ msg('editorMsg','Select a site → Edit first',1); return; }
+ try{ const body={title:val('etitle'),hero_text:val('ehero'),color:val('ecolor'),template:val('etemplate')};
+ const img=val('eimage'); if(img) body.hero_image_id=+img;
+ const d=await api(`/api/sites/${id}`,{method:'PUT',body:JSON.stringify(body)});
+ msg('editorMsg','Saved'+(d.republished?' — live page updated ✅':'')); loadSites(); }catch(e){msg('editorMsg',e.message,1)} }
+
+async function uploadMedia(){ const f=document.getElementById('mfile').files[0]; if(!f){ msg('mediaMsg','Choose an image first',1); return; }
+ const fd=new FormData(); fd.append('file',f);
+ try{ const d=await api('/api/media',{method:'POST',headers:H(),body:fd}); msg('mediaMsg','Uploaded: '+d.original_name); loadMedia(); }catch(e){msg('mediaMsg',e.message,1)} }
+async function loadMedia(){ if(!token) return; try{ myMedia=await api('/api/media');
+ document.getElementById('eimage').innerHTML='<option value="">No hero image</option>'+myMedia.map(m=>`<option value="${m.id}">${esc(m.original_name)}</option>`).join('');
+ document.getElementById('media').innerHTML = myMedia.length? '<table>'+myMedia.map(m=>`<tr><td><img class="thumb" src="${m.url}"></td><td>${esc(m.original_name)}<br><span class="muted">${(m.size_bytes/1024).toFixed(1)} KB</span></td><td><button class="danger" onclick="delMedia(${m.id})">Delete</button></td></tr>`).join('')+'</table>' : 'No media yet.';
+}catch(e){msg('mediaMsg',e.message,1)} }
+async function delMedia(id){ try{ await api(`/api/media/${id}`,{method:'DELETE'}); loadMedia(); loadSites(); }catch(e){msg('mediaMsg',e.message,1)} }
+
+async function order(){ try{ const d=await api('/api/payments/manual-orders',{method:'POST',body:JSON.stringify({plan_id:+val('planSel'),txn_id:val('txn')})}); msg('payMsg','Order #'+d.id+' pending admin verification (৳'+d.amount_bdt+')'); }catch(e){msg('payMsg',e.message,1)} }
+
+function isStaff(){ return me && ['employee','admin','super_admin'].includes(me.role); }
+async function ticket(){ try{ const d=await api('/api/tickets',{method:'POST',body:JSON.stringify({subject:val('tsubj'),message:val('tmsg')})}); msg('ticketMsg','Ticket #'+d.id+' opened'); loadTickets(); }catch(e){msg('ticketMsg',e.message,1)} }
+async function loadTickets(){ if(!token) return; try{ myTickets=await api('/api/tickets');
+ document.getElementById('tickets').innerHTML = myTickets.length? '<table>'+myTickets.map(t=>`<tr><td><b>#${t.id} ${esc(t.subject)}</b> <span class="badge">${t.status}</span><div id="replies-${t.id}" class="muted"></div>
+ ${isStaff()?`<input id="reply-${t.id}" placeholder="Staff reply…"><button onclick="reply(${t.id})">Reply</button> <button class="secondary" onclick="closeTicket(${t.id})">Close</button>`:''}
+ <button class="ghost" onclick="showReplies(${t.id})">View replies</button></td></tr>`).join('')+'</table>' : 'No tickets.';
+}catch(e){msg('ticketMsg',e.message,1)} }
+async function showReplies(id){ try{ const rs=await api(`/api/tickets/${id}/replies`); document.getElementById('replies-'+id).innerHTML=rs.map(r=>`<br>• [${r.author_role}] ${esc(r.message)}`).join('')||'<br>No replies yet.'; }catch(e){msg('ticketMsg',e.message,1)} }
+async function reply(id){ try{ await api(`/api/tickets/${id}/replies`,{method:'POST',body:JSON.stringify({message:val('reply-'+id)})}); showReplies(id); }catch(e){msg('ticketMsg',e.message,1)} }
+async function closeTicket(id){ try{ await api(`/api/tickets/${id}/close`,{method:'POST'}); loadTickets(); }catch(e){msg('ticketMsg',e.message,1)} }
+
+async function loadAdmin(){ try{ const d=await api('/api/admin/dashboard');
+ const items=[['Users',d.users],['Employees',d.employees],['Sites',d.sites],['Published',d.published_sites],['Open tickets',d.open_tickets],['Pending payments',d.pending_payments],['Verified ৳',d.verified_revenue_bdt]];
+ document.getElementById('adminDash').innerHTML='<div class="stats">'+items.map(x=>`<div class="stat"><b>${x[1]}</b>${x[0]}</div>`).join('')+'</div>';
+ const us=await api('/api/admin/users'); const ps=await api('/api/plans');
+ document.getElementById('adminUsers').innerHTML='<h3>Users</h3><table><tr><th>User</th><th>Role</th><th>Status</th><th>Plan</th><th>Actions</th></tr>'+us.map(u=>`<tr><td>${esc(u.name)}<br><span class="muted">${esc(u.email)}</span></td><td>${u.role}</td><td>${u.status}</td><td>${(ps.find(p=>p.id===u.plan_id)||{}).name||'-'}</td><td><button class="secondary" onclick="userStatus(${u.id},'${u.status==='active'?'suspended':'active'}')">${u.status==='active'?'Suspend':'Activate'}</button> <select onchange="userPlan(${u.id},this.value)">${ps.map(p=>`<option value="${p.id}" ${p.id===u.plan_id?'selected':''}>${p.name}</option>`).join('')}</select></td></tr>`).join('')+'</table>';
+}catch(e){msg('authMsg','Admin: '+e.message,1)} }
+async function userStatus(id,st){ try{ await api(`/api/admin/users/${id}`,{method:'PATCH',body:JSON.stringify({status:st})}); loadAdmin(); }catch(e){alert(e.message)} }
+async function userPlan(id,pid){ try{ await api(`/api/admin/users/${id}`,{method:'PATCH',body:JSON.stringify({plan_id:+pid})}); loadAdmin(); }catch(e){alert(e.message)} }
+async function loadAdminPayments(){ try{ const os=await api('/api/admin/payments');
+ document.getElementById('adminPayments').innerHTML='<h3>Payments</h3><table><tr><th>Order</th><th>User</th><th>Plan</th><th>Status</th><th>Action</th></tr>'+os.map(o=>`<tr><td>#${o.id} ৳${o.amount_bdt}<br><span class="muted">${o.method} ${esc(o.txn_id||'')}</span></td><td>${esc(o.user_email||'')}</td><td>${o.plan}</td><td>${o.status}</td><td>${o.status==='pending'?`<button onclick="verifyPay(${o.id})">Verify</button>`:''}</td></tr>`).join('')+'</table>';
+}catch(e){alert('Admin: '+e.message)} }
+async function verifyPay(id){ try{ await api(`/api/admin/payments/${id}/verify`,{method:'POST'}); loadAdminPayments(); loadAdmin(); }catch(e){alert(e.message)} }
+async function loadAdminSites(){ try{ const ss=await api('/api/admin/sites');
+ document.getElementById('adminSites').innerHTML='<h3>All sites</h3><table>'+ss.map(s=>`<tr><td><b>${esc(s.name)}</b> ${esc(s.subdomain)}<br><span class="muted">owner #${s.owner_id}</span></td><td><span class="badge">${s.status}</span></td><td>${s.status==='suspended'?`<button onclick="unsuspend(${s.id})">Unsuspend</button>`:`<button class="danger" onclick="suspend(${s.id})">Suspend</button>`}</td></tr>`).join('')+'</table>';
+}catch(e){alert('Admin: '+e.message)} }
+async function suspend(id){ await api(`/api/admin/sites/${id}/suspend`,{method:'POST'}); loadAdminSites(); }
+async function unsuspend(id){ await api(`/api/admin/sites/${id}/unsuspend`,{method:'POST'}); loadAdminSites(); }
+async function createEmployee(){ try{ const d=await api('/api/admin/employees',{method:'POST',body:JSON.stringify({name:val('empName'),email:val('empEmail'),password:val('empPw')})}); msg('empMsg','Employee created: '+d.email+' (role='+d.role+')'); loadAdmin(); }catch(e){msg('empMsg',e.message,1)} }
+
+async function loadEmp(){ try{ const d=await api('/api/employee/dashboard');
+ const items=[['Users',d.users],['Sites',d.sites],['Published',d.published_sites],['Open tickets',d.open_tickets],['Pending payments',d.pending_payments]];
+ document.getElementById('empDash').innerHTML='<div class="stats">'+items.map(x=>`<div class="stat"><b>${x[1]}</b>${x[0]}</div>`).join('')+'</div>';
+}catch(e){msg('ticketMsg','Employee: '+e.message,1)} }
+
+health(); loadPlans(); refreshMe().then(()=>{ loadSites(); loadMedia(); loadTickets(); });
+</script></body></html>
