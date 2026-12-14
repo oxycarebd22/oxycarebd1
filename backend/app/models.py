@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, Boolean, Enum as SQLEnum
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, Boolean, Enum as SQLEnum, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -49,6 +49,8 @@ class Site(Base):
     color = Column(String(20), default="#2563eb")
     hero_image_id = Column(Integer, ForeignKey("media.id"), nullable=True)
     status = Column(String(30), default="draft", nullable=False)  # draft|published|suspended
+    source_lang = Column(String(5), default="en")  # en|bn, language the owner wrote in
+    translations = Column(Text, default="{}")  # {"bn": {"title":..,"hero_text":..,"manual":bool}, "en": {...}}
     created_at = Column(DateTime(timezone=True), default=utcnow)
     published_at = Column(DateTime(timezone=True), nullable=True)
 
@@ -105,7 +107,7 @@ class PaymentSession(Base):
     plan_id = Column(Integer, ForeignKey("plans.id"), nullable=False)
     gateway = Column(String(20), nullable=False)  # sslcommerz|stripe|paddle
     session_id = Column(String(120), unique=True, index=True, nullable=False)  # gateway's session/transaction id
-    amount = Column(Integer, nullable=False)  # in currency minor units (poisa for BDT, cents for USD)
+    amount = Column(Integer, nullable=False)  # BDT major units (499), USD cents (900); normalised per gateway
     currency = Column(String(3), default="BDT")
     status = Column(String(30), default="initiated", nullable=False)  # initiated|paid|failed|expired
     gateway_response = Column(Text, default="")  # raw response for debugging
@@ -142,3 +144,31 @@ class Subscription(Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     user = relationship("User", back_populates="subscription")
+
+
+class Translation(Base):
+    """Cache for auto-translated customer site text (Phase 3)."""
+    __tablename__ = "translations"
+    __table_args__ = (
+        UniqueConstraint("source_hash", "source_lang", "target_lang", name="uq_translation_cache"),
+    )
+    id = Column(Integer, primary_key=True)
+    source_hash = Column(String(64), index=True, nullable=False)
+    source_lang = Column(String(5), nullable=False)
+    target_lang = Column(String(5), nullable=False)
+    text = Column(Text, default="")
+    provider = Column(String(40), default="none")
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class ContactMessage(Base):
+    """Public contact-form submissions (Phase 4)."""
+    __tablename__ = "contact_messages"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(200), default="")
+    email = Column(String(255), default="")
+    subject = Column(String(300), default="")
+    message = Column(Text, default="")
+    ip_address = Column(String(64), default="")
+    status = Column(String(30), default="new")  # new|read|done
+    created_at = Column(DateTime(timezone=True), default=utcnow)

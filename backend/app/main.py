@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 
 from . import config
 from .database import Base, SessionLocal, db_ok, engine, get_db
-from .models import Media, PaymentOrder, Plan, Site, Ticket, TicketReply, User, utcnow, PaymentSession, WebhookEvent, Subscription
+from .migrations import run_migrations
+from .models import ContactMessage, Media, PaymentOrder, Plan, Site, Ticket, TicketReply, Translation, User, utcnow, PaymentSession, WebhookEvent, Subscription
 from .security import create_token, get_current_user, hash_password, require_role, verify_password
 
 # ---------- email scaffold ----------
@@ -66,39 +67,23 @@ def send_expiry_warnings(db: Session):
                 <p>Hi {user.name},</p>
                 <p>Your <strong>{plan.name}</strong> plan expires on <strong>{sub.current_period_end.strftime('%Y-%m-%d')}</strong>.</p>
                 <p>To continue enjoying {plan.max_sites} sites and {plan.storage_mb} MB storage, please renew your subscription.</p>
-                <p><a href="http://{config.BASE_DOMAIN}/app">Login to renew</a></p>
+                <p><a href="{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app">Login to renew</a></p>
                 """
                 if send_email(user.email, subject, body):
                     sent += 1
     return sent
 
 # ---------- startup: create tables + seed plans + bootstrap admin ----------
-# SQLite dev databases created before a column was added need patching:
-# create_all() only creates missing tables, it never alters existing ones.
-SQLITE_MIGRATIONS = {
-    "plans": [("price_usd", "ALTER TABLE plans ADD COLUMN price_usd INTEGER DEFAULT 0")],
-}
-
-
 def _migrate_sqlite():
-    if not config.DATABASE_URL.startswith("sqlite"):
-        return
-    from sqlalchemy import inspect, text
-    insp = inspect(engine)
-    table_names = insp.get_table_names()
-    for table, stmts in SQLITE_MIGRATIONS.items():
-        if table not in table_names:
-            continue
-        existing = {c["name"] for c in insp.get_columns(table)}
-        for col, ddl in stmts:
-            if col not in existing:
-                with engine.begin() as conn:
-                    conn.execute(text(ddl))
+    """Backwards-compatible alias; real logic lives in app.migrations."""
+    run_migrations(engine)
 
 
 def init_db():
+    # Production refuses to start with built-in default secrets.
+    config.validate_config()
     Base.metadata.create_all(bind=engine)
-    _migrate_sqlite()
+    run_migrations(engine)
     db = SessionLocal()
     try:
         if db.query(Plan).count() == 0:
@@ -207,12 +192,17 @@ def user_out(u: User):
             "status": u.status, "plan_id": u.plan_id}
 
 
+def _public_url(path: str) -> str:
+    return f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}{path}"
+
+
 def site_out(s: Site):
-    url = f"http://{s.subdomain}.{config.BASE_DOMAIN}/" if config.BASE_DOMAIN != "localhost:8000" \
-        else f"http://localhost:8000/site/{s.subdomain}/"
+    # The URL the server actually serves (no unimplemented subdomain routing).
+    url = f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/site/{s.subdomain}/"
     return {"id": s.id, "name": s.name, "subdomain": s.subdomain, "template": s.template,
             "title": s.title, "hero_text": s.hero_text, "color": s.color,
-            "hero_image_id": s.hero_image_id,
+            "hero_image_id": s.hero_image_id, "source_lang": getattr(s, "source_lang", None) or "en",
+            "translations": getattr(s, "translations", None) or "{}",
             "status": s.status, "owner_id": s.owner_id, "url": url}
 
 
@@ -433,10 +423,34 @@ class InvoiceOut(BaseModel):
     paid_at: str | None = None
 
 
+# Gateway ⇒ the only currency it may charge. Enforced server-side so a
+# mismatched pair can never under/over-charge (Stripe+BDT sent $4.99 for ৳499).
+GATEWAY_CURRENCY = {"sslcommerz": "BDT", "stripe": "USD", "paddle": "USD"}
+
+
+def _validate_gateway_currency(gateway: str, currency: str) -> None:
+    expected = GATEWAY_CURRENCY.get(gateway)
+    if expected is None:
+        raise HTTPException(400, f"Unknown gateway: {gateway}")
+    if currency != expected:
+        raise HTTPException(
+            400,
+            f"{gateway} only supports {expected}; got {currency}. "
+            f"Use {expected} with {gateway}.",
+        )
+
+
 def _get_plan_price(plan: Plan, currency: str) -> int:
     if currency == "USD":
         return plan.price_usd
     return plan.price_bdt
+
+
+def format_amount(amount: int, currency: str) -> str:
+    """BDT is major units (499 -> ৳499); USD is cents (900 -> $9.00)."""
+    if (currency or "").upper() == "USD":
+        return f"${amount / 100:,.2f}"
+    return f"৳{amount:,}"
 
 
 def _upgrade_user_plan(db: Session, user_id: int, plan_id: int, gateway: str, gateway_sub_id: str | None = None):
@@ -513,11 +527,11 @@ def create_checkout(body: CheckoutIn, db: Session = Depends(get_db), user: User 
         raise HTTPException(400, "Free plan does not require payment")
     
     currency = body.currency.upper()
+    gateway = body.gateway.lower()
+    _validate_gateway_currency(gateway, currency)
     amount = _get_plan_price(plan, currency)
     if amount <= 0:
         raise HTTPException(400, f"Plan not available in {currency}")
-    
-    gateway = body.gateway.lower()
     
     # Check if user already has active subscription for this plan
     existing_sub = db.query(Subscription).filter(
@@ -551,10 +565,10 @@ def _sslcommerz_checkout(user: User, plan: Plan, amount: int, db: Session):
         "total_amount": float(amount),  # plan.price_bdt is stored in BDT (major units)
         "currency": "BDT",
         "tran_id": tran_id,
-        "success_url": f"http://{config.BASE_DOMAIN}/app#payment-success",
-        "fail_url": f"http://{config.BASE_DOMAIN}/app#payment-failed",
-        "cancel_url": f"http://{config.BASE_DOMAIN}/app#payment-cancelled",
-        "ipn_url": f"http://{config.BASE_DOMAIN}/api/payments/webhook/sslcommerz",
+        "success_url": f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app#payment-success",
+        "fail_url": f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app#payment-failed",
+        "cancel_url": f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app#payment-cancelled",
+        "ipn_url": f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/api/payments/webhook/sslcommerz",
         "cus_name": user.name,
         "cus_email": user.email,
         "cus_phone": "01700000000",
@@ -610,8 +624,8 @@ def _stripe_checkout(user: User, plan: Plan, amount: int, db: Session):
                 },
                 "quantity": 1,
             }],
-            success_url=f"http://{config.BASE_DOMAIN}/app#payment-success",
-            cancel_url=f"http://{config.BASE_DOMAIN}/app#payment-cancelled",
+            success_url=f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app#payment-success",
+            cancel_url=f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app#payment-cancelled",
             metadata={"user_id": str(user.id), "plan_id": str(plan.id)},
         )
     except stripe.error.StripeError as e:
@@ -750,10 +764,13 @@ def list_invoices(db: Session = Depends(get_db), user: User = Depends(get_curren
         PaymentSession.status == "paid"
     ).order_by(PaymentSession.paid_at.desc()).all()
     
+    plans_by_id = {p.id: p for p in db.query(Plan).all()}
     return [{
         "id": s.id,
         "plan_id": s.plan_id,
+        "plan_name": plans_by_id[s.plan_id].name if s.plan_id in plans_by_id else "Unknown",
         "amount": s.amount,
+        "amount_display": format_amount(s.amount, s.currency),
         "currency": s.currency,
         "gateway": s.gateway,
         "status": s.status,
@@ -773,6 +790,7 @@ def get_invoice(invoice_id: int, db: Session = Depends(get_db), user: User = Dep
         "id": s.id,
         "plan_name": plan.name if plan else "Unknown",
         "amount": s.amount,
+        "amount_display": format_amount(s.amount, s.currency),
         "currency": s.currency,
         "gateway": s.gateway,
         "status": s.status,
