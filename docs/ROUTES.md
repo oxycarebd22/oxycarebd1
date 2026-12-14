@@ -1,0 +1,58 @@
+# Routes
+
+Generated from OpenAPI by `scripts/export_routes.py`.
+
+- `GET /` — Landing Page
+- `GET /about` —  Page Route
+- `GET /api/admin/contact-messages` — Admin Contact Messages
+- `POST /api/admin/contact-messages/{message_id}/read` — Admin Contact Read
+- `GET /api/admin/dashboard` — Admin Dashboard
+- `POST /api/admin/employees` — Create Employee
+- `GET /api/admin/payments` — Admin Payments
+- `POST /api/admin/payments/{order_id}/verify` — Verify Order
+- `POST /api/admin/plans` — Create Plan
+- `GET /api/admin/sites` — Admin Sites
+- `POST /api/admin/sites/{site_id}/suspend` — Suspend Site
+- `POST /api/admin/sites/{site_id}/unsuspend` — Unsuspend Site
+- `POST /api/admin/subscriptions/expire-check` — Expire Check
+- `POST /api/admin/subscriptions/send-expiry-warnings` — Send Expiry Warnings Endpoint
+- `GET /api/admin/users` — Admin Users
+- `PATCH /api/admin/users/{user_id}` — Update User
+- `POST /api/auth/login` — Login
+- `GET /api/auth/me` — Me
+- `POST /api/auth/register` — Register
+- `POST /api/contact` — Public Contact
+- `GET /api/debug/connections` — Debug Connections
+- `GET /api/employee/dashboard` — Employee Dashboard
+- `GET /api/employee/users` — Employee Users
+- `GET /api/health` — Health
+- `GET /api/media` — List Media
+- `POST /api/media` — Upload Media
+- `DELETE /api/media/{media_id}` — Delete Media
+- `POST /api/payments/checkout` — Create Checkout
+- `GET /api/payments/invoices` — List Invoices
+- `GET /api/payments/invoices/{invoice_id}` — Get Invoice
+- `POST /api/payments/manual-orders` — Create Order
+- `POST /api/payments/webhook/sslcommerz` — Sslcommerz Webhook
+- `POST /api/payments/webhook/stripe` — Stripe Webhook
+- `GET /api/plans` — List Plans
+- `GET /api/sites` — My Sites
+- `POST /api/sites` — Create Site
+- `PUT /api/sites/{site_id}` — Update Site
+- `POST /api/sites/{site_id}/publish` — Publish Site
+- `POST /api/sites/{site_id}/unpublish` — Unpublish Site
+- `GET /api/tickets` — List Tickets
+- `POST /api/tickets` — Create Ticket
+- `POST /api/tickets/{ticket_id}/close` — Close Ticket
+- `GET /api/tickets/{ticket_id}/replies` — List Replies
+- `POST /api/tickets/{ticket_id}/replies` — Add Reply
+- `GET /app` — App Page
+- `GET /contact` —  Page Route
+- `GET /cookies` —  Page Route
+- `GET /landing` — Landing Page Alias
+- `GET /media/{media_id}` — Serve Media
+- `GET /privacy` —  Page Route
+- `GET /refund` —  Page Route
+- `GET /site/{subdomain}` — Serve Site
+- `GET /site/{subdomain}/` — Serve Site
+- `GET /terms` —  Page Route
