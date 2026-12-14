@@ -4,13 +4,21 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 
 - `GET /` — Landing Page
 - `GET /about` —  Page Route
+- `GET /api/admin/announcements` — List Announcements
+- `POST /api/admin/announcements` — Create Announcement
+- `PUT /api/admin/announcements/{announcement_id}` — Update Announcement
 - `GET /api/admin/audit` — Admin Audit
 - `GET /api/admin/audit/export.csv` — Admin Audit Export
+- `POST /api/admin/canned-replies` — Create Canned
+- `DELETE /api/admin/canned-replies/{canned_id}` — Delete Canned
+- `PUT /api/admin/canned-replies/{canned_id}` — Update Canned
 - `GET /api/admin/contact-messages` — Admin Contact Messages
 - `POST /api/admin/contact-messages/{message_id}/read` — Admin Contact Read
+- `POST /api/admin/contact-messages/{message_id}/status` — Admin Contact Status
 - `GET /api/admin/dashboard` — Admin Dashboard
 - `POST /api/admin/employees` — Create Employee
 - `GET /api/admin/payments` — Admin Payments
+- `POST /api/admin/payments/{order_id}/reject` — Reject Order
 - `POST /api/admin/payments/{order_id}/verify` — Verify Order
 - `POST /api/admin/plans` — Create Plan
 - `GET /api/admin/sites` — Admin Sites
@@ -20,6 +28,7 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `POST /api/admin/subscriptions/send-expiry-warnings` — Send Expiry Warnings Endpoint
 - `GET /api/admin/users` — Admin Users
 - `PATCH /api/admin/users/{user_id}` — Update User
+- `GET /api/announcements/active` — Active Announcements
 - `POST /api/auth/2fa/disable` — Totp Disable
 - `POST /api/auth/2fa/enroll` — Totp Enroll
 - `POST /api/auth/2fa/verify` — Totp Verify
@@ -37,15 +46,25 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/auth/sessions` — List Sessions
 - `DELETE /api/auth/sessions/{session_id}` — Delete Session
 - `POST /api/auth/verify-email` — Verify Email
+- `GET /api/canned-replies` — List Canned
 - `POST /api/contact` — Public Contact
 - `GET /api/debug/connections` — Debug Connections
 - `GET /api/employee/dashboard` — Employee Dashboard
 - `GET /api/employee/users` — Employee Users
 - `GET /api/health` — Health
+- `GET /api/invoices` — List Invoices
+- `GET /api/invoices/{invoice_id}` — Get Invoice
+- `GET /api/me/activity` — My Activity
+- `GET /api/me/export` — Export My Data
+- `PUT /api/me/preferences` — Update Preferences
 - `GET /api/me/usage` — My Usage
 - `GET /api/media` — List Media
 - `POST /api/media` — Upload Media
 - `DELETE /api/media/{media_id}` — Delete Media
+- `GET /api/notifications` — List Notifications
+- `POST /api/notifications/read-all` — Read All
+- `GET /api/notifications/unread-count` — Unread Count
+- `POST /api/notifications/{notification_id}/read` — Read One
 - `POST /api/payments/checkout` — Create Checkout
 - `GET /api/payments/invoices` — List Invoices
 - `GET /api/payments/invoices/{invoice_id}` — Get Invoice
@@ -55,14 +74,24 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/plans` — List Plans
 - `GET /api/sites` — My Sites
 - `POST /api/sites` — Create Site
+- `DELETE /api/sites/{site_id}` — Delete Site
 - `PUT /api/sites/{site_id}` — Update Site
+- `PUT /api/sites/{site_id}/draft` — Put Draft
+- `POST /api/sites/{site_id}/preview` — Preview Site
 - `POST /api/sites/{site_id}/publish` — Publish Site
+- `POST /api/sites/{site_id}/restore` — Restore Site
+- `POST /api/sites/{site_id}/rollback/{version}` — Rollback Site
+- `GET /api/sites/{site_id}/stats` — Site Stats
 - `POST /api/sites/{site_id}/unpublish` — Unpublish Site
+- `GET /api/sites/{site_id}/versions` — List Versions
 - `GET /api/tickets` — List Tickets
 - `POST /api/tickets` — Create Ticket
+- `POST /api/tickets/{ticket_id}/assign` — Assign Ticket
 - `POST /api/tickets/{ticket_id}/close` — Close Ticket
+- `POST /api/tickets/{ticket_id}/reopen` — Reopen Ticket
 - `GET /api/tickets/{ticket_id}/replies` — List Replies
 - `POST /api/tickets/{ticket_id}/replies` — Add Reply
+- `POST /api/tickets/{ticket_id}/resolve` — Resolve Ticket
 - `GET /app` — App Page
 - `GET /contact` —  Page Route
 - `GET /cookies` —  Page Route

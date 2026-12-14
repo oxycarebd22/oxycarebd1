@@ -56,12 +56,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         init_db_for(settings, _app.state.engine, _app.state.session_factory)
-        # Wave 3 scheduler hook (no-op until enabled; see services/jobs).
         starter = getattr(_app.state, "scheduler_starter", None)
         task = starter() if starter else None
         yield
         if task is not None:
             task.cancel()
+        buf = getattr(_app.state, "analytics_buffer", None)
+        if buf is not None:
+            try:
+                buf.flush(_app.state.session_factory)
+            except Exception:
+                logger.exception("analytics flush on shutdown failed")
 
     application = FastAPI(title="OxyCare BD Website Publisher API", version=settings.app_version, lifespan=lifespan)
     application.state.settings = settings
@@ -70,6 +75,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.rate_limiter = RateLimiter()
     application.state.dev_outbox = []  # dev-mode email capture (tests/e2e hooks)
     application.state.authz_check = enforce_token_policy
+    from .services.analytics import AnalyticsBuffer
+
+    application.state.analytics_buffer = AnalyticsBuffer(settings)
+    if getattr(settings, "scheduler_enabled", False):
+        from .services.jobs import start_scheduler
+
+        application.state.scheduler_starter = lambda: start_scheduler(application)
     _apply(settings)
 
     application.add_middleware(_RequestIdMiddleware)
@@ -101,9 +113,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         request_id=getattr(request.state, "request_id", None), code="internal_error")
         return JSONResponse(body, status_code=500)
 
-    from .routers import admin, auth, billing, media, pages, public, sites, tickets
+    from .routers import admin, auth, billing, inbox, media, pages, public, sites, tickets
 
-    for module in (public, auth, billing, sites, media, tickets, admin, pages):
+    for module in (public, auth, billing, sites, media, tickets, inbox, admin, pages):
         application.include_router(module.router)
 
     assets = pages.frontend_dir() / "assets"

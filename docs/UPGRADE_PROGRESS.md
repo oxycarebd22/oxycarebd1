@@ -1,13 +1,14 @@
 # Upgrade V2 progress
 
 Resume protocol: start at the first unfinished wave. Commit per wave.
-Last updated: 2026-12-15 (Wave 2 done; next Wave 3).
+Last updated: 2026-12-15 (Wave 3 done; next Wave 4).
 
 ## Wave checklist
 
 - [x] Wave 0 — Audit and reconcile (docs only) — commit below
 - [x] Wave 1 — Architecture and foundation
 - [x] Wave 2 — Security and account hardening
+- [x] Wave 3 — Data and billing backbone
 - [ ] Wave 2 — Security and account hardening
 - [ ] Wave 3 — Data and billing backbone
 - [ ] Wave 4 — UI/UX v2
@@ -16,16 +17,17 @@ Last updated: 2026-12-15 (Wave 2 done; next Wave 3).
 
 ## Status
 
-- Done: Waves 0–2. Wave 2: rotating refresh sessions (D4) + reuse detection,
-  CSP/security headers, rate limiting + DB lockout, email verify/reset,
-  TOTP 2FA (+admin-required limited tokens), bootstrap must-change-password,
-  audit/security logs, admin self/last-super/fresh-auth guards, media
-  hardening (public ids, magic bytes, Pillow re-encode, thumbnails, quotas),
-  plan enforcement, `docs/SECURITY_LAB.md` (8 items). 88 tests pass (both
-  orders), ruff clean, Banglish gate green.
+- Done: Waves 0–3. Wave 3: unified invoices (+backfill) with sequential
+  numbers, manual-payment txn uniqueness/reject+t timeline, verify creates
+  subscription+invoice+notification, scheduler/jobs with DB locks,
+  notifications/activity/announcements, cookie-less analytics, drafts/
+  preview/versions (last 10), soft-delete/restore + data export, tickets v2
+  (user replies, internal notes, assignee, canned replies), contact workflow.
+  Alembic 0003_data. 98 tests pass (both orders), ruff clean.
 - In progress: none.
-- Next: Wave 3 (invoices/manual payments/scheduler/notifications/analytics/
-  drafts/versions/soft-delete/tickets v2).
+- Next: Wave 4 (UI/UX v2: routes.json shell/router, components, charts,
+  command palette, editor with live preview, media library, billing/security
+  pages, homepage v2).
 
 ## Wave commits
 
@@ -33,7 +35,8 @@ Last updated: 2026-12-15 (Wave 2 done; next Wave 3).
 |---|---|---|
 | 0 | c4f1d1b | `docs: baseline for upgrade v2` |
 | 1 | 00c6099 | `feat(wave-1): modular app factory, Alembic, API conventions` |
-| 2 | (this commit) | `feat(wave-2): sessions, headers, lockout, 2FA, audit, media hardening` |
+| 2 | 206d753 | `feat(wave-2): sessions, headers, lockout, 2FA, audit, media hardening` |
+| 3 | (this commit) | `feat(wave-3): invoices, scheduler, notifications, analytics, drafts, tickets v2` |
 
 ## Notes for the next run
 

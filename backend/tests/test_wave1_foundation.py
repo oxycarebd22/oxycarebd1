@@ -94,11 +94,11 @@ def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
     assert {"users", "plans", "sites", "alembic_version"} <= set(inspect(engine).get_table_names())
     downgrade_to(engine, "-1", database_url=url)
     names_after_down = set(inspect(engine).get_table_names())
-    # Head is now 0002_security: downgrading one step drops its tables, keeps baseline.
-    assert "refresh_sessions" not in names_after_down
-    assert "plans" in names_after_down
+    # Head is now 0003_data: downgrading one step drops its tables, keeps earlier ones.
+    assert "invoices" not in names_after_down
+    assert "plans" in names_after_down and "refresh_sessions" in names_after_down
     run_migrations(engine, database_url=url)
-    assert "refresh_sessions" in set(inspect(engine).get_table_names())
+    assert "invoices" in set(inspect(engine).get_table_names())
 
 
 def test_alembic_upgrade_legacy_archive_db(tmp_path):

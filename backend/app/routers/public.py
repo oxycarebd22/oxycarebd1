@@ -46,8 +46,13 @@ def debug_connections(request: Request, admin=Depends(require_role("admin", "sup
 def serve_site(subdomain: str, request: Request, db: Session = Depends(get_db)):
     s = db.query(Site).filter(Site.subdomain == subdomain).first()
     base = config.PUBLISH_DIR / subdomain / "index.html"
-    if not s or s.status != "published" or not base.exists():
+    if not s or s.status != "published" or getattr(s, "deleted_at", None) is not None or not base.exists():
         return JSONResponse({"error": "Site not published"}, status_code=404)
+    # Analytics: buffered off the request path (Wave 3.5, D7).
+    buf = getattr(request.app.state, "analytics_buffer", None)
+    if buf is not None:
+        buf.record(s.id, request.client.host if request.client else "",
+                   request.headers.get("user-agent", ""), request.headers.get("referer", ""))
     lang = pick_lang(request)
     f = base
     if lang != source_lang_of(s):
@@ -66,7 +71,9 @@ def public_contact(body: ContactIn, request: Request, db: Session = Depends(get_
         # Honeypot tripped: pretend success, store nothing.
         return {"ok": True, "detail": "Message received. Thank you — we will reply soon."}
     ip = request.client.host if request.client else ""
-    if not _contact_rate_ok(ip):
+    lim = getattr(request.app.state, "rate_limiter", None)
+    rate_ok = lim.hit(f"contact:{ip}", 5, 600) if lim is not None else _contact_rate_ok(ip)
+    if not rate_ok:
         raise HTTPException(429, "Too many messages. Please try again later.")
     name = (body.name or "").strip()
     email = (body.email or "").strip()
@@ -79,7 +86,13 @@ def public_contact(body: ContactIn, request: Request, db: Session = Depends(get_
         raise HTTPException(422, "Message must be between 10 and 5000 characters.")
     msg = ContactMessage(name=name, email=email, subject=(body.subject or "")[:300],
                          message=message, ip_address=ip[:64], status="new")
-    db.add(msg); db.commit()
+    db.add(msg)
+    db.flush()
+    from ..services.notify import notify_admins
+
+    notify_admins(db, "contact_message", {"message_id": msg.id, "subject": msg.subject},
+                  dedupe_key=f"contact_message:{msg.id}", outbox=getattr(request.app.state, "dev_outbox", None))
+    db.commit()
     notify_to = config.SUPPORT_EMAIL or config.SMTP_FROM
     try:
         send_email(notify_to, f"New contact message from {name}",

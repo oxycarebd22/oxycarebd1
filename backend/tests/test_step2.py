@@ -111,16 +111,16 @@ def test_admin_panel_suspend_and_employee_ticket_flow():
     assert client.get("/site/admin-shop/").status_code == 404
     client.post(f"/api/admin/sites/{s['id']}/unsuspend", headers=admin)
 
-    # ticket: user opens, employee replies, user cannot reply-as-staff
+    # ticket: user opens, user may reply since Wave 3 (tickets v2), employee replies as staff
     t = client.post("/api/tickets", headers=h, json={"subject": "Help", "message": "Site down"})
     tid = t.json()["id"]
     assert client.post(f"/api/tickets/{tid}/replies", headers=h,
-                       json={"message": "me too"}).status_code == 403
+                       json={"message": "me too"}).status_code == 200
     rep = client.post(f"/api/tickets/{tid}/replies", headers=emp,
                       json={"message": "We are fixing it"})
     assert rep.status_code == 200 and rep.json()["author_role"] == "employee"
     reps = client.get(f"/api/tickets/{tid}/replies", headers=h).json()
-    assert len(reps) == 1
+    assert len(reps) == 2
     assert client.post(f"/api/tickets/{tid}/close", headers=emp).json()["status"] == "closed"
 
     # employee users list works, employee cannot admin-suspend users

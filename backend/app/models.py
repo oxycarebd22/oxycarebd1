@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -65,6 +65,10 @@ class Site(Base):
     translations = Column(Text, default="{}")  # {"bn": {"title":..,"hero_text":..,"manual":bool}, "en": {...}}
     created_at = Column(DateTime(timezone=True), default=utcnow)
     published_at = Column(DateTime(timezone=True), nullable=True)
+    # Wave 3: drafts/versions, soft delete
+    draft = Column(Text, default="{}")
+    has_unpublished_changes = Column(Boolean, default=False, nullable=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     owner = relationship("User", back_populates="sites")
 
@@ -79,6 +83,10 @@ class PaymentOrder(Base):
     txn_id = Column(String(120), default="")
     status = Column(String(30), default="pending", nullable=False)  # pending|verified|rejected
     created_at = Column(DateTime(timezone=True), default=utcnow)
+    # Wave 3 manual-payment correctness
+    reject_reason = Column(Text, default="")
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    rejected_at = Column(DateTime(timezone=True), nullable=True)
 
 
 class Ticket(Base):
@@ -87,8 +95,14 @@ class Ticket(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     subject = Column(String(200), nullable=False)
     message = Column(Text, default="")
-    status = Column(String(30), default="open", nullable=False)  # open|closed
+    status = Column(String(30), default="open", nullable=False)  # open|pending|resolved|closed
     created_at = Column(DateTime(timezone=True), default=utcnow)
+    # Wave 3 tickets v2
+    category = Column(String(30), default="other")
+    priority = Column(String(30), default="normal")
+    assignee_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    first_response_at = Column(DateTime(timezone=True), nullable=True)
+    resolved_at = Column(DateTime(timezone=True), nullable=True)
 
 
 class Media(Base):
@@ -114,6 +128,7 @@ class TicketReply(Base):
     author_role = Column(String(30), default="user")
     message = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow)
+    is_internal = Column(Boolean, default=False, nullable=False)
 
 
 class PaymentSession(Base):
@@ -238,3 +253,117 @@ class SecurityEvent(Base):
     ip_prefix = Column(String(32), default="")
     meta = Column(Text, default="{}")
     created_at = Column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+# ---------- Wave 3 ----------
+class Invoice(Base):
+    __tablename__ = "invoices"
+    id = Column(Integer, primary_key=True)
+    number = Column(String(20), unique=True, index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    plan_id = Column(Integer, ForeignKey("plans.id"), nullable=False)
+    amount_minor = Column(Integer, nullable=False)
+    currency = Column(String(3), default="BDT")
+    method = Column(String(40), default="manual")
+    gateway = Column(String(20), default="")
+    status = Column(String(30), default="paid")
+    issued_at = Column(DateTime(timezone=True), default=utcnow)
+    source_type = Column(String(40), default="")
+    source_id = Column(Integer, nullable=True)
+    company_snapshot = Column(Text, default="{}")
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    __table_args__ = (UniqueConstraint("source_type", "source_id", name="uq_invoice_source"),)
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    type = Column(String(60), nullable=False)
+    params = Column(Text, default="{}")  # keys+params only, never rendered text
+    dedupe_key = Column(String(200), unique=True, nullable=True)
+    read_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class SiteStatDaily(Base):
+    __tablename__ = "site_stats_daily"
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    day = Column(Date, nullable=False)
+    views = Column(Integer, default=0)
+    uniques = Column(Integer, default=0)
+    bots = Column(Integer, default=0)
+    referrers = Column(Text, default="{}")
+    devices = Column(Text, default="{}")
+    __table_args__ = (UniqueConstraint("site_id", "day", name="uq_site_stat_day"),)
+
+
+class VisitorHash(Base):
+    __tablename__ = "visitor_hashes"
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    day = Column(Date, nullable=False)
+    hash = Column(String(64), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    __table_args__ = (UniqueConstraint("site_id", "day", "hash", name="uq_visitor"),)
+
+
+class SiteVersion(Base):
+    __tablename__ = "site_versions"
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    version = Column(Integer, nullable=False)
+    snapshot = Column(Text, default="{}")
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class JobRun(Base):
+    __tablename__ = "job_runs"
+    id = Column(Integer, primary_key=True)
+    job_name = Column(String(80), index=True)
+    started_at = Column(DateTime(timezone=True), default=utcnow)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+    status = Column(String(30), default="running")
+    counts = Column(Text, default="{}")
+    error = Column(Text, default="")
+
+
+class JobLock(Base):
+    __tablename__ = "job_locks"
+    name = Column(String(80), primary_key=True)
+    locked_by = Column(String(120), default="")
+    locked_until = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class ActivityEvent(Base):
+    __tablename__ = "activity_events"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    type = Column(String(60), nullable=False)
+    meta = Column(Text, default="{}")
+    created_at = Column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class Announcement(Base):
+    __tablename__ = "announcements"
+    id = Column(Integer, primary_key=True)
+    text = Column(Text, default="")
+    severity = Column(String(20), default="info")
+    start_at = Column(DateTime(timezone=True), nullable=True)
+    end_at = Column(DateTime(timezone=True), nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class CannedReply(Base):
+    __tablename__ = "canned_replies"
+    id = Column(Integer, primary_key=True)
+    title = Column(String(160), default="")
+    body = Column(Text, default="")
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    updated_at = Column(DateTime(timezone=True), default=utcnow)

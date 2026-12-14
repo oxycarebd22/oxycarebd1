@@ -5,6 +5,7 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..deps import get_db, require_fresh_auth, require_role
@@ -210,6 +211,26 @@ def admin_audit_export(request: Request, db: Session = Depends(get_db),
     log_event(db, admin.id, "audit.exported", "audit_logs", "", request=request)
     db.commit()
     return PlainTextResponse(buf.getvalue(), media_type="text/csv")
+
+
+class ContactStatusIn(BaseModel):
+    status: str
+
+
+@router.post("/api/admin/contact-messages/{message_id}/status")
+def admin_contact_status(message_id: int, body: ContactStatusIn, request: Request,
+                         db: Session = Depends(get_db),
+                         admin: User = Depends(require_role("admin", "super_admin"))):
+    if body.status not in {"new", "read", "replied", "archived"}:
+        raise ApiError(422, "Unknown contact status", code="invalid_status")
+    m = db.get(ContactMessage, message_id)
+    if not m:
+        raise HTTPException(404, "Message not found")
+    m.status = body.status
+    log_event(db, admin.id, "contact.status_changed", "contact_message", m.id, request=request,
+              meta={"status": body.status})
+    db.commit(); db.refresh(m)
+    return contact_out(m)
 
 
 @router.get("/api/admin/contact-messages")

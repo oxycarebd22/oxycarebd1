@@ -296,7 +296,8 @@
     "cookies_p3": "এই Page-টা Draft, lawyer দিয়ে review করার পরে এটা update করা হবে।",
     "notfound_title": "Page-টি পাওয়া যায়নি",
     "notfound_text": "আপনি যে Page খুঁজছেন সেটা নেই।",
-    "notfound_button": "Homepage-এ যান"
+    "notfound_button": "Homepage-এ যান",
+    "privacy_analytics": "Customer Site-এর জন্য আমরা cookie-less Analytics রাখি — প্রতিদিনের View গোনা হয়, আর unique visitor-এর জন্য শুধু daily salt দিয়ে hash করা অস্থায়ী চিহ্ন 2 দিন পর্যন্ত রাখা হয়; আপনার আসল IP address আর User-Agent সংরক্ষণ করা হয় না। Browser bot-এর hit আলাদা করে গোনা হয়।"
   },
   "errors": {
     "generic": "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।",

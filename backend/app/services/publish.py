@@ -13,7 +13,7 @@ from .out import site_out  # noqa: F401  (convenience re-export)
 
 def get_owned_site(site_id: int, db: Session, user: User) -> Site:
     s = db.get(Site, site_id)
-    if not s or (user.role == "user" and s.owner_id != user.id):
+    if not s or getattr(s, "deleted_at", None) is not None or (user.role == "user" and s.owner_id != user.id):
         raise HTTPException(404, "Site not found")
     return s
 

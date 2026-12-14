@@ -145,6 +145,7 @@ def _sslcommerz_checkout(user: User, plan: Plan, amount: int, db: Session):
             currency="BDT",
             status="initiated",
             gateway_response=resp.text,
+            expires_at=utcnow() + timedelta(hours=24),
         )
         db.add(ps); db.commit()
         return {"gateway": "sslcommerz", "session_url": session_url, "session_id": tran_id}
@@ -187,6 +188,7 @@ def _stripe_checkout(user: User, plan: Plan, amount: int, db: Session):
         currency="USD",
         status="initiated",
         gateway_response=f'{{"session_id": "{session.id}"}}',
+        expires_at=utcnow() + timedelta(hours=24),
     )
     db.add(ps); db.commit()
     return {"gateway": "stripe", "session_url": session.url, "session_id": session.id}

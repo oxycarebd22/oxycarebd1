@@ -138,3 +138,27 @@ by this session.
   a temporary prompt until the Wave-4 Security page replaces it. Inline
   styles in panel/public HTML+JS were replaced with CSS utility classes so
   the CSP holds; detailed components arrive in Wave 4.
+
+## Upgrade V2 — Wave 3
+
+- **Soft-delete policy (W3.7):** `DELETE /api/sites/{id}` sets `deleted_at`,
+  moves generated files to `published_sites/_trash/<sub>-<ts>`, keeps the
+  subdomain reserved (unique row remains), and is restorable for 30 days;
+  the scheduler purges row + trash after 30 days. Deleted sites are hidden
+  from owner lists/serving; admins still see them with `deleted_at`.
+- **Invoice numbering:** `OXY-<year>-<6 digits>` from the max existing
+  sequence for that year (per-source idempotency via
+  `uq_invoice_source`); company details are snapshotted from env at issue.
+  Legacy invoice responses keep `amount` (BDT major / USD cents), `plan_id`,
+  `status="paid"`, plus new `amount_minor`/`amount_display`/`number`.
+- **Scheduler locks** are DB rows with a 10-minute TTL but are released on
+  job completion, so a 60s loop is not locked out by its own previous run;
+  concurrent workers still cannot overlap the same job.
+- **Analytics day** is the UTC date; the visitor salt rotates daily and
+  hashes older than 2 days are purged by the scheduler. Buffer flushes
+  every 30s in the scheduler loop and on app shutdown.
+- **Tickets:** staff public reply → `pending` (waiting on user), user reply
+  → `open`; internal notes never change status and are hidden from users.
+  Reopen allowed within 14 days of `resolved_at`. Legacy behaviour change
+  (users may now reply; previously staff-only) is recorded in
+  `docs/API_CHANGELOG.md` and the legacy step-2 test was updated.

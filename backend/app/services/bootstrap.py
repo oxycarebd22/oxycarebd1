@@ -45,5 +45,33 @@ def init_db_for(settings, engine, session_factory) -> None:
     db = session_factory()
     try:
         seed(db, settings)
+        _backfill(db)
     finally:
         db.close()
+
+
+def _backfill(db) -> None:
+    """Wave 2/3 idempotent backfills: media public ids, unified invoices,
+    republish published sites so pages reference public media URLs."""
+    import secrets
+    import string
+
+    from ..models import Media, Site
+    from .invoices import backfill_invoices
+    from .publish import write_published
+
+    alphabet = string.ascii_letters + string.digits
+    changed = False
+    for m in db.query(Media).all():
+        if not getattr(m, "public_id", None):
+            m.public_id = "".join(secrets.choice(alphabet) for _ in range(12))
+            changed = True
+    if changed:
+        db.commit()
+    backfill_invoices(db)
+    for s in db.query(Site).filter(Site.status == "published").all():
+        if getattr(s, "deleted_at", None) is None:
+            try:
+                write_published(s, db)
+            except Exception:
+                pass

@@ -14,12 +14,22 @@ def user_out(u: User):
 def site_out(s: Site):
     # The URL the server actually serves (no unimplemented subdomain routing).
     url = f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/site/{s.subdomain}/"
+    import json as _json
+
+    try:
+        _draft = _json.loads(getattr(s, "draft", None) or "{}")
+    except Exception:
+        _draft = {}
     return {"id": s.id, "name": s.name, "subdomain": s.subdomain, "template": s.template,
             "title": s.title, "hero_text": s.hero_text, "color": s.color,
             "hero_image_id": s.hero_image_id, "source_lang": getattr(s, "source_lang", None) or "en",
             "translations": getattr(s, "translations", None) or "{}",
             "auto_translate": (config.TRANSLATE_PROVIDER or "none").strip().lower() != "none",
-            "status": s.status, "owner_id": s.owner_id, "url": url}
+            "status": s.status, "owner_id": s.owner_id, "url": url,
+            "draft": _draft, "has_unpublished_changes": bool(getattr(s, "has_unpublished_changes", False)),
+            "deleted_at": s.deleted_at.isoformat() if getattr(s, "deleted_at", None) else None,
+            "created_at": s.created_at.isoformat() if getattr(s, "created_at", None) else None,
+            "published_at": s.published_at.isoformat() if getattr(s, "published_at", None) else None}
 
 
 def media_out(m: Media):
@@ -33,7 +43,9 @@ def media_out(m: Media):
 
 def reply_out(r: TicketReply):
     return {"id": r.id, "ticket_id": r.ticket_id, "author_id": r.author_id,
-            "author_role": r.author_role, "message": r.message}
+            "author_role": r.author_role, "message": r.message,
+            "is_internal": bool(getattr(r, "is_internal", False)),
+            "created_at": r.created_at.isoformat() if getattr(r, "created_at", None) else None}
 
 
 def contact_out(m: ContactMessage):

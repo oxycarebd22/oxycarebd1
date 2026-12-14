@@ -1,5 +1,42 @@
 # API changelog
 
+## Wave 3 (data/billing backbone)
+- **Invoices unified:** `/api/payments/invoices` (and new `/api/invoices`)
+  now read the `invoices` table (paid gateway sessions + verified manual
+  orders, backfilled). Responses keep legacy `amount`/`plan_id`/`status`
+  fields and add `number`, `amount_minor`, `amount_display`, `method`,
+  `company`, `printable`. Detail resolves legacy session ids to invoices.
+- **Manual payments:** transaction id required (`422 txn_required`), unique
+  per (method, txn_id) (`409 duplicate_txn`), Free-plan orders rejected.
+  New `POST /api/admin/payments/{id}/reject` {reason} (required). Verify
+  now also creates a 30-day `Subscription`, an invoice, a notification and
+  an activity entry. Order responses gain `timeline`, `reject_reason`,
+  `verified_at`/`rejected_at`.
+- **Checkout sessions** get `expires_at` = +24h; scheduler expires stale
+  `initiated` sessions (legacy `POST /api/admin/subscriptions/expire-check`
+  retained).
+- **Drafts/versions:** new `PUT /api/sites/{id}/draft`,
+  `POST /api/sites/{id}/preview`, `GET /api/sites/{id}/versions`,
+  `POST /api/sites/{id}/rollback/{version}`. `POST .../publish` now applies
+  the draft first. Legacy `PUT /api/sites/{id}` unchanged. Site responses
+  gain `draft`, `has_unpublished_changes`, `deleted_at`.
+- **Soft delete:** `DELETE /api/sites/{id}` soft-deletes (30-day restore via
+  `POST /api/sites/{id}/restore`); subdomain stays reserved while trashed.
+- **Data rights:** new `GET /api/me/export`, `PUT /api/me/preferences`.
+- **Tickets v2:** statuses `open|pending|resolved|closed`; user replies
+  allowed (behaviour change from staff-only replies); staff reply →
+  `pending`; internal notes (`is_internal`) hidden from users; `category`,
+  `priority`, `assignee_id` (`POST .../assign`), `first_response_at`,
+  `POST .../resolve|reopen` (14-day window), canned replies
+  (`/api/canned-replies`, `/api/admin/canned-replies` CRUD).
+- **Notifications/activity/announcements:** `GET /api/notifications`,
+  `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`,
+  `POST /api/notifications/read-all`, `GET /api/me/activity`,
+  `GET /api/announcements/active`, admin announcement CRUD.
+- **Contact workflow:** `POST /api/admin/contact-messages/{id}/status`
+  (`new|read|replied|archived`); new messages notify admins.
+- **Analytics:** `GET /api/sites/{id}/stats?range=7d|30d|90d`.
+
 ## Wave 2 (security — includes intentional breaking changes)
 - **Sessions (D4):** login/register now return a 15-minute access token in
   `token` (same field) and set an HttpOnly `oxy_rt` refresh cookie

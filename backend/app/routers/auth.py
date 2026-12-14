@@ -305,6 +305,42 @@ def my_usage(user: User = Depends(get_current_user), db: Session = Depends(get_d
     }
 
 
+class PreferencesIn(BaseModel):
+    email_notifications: bool | None = None
+
+
+@router.put("/api/me/preferences")
+def update_preferences(body: PreferencesIn, user: User = Depends(get_current_user),
+                       db: Session = Depends(get_db)):
+    if body.email_notifications is not None:
+        user.email_notifications = body.email_notifications
+        db.commit()
+    return {"email_notifications": bool(user.email_notifications)}
+
+
+@router.get("/api/me/export")
+def export_my_data(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Data export (Wave 3.7): profile, sites+drafts, invoices, tickets. No secrets."""
+    from ..models import Invoice, Ticket
+    from ..services.invoices import invoice_out
+    from ..services.out import site_out
+
+    profile = _user_out_full(user)
+    profile.pop("hashed_password", None)
+    tickets = []
+    for t in db.query(Ticket).filter(Ticket.user_id == user.id).order_by(Ticket.id).all():
+        from .tickets import ticket_out
+
+        tickets.append(ticket_out(t))
+    return {
+        "profile": profile,
+        "sites": [site_out(s) for s in db.query(Site).filter(Site.owner_id == user.id).all()],
+        "invoices": [invoice_out(db, i) for i in db.query(Invoice).filter(Invoice.user_id == user.id).all()],
+        "tickets": tickets,
+        "exported_at": utcnow().isoformat(),
+    }
+
+
 # ---------- refresh / logout / sessions ----------
 @router.post("/api/auth/refresh")
 def refresh(request: Request, db: Session = Depends(get_db)):

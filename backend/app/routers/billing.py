@@ -3,6 +3,7 @@ from fastapi import APIRouter
 router = APIRouter()
 
 from fastapi import Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -17,26 +18,51 @@ from ..services.billing import (
     _stripe_checkout,
     _upgrade_user_plan,
     _validate_gateway_currency,
-    format_amount,
 )
 from ..services.email import send_expiry_warnings
+from ..services.invoices import create_invoice, invoice_out
+from ..services.notify import log_activity, notify
 from ..services.plans import require_verified
 from ..services.security_ops import log_event
+
+
+class RejectIn(BaseModel):
+    reason: str
 
 
 @router.get("/api/plans")
 def list_plans(db: Session = Depends(get_db)):
     return [{"id": p.id, "name": p.name, "price_bdt": p.price_bdt, "price_usd": p.price_usd,
              "max_sites": p.max_sites, "storage_mb": p.storage_mb, "custom_domain": p.custom_domain}
-            for p in db.query(Plan).all()]
+            for p in db.query(Plan).filter(Plan.is_active.is_(True)).all()]
 
 
 @router.post("/api/admin/plans")
-def create_plan(body: PlanIn, db: Session = Depends(get_db),
+def create_plan(body: PlanIn, request: Request, db: Session = Depends(get_db),
                 admin: User = Depends(require_role("admin", "super_admin"))):
     p = Plan(**body.model_dump())
-    db.add(p); db.commit(); db.refresh(p)
+    db.add(p)
+    db.flush()
+    log_event(db, admin.id, "plan.created", "plan", p.id, request=request)
+    db.commit(); db.refresh(p)
     return {"id": p.id, "name": p.name, "price_bdt": p.price_bdt, "price_usd": p.price_usd}
+
+
+def _order_out(o) -> dict:
+    timeline = [{"status": "submitted", "at": o.created_at.isoformat() if o.created_at else None}]
+    if o.status == "verified":
+        timeline.append({"status": "verified", "at": o.verified_at.isoformat() if o.verified_at else None})
+    elif o.status == "rejected":
+        timeline.append({"status": "rejected", "at": o.rejected_at.isoformat() if o.rejected_at else None,
+                         "reason": o.reject_reason})
+    else:
+        timeline.append({"status": "pending", "at": o.created_at.isoformat() if o.created_at else None})
+    return {"id": o.id, "amount_bdt": o.amount_bdt, "status": o.status, "plan_id": o.plan_id,
+            "method": o.method, "txn_id": o.txn_id, "reject_reason": o.reject_reason or "",
+            "created_at": o.created_at.isoformat() if o.created_at else None,
+            "verified_at": o.verified_at.isoformat() if o.verified_at else None,
+            "rejected_at": o.rejected_at.isoformat() if o.rejected_at else None,
+            "timeline": timeline}
 
 
 @router.post("/api/payments/manual-orders")
@@ -45,10 +71,24 @@ def create_order(body: PaymentIn, db: Session = Depends(get_db), user: User = De
     plan = db.get(Plan, body.plan_id)
     if not plan:
         raise HTTPException(404, "Plan not found")
+    if plan.name == "Free" or not (plan.price_bdt or 0):
+        raise HTTPException(400, "Free plan does not require payment")
+    txn = (body.txn_id or "").strip()
+    if not txn:
+        from ..errors import ApiError
+
+        raise ApiError(422, "Transaction id is required", code="txn_required")
+    dup = db.query(PaymentOrder).filter(PaymentOrder.method == body.method,
+                                        PaymentOrder.txn_id == txn).first()
+    if dup:
+        from ..errors import ApiError
+
+        raise ApiError(409, "Transaction id already used", code="duplicate_txn",
+                       params={"order_id": dup.id})
     o = PaymentOrder(user_id=user.id, plan_id=plan.id, amount_bdt=plan.price_bdt,
-                     method=body.method, txn_id=body.txn_id, status="pending")
+                     method=body.method, txn_id=txn, status="pending")
     db.add(o); db.commit(); db.refresh(o)
-    return {"id": o.id, "amount_bdt": o.amount_bdt, "status": o.status, "plan_id": o.plan_id}
+    return _order_out(o)
 
 
 @router.post("/api/admin/payments/{order_id}/verify")
@@ -57,14 +97,53 @@ def verify_order(order_id: int, request: Request, db: Session = Depends(get_db),
     o = db.get(PaymentOrder, order_id)
     if not o:
         raise HTTPException(404, "Order not found")
+    if o.status == "verified":
+        return _order_out(o) | {"user_plan_id": o.plan_id}
     o.status = "verified"
-    u = db.get(User, o.user_id)
-    if u:
-        u.plan_id = o.plan_id
+    o.verified_at = utcnow()
+    _upgrade_user_plan(db, o.user_id, o.plan_id, o.method or "manual", f"manual:{o.id}")
+    inv = create_invoice(db, o.user_id, o.plan_id, int(o.amount_bdt) * 100, "BDT",
+                         method=o.method, gateway="manual", source_type="payment_order",
+                         source_id=o.id, issued_at=o.verified_at)
+    notify(db, o.user_id, "payment_verified", {"invoice_number": inv.number if inv else None,
+                                                "plan_id": o.plan_id, "order_id": o.id},
+           dedupe_key=f"payment_verified:order:{o.id}",
+           outbox=getattr(request.app.state, "dev_outbox", None))
+    log_activity(db, o.user_id, "payment_verified", {"order_id": o.id, "plan_id": o.plan_id})
     log_event(db, admin.id, "payment.verified", "payment_order", o.id, request=request,
               meta={"user_id": o.user_id, "plan_id": o.plan_id})
     db.commit()
-    return {"id": o.id, "status": o.status, "user_plan_id": o.plan_id}
+    out = _order_out(o)
+    out["user_plan_id"] = o.plan_id
+    if inv:
+        out["invoice_id"] = inv.id
+        out["invoice_number"] = inv.number
+    return out
+
+
+@router.post("/api/admin/payments/{order_id}/reject")
+def reject_order(order_id: int, body: RejectIn, request: Request, db: Session = Depends(get_db),
+                 admin: User = Depends(require_role("admin", "super_admin"))):
+    from ..errors import ApiError
+
+    reason = (body.reason or "").strip()
+    if not reason:
+        raise ApiError(422, "Rejection reason is required", code="reason_required")
+    o = db.get(PaymentOrder, order_id)
+    if not o:
+        raise HTTPException(404, "Order not found")
+    if o.status == "verified":
+        raise ApiError(409, "Order already verified", code="already_verified")
+    o.status = "rejected"
+    o.reject_reason = reason[:500]
+    o.rejected_at = utcnow()
+    notify(db, o.user_id, "payment_rejected", {"order_id": o.id, "reason": o.reject_reason},
+           dedupe_key=f"payment_rejected:order:{o.id}",
+           outbox=getattr(request.app.state, "dev_outbox", None))
+    log_event(db, admin.id, "payment.rejected", "payment_order", o.id, request=request,
+              meta={"reason": o.reject_reason})
+    db.commit()
+    return _order_out(o)
 
 
 @router.post("/api/payments/checkout")
@@ -100,6 +179,21 @@ def create_checkout(body: CheckoutIn, db: Session = Depends(get_db), user: User 
         return _paddle_checkout(user, plan, amount, db)
     else:
         raise HTTPException(400, f"Unknown gateway: {gateway}")
+
+
+def _paid_side_effects(db, ps, request=None):
+    cur = (ps.currency or "BDT").upper()
+    minor = int(ps.amount) if cur == "USD" else int(ps.amount) * 100
+    inv = create_invoice(db, ps.user_id, ps.plan_id, minor, cur, method=ps.gateway,
+                         gateway=ps.gateway, source_type="payment_session", source_id=ps.id,
+                         issued_at=ps.paid_at)
+    notify(db, ps.user_id, "payment_verified",
+           {"invoice_number": inv.number if inv else None, "plan_id": ps.plan_id,
+            "session_id": ps.session_id},
+           dedupe_key=f"payment_verified:session:{ps.id}",
+           outbox=getattr(request.app.state, "dev_outbox", None) if request else None)
+    log_activity(db, ps.user_id, "payment_verified", {"session_id": ps.id, "plan_id": ps.plan_id})
+    return inv
 
 
 @router.post("/api/payments/webhook/sslcommerz")
@@ -154,6 +248,8 @@ async def sslcommerz_webhook(request: Request, db: Session = Depends(get_db)):
             ps.status = "paid"
             ps.paid_at = utcnow()
             _upgrade_user_plan(db, ps.user_id, ps.plan_id, "sslcommerz", val_id)
+            _paid_side_effects(db, ps, request)
+            event.processed_at = utcnow()
     
     db.commit()
     return {"status": "ok"}
@@ -200,52 +296,53 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
             ps.status = "paid"
             ps.paid_at = utcnow()
             _upgrade_user_plan(db, user_id, plan_id, "stripe", session.id)
+            _paid_side_effects(db, ps, request)
             webhook_event.processed = True
+            webhook_event.processed_at = utcnow()
     
     db.commit()
     return {"status": "ok"}
 
 
+def _list_invoices(db, user):
+    from ..models import Invoice
+
+    rows = db.query(Invoice).filter(Invoice.user_id == user.id).order_by(Invoice.issued_at.desc()).all()
+    out = []
+    for inv in rows:
+        item = invoice_out(db, inv)
+        item["created_at"] = item["issued_at"]
+        item["paid_at"] = item["issued_at"]
+        out.append(item)
+    return out
+
+
+def _get_invoice(invoice_id, db, user):
+    from ..models import Invoice
+
+    inv = db.get(Invoice, invoice_id)
+    if inv is None:
+        # Legacy fallback: a paid session id resolves to its unified invoice.
+        inv = db.query(Invoice).filter(Invoice.source_type == "payment_session",
+                                       Invoice.source_id == invoice_id).first()
+    if inv is None or inv.user_id != user.id:
+        raise HTTPException(404, "Invoice not found")
+    item = invoice_out(db, inv)
+    item["created_at"] = item["issued_at"]
+    item["paid_at"] = item["issued_at"]
+    return item
+
+
 @router.get("/api/payments/invoices")
+@router.get("/api/invoices")
 def list_invoices(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    sessions = db.query(PaymentSession).filter(
-        PaymentSession.user_id == user.id,
-        PaymentSession.status == "paid"
-    ).order_by(PaymentSession.paid_at.desc()).all()
-    
-    plans_by_id = {p.id: p for p in db.query(Plan).all()}
-    return [{
-        "id": s.id,
-        "plan_id": s.plan_id,
-        "plan_name": plans_by_id[s.plan_id].name if s.plan_id in plans_by_id else "Unknown",
-        "amount": s.amount,
-        "amount_display": format_amount(s.amount, s.currency),
-        "currency": s.currency,
-        "gateway": s.gateway,
-        "status": s.status,
-        "created_at": s.created_at.isoformat() if s.created_at else None,
-        "paid_at": s.paid_at.isoformat() if s.paid_at else None,
-    } for s in sessions]
+    return _list_invoices(db, user)
 
 
 @router.get("/api/payments/invoices/{invoice_id}")
+@router.get("/api/invoices/{invoice_id}")
 def get_invoice(invoice_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    s = db.get(PaymentSession, invoice_id)
-    if not s or s.user_id != user.id:
-        raise HTTPException(404, "Invoice not found")
-    
-    plan = db.get(Plan, s.plan_id)
-    return {
-        "id": s.id,
-        "plan_name": plan.name if plan else "Unknown",
-        "amount": s.amount,
-        "amount_display": format_amount(s.amount, s.currency),
-        "currency": s.currency,
-        "gateway": s.gateway,
-        "status": s.status,
-        "created_at": s.created_at.isoformat() if s.created_at else None,
-        "paid_at": s.paid_at.isoformat() if s.paid_at else None,
-    }
+    return _get_invoice(invoice_id, db, user)
 
 
 @router.post("/api/admin/subscriptions/expire-check")

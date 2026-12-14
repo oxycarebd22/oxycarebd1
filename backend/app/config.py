@@ -187,7 +187,7 @@ class Settings:
             paddle_sandbox=_env_bool("PADDLE_SANDBOX", True),
             auto_migrate=_env_bool("AUTO_MIGRATE", True),
             require_admin_2fa=_env_bool("REQUIRE_ADMIN_2FA", app_env == "production"),
-            scheduler_enabled=_env_bool("SCHEDULER_ENABLED", False),
+            scheduler_enabled=_env_bool("SCHEDULER_ENABLED", app_env == "production"),
             site_routing=os.getenv("SITE_ROUTING", "path").strip().lower() or "path",
             display_timezone=os.getenv("DISPLAY_TIMEZONE", "Asia/Dhaka"),
             request_body_limit_mb=body_mb,

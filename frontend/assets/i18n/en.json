@@ -296,7 +296,8 @@
     "cookies_p3": "This page is a draft and will be updated after legal review.",
     "notfound_title": "Page not found",
     "notfound_text": "The page you are looking for does not exist.",
-    "notfound_button": "Go to homepage"
+    "notfound_button": "Go to homepage",
+    "privacy_analytics": "For customer sites we keep cookie-less Analytics — daily Views are counted, and for unique visitors only a temporary mark hashed with a daily salt is kept for up to 2 days; your real IP address and User-Agent are not stored. Browser bot hits are counted separately."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

@@ -58,6 +58,7 @@ class EmployeeCreateIn(BaseModel):
 
 class ReplyIn(BaseModel):
     message: str = Field(min_length=1)
+    is_internal: bool = False
 
 
 class PlanIn(BaseModel):
@@ -78,6 +79,8 @@ class PaymentIn(BaseModel):
 class TicketIn(BaseModel):
     subject: str = Field(min_length=3)
     message: str = ""
+    category: str = "other"
+    priority: str = "normal"
 
 
 class CheckoutIn(BaseModel):
