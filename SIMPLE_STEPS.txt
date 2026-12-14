@@ -1,28 +1,32 @@
-SIMPLE STEPS - PLEASE FOLLOW ONLY THESE 3 STEPS
+SIMPLE STEPS - JUST DOUBLE-CLICK ONE FILE
 
 STEP 1
-Open your project folder:  D:\Projects\oxycarebd
-Download oxycarebd-for-your-folder.zip from the chat.
-Right-click the zip  ->  Extract All  ->  choose  D:\Projects\oxycarebd
-If Windows asks "replace files?" click: Replace the files in the destination.
-Now your SAME folder has everything inside it:
-  START_HERE.bat, backend, frontend, .vscode, README.md ...
+Open this project folder (the folder containing this file).
+You need Python 3.12 or newer installed once (python.org, tick "Add Python to PATH").
 
 STEP 2
-Double-click this file:  START_HERE.bat
-Wait 1-2 minutes first time. A black window opens. Keep it open.
-Your browser opens automatically: http://127.0.0.1:8000/app
+Double-click:  START_HERE.bat
+  - First run: creates .venv, installs requirements (1-2 minutes), creates .env
+    with a generated random secret automatically.
+  - Waits until the server is healthy, then opens the HOMEPAGE:
+    http://127.0.0.1:8000/
+  - A server window titled "OxyCare BD Server" opens - keep it open while using the site.
+  - Double-clicking START_HERE.bat again just reopens the homepage (no duplicate server).
 
 STEP 3
-Login:
-  Email:    admin@oxycarebd.local
-  Password: admin12345
-Done - you can create a website, click Publish, and see it live.
+Use the site:
+  Home page:      http://127.0.0.1:8000/
+  Control panel:  http://127.0.0.1:8000/app   (create your account there: "Get started" / Sign up)
+  API docs:       http://127.0.0.1:8000/docs
 
-TO OPEN IN VS CODE (after STEP 1)
+TO STOP THE SERVER
+Double-click:  STOP_SERVER.bat
+
+TO OPEN IN VS CODE
 Double-click:  OPEN_IN_VSCODE.bat
 
 IF SOMETHING FAILS
-- "Python is not installed" -> install Python 3.12 from python.org, tick "Add Python to PATH", run START_HERE.bat again.
-- Browser shows nothing -> wait 10 seconds, press F5 in browser.
-- Screenshot the black window error and send it to me. I will fix from that.
+- "Python was not found" -> install Python from python.org, tick "Add Python to PATH", run START_HERE.bat again.
+- "port 8000 is in use" -> another program uses 8000; close it or run STOP_SERVER.bat, then retry.
+- Browser shows nothing -> wait 10 seconds, press F5 in the browser.
+- Read the last error in the "OxyCare BD Server" window.

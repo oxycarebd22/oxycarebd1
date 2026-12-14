@@ -6,14 +6,25 @@ Panels: User Control Panel · Admin Panel · Employee Panel · Public site.
 **Plan:** see `OXYCAREBD_ROADMAP.md`
 **Connections (GitHub, domain, server, payments…):** see `CONNECTION_GUIDE.md`
 
-## Run locally (dev, no accounts needed)
+## Run locally — one double-click (Windows)
+Double-click **`START_HERE.bat`** in the project root. It finds Python, creates `.venv`
+(installs `backend/requirements.txt` only when it changed), creates `.env` from
+`.env.example` with a generated random JWT secret if needed, starts the server in a
+window titled “OxyCare BD Server”, waits until `/api/health` is healthy, then opens
+the **homepage** at `http://127.0.0.1:8000/`. A second double-click reopens the homepage
+without starting a duplicate server. Stop it with **`STOP_SERVER.bat`**.
+
+- Home: `http://127.0.0.1:8000/` · Panel: `/app` · API docs: `/docs`
+- `.env` is loaded explicitly from the project root; the database defaults to an
+  absolute path to `backend\oxycarebd.db`. In production (`APP_ENV=production`) the
+  app refuses to start with the built-in default JWT secret / admin password.
+
+Manual (any platform):
 ```bash
 cd backend
 pip install -r requirements.txt
-python3 -m uvicorn app.main:app --port 8000
-# Panel: http://localhost:8000/app
-# Admin login: admin@oxycarebd.local / admin12345  (change via .env BOOTSTRAP_ADMIN_* before real use)
-python3 -m pytest tests/ -q
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python -m pytest tests/ -q
 ```
 
 ## What's built & tested (Step 1)
