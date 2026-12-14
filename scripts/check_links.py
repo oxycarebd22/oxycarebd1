@@ -18,6 +18,9 @@ import os
 import re
 import sys
 from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 ROUTES = ["/", "/landing", "/app", "/app?mode=register",
           "/about", "/contact", "/terms", "/privacy", "/refund", "/cookies"]
@@ -103,12 +106,29 @@ def audit(fetch, routes=ROUTES):
                 failures.append(f"forbidden claim {claim!r} on {base_path}")
 
         scripts_text = ""
-        for src in doc.script_srcs:
+        _queue = list(doc.script_srcs)
+        _seen = set()
+        while _queue:
+            src = _queue.pop(0)
             resolved = _path_of(src, base_path)
-            if resolved:
-                st, txt = get(resolved[0])
-                if st == 200:
-                    scripts_text += "\n" + txt
+            if not resolved:
+                continue
+            import posixpath as _posixpath
+
+            norm = _posixpath.normpath(resolved[0])
+            if norm in _seen:
+                continue
+            _seen.add(norm)
+            st, txt = get(norm)
+            resolved = (norm, resolved[1])
+            if st == 200:
+                scripts_text += "\n" + txt
+                # Follow native ES-module imports recursively (Wave 4.2).
+                for ref in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\']+)["\']', txt):
+                    if ref.startswith("."):
+                        nxt, _ = _path_of(ref, resolved[0])
+                        if nxt.endswith(".js") and nxt not in _seen:
+                            _queue.append(nxt)
 
         for href in doc.anchors:
             raw = href.strip()
@@ -123,7 +143,9 @@ def audit(fetch, routes=ROUTES):
             if status != 200:
                 failures.append(f"link {raw!r} on {base_path} -> {target_path} HTTP {status}")
                 continue
-            if frag:
+            if frag and not frag.startswith("/"):
+                # Hash-router routes (#/... client-side panel routes) are
+                # validated via routes.json below, not as in-page anchors.
                 target_doc = docs.get(target_path) or _parse(text)
                 if frag not in target_doc.ids:
                     failures.append(f"missing anchor #{frag} for link {raw!r} on {base_path}")
@@ -148,6 +170,24 @@ def audit(fetch, routes=ROUTES):
             fn = m.group(1) if m else ""
             if not fn or not re.search(rf"function\s+{re.escape(fn)}\b|{re.escape(fn)}\s*=", scripts_text):
                 failures.append(f"onclick {onclick!r} on {base_path} has no defined function")
+
+    # routes.json is the panel route source of truth (Wave 4.2): every
+    # entry's view module must exist and carry roles + a title key.
+    try:
+        import json as _json
+
+        routes_path = ROOT / "frontend/assets/js/panel/routes.json"
+        panel_routes = _json.loads(routes_path.read_text(encoding="utf-8"))
+        exported_views = set()
+        for view_file in (ROOT / "frontend/assets/js/panel/views").glob("*.js"):
+            exported_views.update(re.findall(r"export\s+(?:async\s+)?function\s+(\w+)", view_file.read_text(encoding="utf-8")))
+        for route in panel_routes:
+            if route.get("view") not in exported_views:
+                failures.append(f"routes.json {route.get('path')} view {route.get('view')} is not exported by any views/*.js")
+            if not route.get("roles") or not route.get("title"):
+                failures.append(f"routes.json {route.get('path')} missing roles/title")
+    except Exception as exc:  # noqa: BLE001
+        failures.append(f"routes.json unreadable: {exc}")
 
     return failures
 

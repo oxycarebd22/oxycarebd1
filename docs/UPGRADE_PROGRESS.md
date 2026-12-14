@@ -1,7 +1,7 @@
 # Upgrade V2 progress
 
 Resume protocol: start at the first unfinished wave. Commit per wave.
-Last updated: 2026-12-15 (Wave 3 done; next Wave 4).
+Last updated: 2026-12-15 (Wave 4 done; Wave 5 endpoints landed with Wave 4, matrix/seed remain).
 
 ## Wave checklist
 
@@ -9,6 +9,7 @@ Last updated: 2026-12-15 (Wave 3 done; next Wave 4).
 - [x] Wave 1 — Architecture and foundation
 - [x] Wave 2 — Security and account hardening
 - [x] Wave 3 — Data and billing backbone
+- [x] Wave 4 — UI/UX v2
 - [ ] Wave 2 — Security and account hardening
 - [ ] Wave 3 — Data and billing backbone
 - [ ] Wave 4 — UI/UX v2
@@ -17,17 +18,20 @@ Last updated: 2026-12-15 (Wave 3 done; next Wave 4).
 
 ## Status
 
-- Done: Waves 0–3. Wave 3: unified invoices (+backfill) with sequential
-  numbers, manual-payment txn uniqueness/reject+t timeline, verify creates
-  subscription+invoice+notification, scheduler/jobs with DB locks,
-  notifications/activity/announcements, cookie-less analytics, drafts/
-  preview/versions (last 10), soft-delete/restore + data export, tickets v2
-  (user replies, internal notes, assignee, canned replies), contact workflow.
-  Alembic 0003_data. 98 tests pass (both orders), ruff clean.
+- Done: Waves 0–4. Wave 4: ES-module panel (shell/hash router driven by
+  `routes.json`, lazy views, components incl. DataTable/Modal/palette,
+  hand-written SVG charts), editor with live preview/drafts/versions,
+  media library, billing/invoices, support/notifications/settings/security
+  pages, staff + admin dashboards wired to Wave-5 endpoints (analytics
+  overview, user filters/detail, plans edit/archive, reconciliation,
+  system health, CSV exports — delivered here since the UI needs them;
+  Wave 5 adds the permission-matrix test + demo seed). Homepage v2
+  (real template previews, FAQ, live plan table, OG/JSON-LD, sitemap/robots).
+  Perf: initial JS 12.9 KB gzip, CSS 6.1 KB gzip. 109 tests pass, ruff clean,
+  Banglish + link audits green, contrast ≥4.5:1 for all checked pairs.
 - In progress: none.
-- Next: Wave 4 (UI/UX v2: routes.json shell/router, components, charts,
-  command palette, editor with live preview, media library, billing/security
-  pages, homepage v2).
+- Next: Wave 5 remainder (permission-matrix test, `scripts/seed_demo.py`,
+  seeded-render verification), then Wave 6.
 
 ## Wave commits
 
@@ -36,7 +40,8 @@ Last updated: 2026-12-15 (Wave 3 done; next Wave 4).
 | 0 | c4f1d1b | `docs: baseline for upgrade v2` |
 | 1 | 00c6099 | `feat(wave-1): modular app factory, Alembic, API conventions` |
 | 2 | 206d753 | `feat(wave-2): sessions, headers, lockout, 2FA, audit, media hardening` |
-| 3 | (this commit) | `feat(wave-3): invoices, scheduler, notifications, analytics, drafts, tickets v2` |
+| 3 | 0738fc6 | `feat(wave-3): invoices, scheduler, notifications, analytics, drafts, tickets v2` |
+| 4 | (this commit) | `feat(wave-4): UI/UX v2 shell, router, components, charts, dashboards` |
 
 ## Notes for the next run
 

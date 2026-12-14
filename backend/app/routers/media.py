@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from .. import config
@@ -157,6 +158,21 @@ def serve_media(public_id: str, variant: str | None = None, db: Session = Depend
     if not f.exists():
         raise HTTPException(404, "Media file missing")
     return FileResponse(f, media_type=mime, headers={"X-Content-Type-Options": "nosniff"})
+
+
+class AltIn(BaseModel):
+    alt_text: str
+
+
+@router.put("/api/media/{media_id}")
+def update_media(media_id: int, body: AltIn, db: Session = Depends(get_db),
+                 user: User = Depends(get_current_user)):
+    m = db.get(Media, media_id)
+    if not m or (user.role == "user" and m.owner_id != user.id):
+        raise HTTPException(404, "Media not found")
+    m.alt_text = (body.alt_text or "")[:500]
+    db.commit(); db.refresh(m)
+    return media_out(m)
 
 
 @router.delete("/api/media/{media_id}")

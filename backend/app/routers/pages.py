@@ -94,6 +94,37 @@ def app_page(request: Request):
     return _html_page(request, "index.html")
 
 
+@router.get("/sitemap.xml")
+def sitemap_xml(request: Request):
+    from fastapi.responses import PlainTextResponse
+
+    base = f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}"
+    paths = ["/", "/landing", "/about", "/contact", "/terms", "/privacy", "/refund", "/cookies"]
+    body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "".join(f"<url><loc>{base}{p}</loc></url>\n" for p in paths)
+            + "</urlset>\n")
+    return PlainTextResponse(body, media_type="application/xml")
+
+
+@router.get("/robots.txt")
+def robots_txt():
+    from fastapi.responses import PlainTextResponse
+
+    base = f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}"
+    return PlainTextResponse(
+        f"User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n",
+        media_type="text/plain")
+
+
+@router.get("/_styleguide")
+def styleguide(request: Request):
+    settings = getattr(request.app.state, "settings", None)
+    if settings is not None and getattr(settings, "app_env", "development") == "production":
+        return _html_page(request, "pages/404.html", status_code=404)
+    return _html_page(request, "styleguide.html")
+
+
 for _page in ("about", "contact", "terms", "privacy", "refund", "cookies"):
     def _make_page(name=_page):
         def _page_route(request: Request):

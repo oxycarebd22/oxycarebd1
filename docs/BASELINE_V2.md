@@ -81,3 +81,17 @@ destroying the working venv).
 ## Routes
 
 54 operations exported to `docs/ROUTES.md`.
+
+## Wave 4 performance budget (measured)
+
+| Asset | Raw | Gzip | Budget |
+|---|---|---|---|
+| Panel initial JS (`app/store/api/router/components/charts`) | 39,973 | 12,917 | ≤ 120 KB gzip ✓ |
+| All panel JS incl. lazy views | — | 39,807 | — |
+| Panel CSS (`theme+panel+fonts.css`) | — | 6,116 | ≤ 40 KB gzip ✓ |
+
+Baseline comparison: old monolithic `panel.js` alone was 35,204 raw / 7,900
+gzip, but it was a single blocking script with no lazy views; the Wave-4
+shell loads only the 12.9 KB gzip core up front and lazy-loads each view
+module on navigation. Fonts are preloaded for critical weights via
+`fonts.css` with `font-display: swap` (bundled woff2, unchanged).

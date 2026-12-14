@@ -3,7 +3,9 @@
 Generated from OpenAPI by `scripts/export_routes.py`.
 
 - `GET /` — Landing Page
+- `GET /_styleguide` — Styleguide
 - `GET /about` —  Page Route
+- `GET /api/admin/analytics/overview` — Admin Analytics Overview
 - `GET /api/admin/announcements` — List Announcements
 - `POST /api/admin/announcements` — Create Announcement
 - `PUT /api/admin/announcements/{announcement_id}` — Update Announcement
@@ -17,17 +19,29 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `POST /api/admin/contact-messages/{message_id}/status` — Admin Contact Status
 - `GET /api/admin/dashboard` — Admin Dashboard
 - `POST /api/admin/employees` — Create Employee
+- `GET /api/admin/exports/invoices.csv` — Export Invoices Csv
+- `GET /api/admin/exports/users.csv` — Export Users Csv
 - `GET /api/admin/payments` — Admin Payments
 - `POST /api/admin/payments/{order_id}/reject` — Reject Order
 - `POST /api/admin/payments/{order_id}/verify` — Verify Order
 - `POST /api/admin/plans` — Create Plan
+- `PUT /api/admin/plans/{plan_id}` — Update Plan
+- `POST /api/admin/plans/{plan_id}/archive` — Archive Plan
+- `GET /api/admin/reconciliation` — Reconciliation
+- `POST /api/admin/reconciliation/note` — Reconciliation Note
 - `GET /api/admin/sites` — Admin Sites
 - `POST /api/admin/sites/{site_id}/suspend` — Suspend Site
 - `POST /api/admin/sites/{site_id}/unsuspend` — Unsuspend Site
 - `POST /api/admin/subscriptions/expire-check` — Expire Check
 - `POST /api/admin/subscriptions/send-expiry-warnings` — Send Expiry Warnings Endpoint
+- `GET /api/admin/system` — Admin System
+- `POST /api/admin/system/test-email` — Admin Test Email
 - `GET /api/admin/users` — Admin Users
+- `GET /api/admin/users/{user_id}` — Admin User Detail
 - `PATCH /api/admin/users/{user_id}` — Update User
+- `POST /api/admin/users/{user_id}/force-password-reset` — Force Password Reset
+- `GET /api/admin/users/{user_id}/sessions` — Admin User Sessions
+- `DELETE /api/admin/users/{user_id}/sessions/{session_id}` — Admin Revoke Session
 - `GET /api/announcements/active` — Active Announcements
 - `POST /api/auth/2fa/disable` — Totp Disable
 - `POST /api/auth/2fa/enroll` — Totp Enroll
@@ -61,6 +75,7 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/media` — List Media
 - `POST /api/media` — Upload Media
 - `DELETE /api/media/{media_id}` — Delete Media
+- `PUT /api/media/{media_id}` — Update Media
 - `GET /api/notifications` — List Notifications
 - `POST /api/notifications/read-all` — Read All
 - `GET /api/notifications/unread-count` — Unread Count
@@ -69,6 +84,7 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/payments/invoices` — List Invoices
 - `GET /api/payments/invoices/{invoice_id}` — Get Invoice
 - `POST /api/payments/manual-orders` — Create Order
+- `GET /api/payments/manual-orders/{order_id}` — Get Order
 - `POST /api/payments/webhook/sslcommerz` — Sslcommerz Webhook
 - `POST /api/payments/webhook/stripe` — Stripe Webhook
 - `GET /api/plans` — List Plans
@@ -78,6 +94,7 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `PUT /api/sites/{site_id}` — Update Site
 - `PUT /api/sites/{site_id}/draft` — Put Draft
 - `POST /api/sites/{site_id}/preview` — Preview Site
+- `GET /api/sites/{site_id}/preview/{token}` — Preview Frame
 - `POST /api/sites/{site_id}/publish` — Publish Site
 - `POST /api/sites/{site_id}/restore` — Restore Site
 - `POST /api/sites/{site_id}/rollback/{version}` — Rollback Site
@@ -99,6 +116,9 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /media/{public_id}` — Serve Media
 - `GET /privacy` —  Page Route
 - `GET /refund` —  Page Route
+- `GET /robots.txt` — Robots Txt
 - `GET /site/{subdomain}` — Serve Site
 - `GET /site/{subdomain}/` — Serve Site
+- `GET /sitemap.xml` — Sitemap Xml
+- `GET /templates/{template}/preview` — Template Preview
 - `GET /terms` —  Page Route

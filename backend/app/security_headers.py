@@ -31,7 +31,9 @@ class SecurityMiddleware(BaseHTTPMiddleware):
                 return JSONResponse(body, status_code=413)
         response = await call_next(request)
         path = request.url.path
-        if path.startswith("/api/"):
+        if path.startswith("/templates/") or "/preview/" in path:
+            csp = GENERATED_CSP
+        elif path.startswith("/api/"):
             csp = API_CSP
         elif path.startswith("/site/"):
             csp = GENERATED_CSP

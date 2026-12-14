@@ -91,6 +91,14 @@ def create_order(body: PaymentIn, db: Session = Depends(get_db), user: User = De
     return _order_out(o)
 
 
+@router.get("/api/payments/manual-orders/{order_id}")
+def get_order(order_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    o = db.get(PaymentOrder, order_id)
+    if not o or o.user_id != user.id:
+        raise HTTPException(404, "Order not found")
+    return _order_out(o)
+
+
 @router.post("/api/admin/payments/{order_id}/verify")
 def verify_order(order_id: int, request: Request, db: Session = Depends(get_db),
                  admin: User = Depends(require_role("admin", "super_admin"))):

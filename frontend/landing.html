@@ -5,11 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OxyCare BD</title>
 <meta name="description" content="OxyCare BD — মিনিটের মধ্যে আপনার Website বানান আর Publish করুন।">
+<meta property="og:title" content="OxyCare BD">
+<meta property="og:description" content="মিনিটের মধ্যে আপনার Website বানান আর Publish করুন।">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <!--I18N_DATA-->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"OxyCare BD"}</script>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <link rel="stylesheet" href="/assets/css/theme.css">
 <link rel="stylesheet" href="/assets/css/landing.css">
-<script>document.documentElement.classList.add('reveal-init');</script>
 </head>
 <body>
 <a class="skip-link" href="#main" data-i18n="common.home">Home</a>
@@ -87,22 +91,22 @@
       <p class="sub" data-i18n="landing.templates_sub">চারটা layout, চার রকম look — Editor-এ যেকোনো সময় বদলাতে পারবেন।</p>
       <div class="tpl-grid">
         <article class="card reveal">
-          <div class="tpl-preview"><div class="pv-hero"></div><div class="pv-lines"><div class="pv-line"></div><div class="pv-line short"></div></div></div>
+          <iframe class="tpl-frame" src="/templates/business/preview" title="Business template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
           <h3 data-i18n="templates.business_name">Business</h3><p data-i18n="templates.business_desc">Hero, সেবা, আমাদের সম্পর্কে আর যোগাযোগ — ছোট business-এর জন্য একদম ঠিক।</p>
           <p><a class="btn btn-ghost btn-sm" href="/app?mode=register" data-i18n="pricing.free_cta">Free-তে শুরু করুন</a></p>
         </article>
         <article class="card reveal">
-          <div class="tpl-preview"><div class="pv-hero pv-b1"></div><div class="pv-lines"><div class="pv-line"></div><div class="pv-line short"></div><div class="pv-line"></div></div></div>
+          <iframe class="tpl-frame" src="/templates/portfolio/preview" title="Portfolio template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
           <h3 data-i18n="templates.portfolio_name">Portfolio</h3><p data-i18n="templates.portfolio_desc">শুরুতেই আপনার নাম, তারপর কাজের grid আর আমাদের সম্পর্কে section।</p>
           <p><a class="btn btn-ghost btn-sm" href="/app?mode=register" data-i18n="pricing.free_cta">Free-তে শুরু করুন</a></p>
         </article>
         <article class="card reveal">
-          <div class="tpl-preview"><div class="pv-hero pv-b2"></div><div class="pv-lines"><div class="pv-line"></div><div class="pv-line short"></div></div></div>
+          <iframe class="tpl-frame" src="/templates/shop/preview" title="Shop template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
           <h3 data-i18n="templates.shop_name">Shop</h3><p data-i18n="templates.shop_desc">Hero, তিনটা feature card, আর শেষে শক্তিশালী call-to-action band।</p>
           <p><a class="btn btn-ghost btn-sm" href="/app?mode=register" data-i18n="pricing.free_cta">Free-তে শুরু করুন</a></p>
         </article>
         <article class="card reveal">
-          <div class="tpl-preview"><div class="pv-hero pv-b3"></div></div>
+          <iframe class="tpl-frame" src="/templates/landing/preview" title="Landing template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
           <h3 data-i18n="templates.landing_name">Landing</h3><p data-i18n="templates.landing_desc">একটাই focused hero, একটাই পরিষ্কার call to action।</p>
           <p><a class="btn btn-ghost btn-sm" href="/app?mode=register" data-i18n="pricing.free_cta">Free-তে শুরু করুন</a></p>
         </article>
@@ -137,6 +141,23 @@
         </article>
       </div>
       <p class="sub" data-i18n="landing.pricing_note">মাসিক billing। যে মেয়াদের জন্য Payment করেছেন, সেই মেয়াদ পর্যন্ত Plan active থাকবে।</p>
+      <h3 data-i18n="landing2.plans_live">বর্তমান Plan আর দাম</h3>
+      <div class="tblwrap card">
+        <table class="tbl" id="plan-compare">
+          <thead><tr><th>Plan</th><th>BDT</th><th>USD</th><th data-i18n="panel.my_sites">My Sites</th><th data-i18n="dash.storage_used">Storage</th></tr></thead>
+          <tbody id="plan-compare-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="faq">
+    <div class="container">
+      <h2 data-i18n="landing2.faq_title">সাধারণ প্রশ্ন</h2>
+      <details><summary data-i18n="landing2.faq_q1">প্রশ্ন</summary><p data-i18n="landing2.faq_a1">উত্তর</p></details>
+      <details><summary data-i18n="landing2.faq_q2">প্রশ্ন</summary><p data-i18n="landing2.faq_a2">উত্তর</p></details>
+      <details><summary data-i18n="landing2.faq_q3">প্রশ্ন</summary><p data-i18n="landing2.faq_a3">উত্তর</p></details>
+      <details><summary data-i18n="landing2.faq_q4">প্রশ্ন</summary><p data-i18n="landing2.faq_a4">উত্তর</p></details>
     </div>
   </section>
 
@@ -201,6 +222,7 @@
     <span class="lang-switch"> · <a href="?lang=en">English</a> · <a href="?lang=bn-mix">বাংলা</a></span>
   </div>
 </footer>
+<div class="mobile-cta"><a class="btn btn-block" href="/app?mode=register" data-i18n="nav.get_started">শুরু করুন</a></div>
 <script src="/assets/js/i18n.js" defer></script>
 <script src="/assets/js/ui.js" defer></script>
 <script src="/assets/js/landing.js" defer></script>

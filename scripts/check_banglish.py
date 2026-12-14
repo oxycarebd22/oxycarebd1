@@ -21,6 +21,9 @@ BANNED = [
     "ওয়েবসাইট", "ড্যাশবোর্ড", "পাবলিশ", "টেমপ্লেট", "লগইন", "ইনভয়েস",
     "সাবডোমেইন", "ড্রাফট", "প্ল্যান", "সাইট", "টিকেট", "মিডিয়া", "সাপোর্ট",
     "পেমেন্ট", "ইমেইল", "ডোমেইন", "অ্যাকাউন্ট", "বিলিং",
+    # Wave 2 (Section 7 keep-in-English additions): Analytics, Notification,
+    # Version, Preview, Export, Session and friends stay in English.
+    "অ্যানালিটিক্স", "নোটিফিকেশন", "ভার্সন", "প্রিভিউ", "এক্সপোর্ট", "সেশন",
 ]
 # (canonical, forbidden variant) spelling-consistency pairs.
 VARIANTS = [("Sign up", "Signup"), ("Login", "Log in"), ("bKash", "Bkash")]

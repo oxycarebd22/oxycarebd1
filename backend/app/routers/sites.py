@@ -144,7 +144,7 @@ def put_draft(site_id: int, values: dict = Body(...), db: Session = Depends(get_
 
 
 @router.post("/api/sites/{site_id}/preview")
-def preview_site(site_id: int, values: dict = Body(...), db: Session = Depends(get_db),
+def preview_site(site_id: int, values: dict = Body(...), request: Request = None, db: Session = Depends(get_db),
                  user: User = Depends(get_current_user)):
     """Render unsaved values without persistence."""
     s = _get_live_site(site_id, db, user)
@@ -156,7 +156,29 @@ def preview_site(site_id: int, values: dict = Body(...), db: Session = Depends(g
         m = db.get(Media, transient.hero_image_id)
         if m is not None:
             transient.hero_public_id = getattr(m, "public_id", None) or str(m.id)
-    return {"html": render_site(transient, lang=source_lang_of(transient))}
+    html = render_site(transient, lang=source_lang_of(transient))
+    import secrets as _secrets
+
+    store = getattr(request.app.state, "preview_store", None)
+    if store is None:
+        store = {}
+        request.app.state.preview_store = store
+    token = _secrets.token_urlsafe(16)
+    store[token] = (s.id, html)
+    while len(store) > 20:
+        store.pop(next(iter(store)))
+    return {"html": html, "preview_url": f"/api/sites/{site_id}/preview/{token}"}
+
+
+@router.get("/api/sites/{site_id}/preview/{token}")
+def preview_frame(site_id: int, token: str, request: Request, user: User = Depends(get_current_user)):
+    from fastapi.responses import HTMLResponse
+
+    store = getattr(request.app.state, "preview_store", {}) or {}
+    entry = store.get(token)
+    if not entry or entry[0] != site_id:
+        raise HTTPException(404, "Preview not found")
+    return HTMLResponse(entry[1])
 
 
 @router.post("/api/sites/{site_id}/publish")

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="bn" data-style="mix">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OxyCare BD Styleguide (dev only)</title>
+<!--I18N_DATA-->
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/assets/css/theme.css">
+<link rel="stylesheet" href="/assets/css/panel.css">
+</head>
+<body>
+<main class="container">
+  <h1>Styleguide — components in both themes and languages (dev only)</h1>
+  <section class="card card-gap">
+    <h2>Buttons / badges</h2>
+    <p><button type="button" class="btn">Primary</button>
+    <button type="button" class="btn btn-ghost">Ghost</button>
+    <button type="button" class="btn btn-subtle">Subtle</button>
+    <button type="button" class="btn btn-danger">Danger</button>
+    <span class="badge badge-success">published</span>
+    <span class="badge badge-warning">pending</span>
+    <span class="badge badge-danger">suspended</span></p>
+  </section>
+  <section class="card card-gap">
+    <h2>Form controls</h2>
+    <div class="field"><label for="sg-input">Text input</label><input class="input" id="sg-input"></div>
+    <div class="field"><label for="sg-select">Select</label>
+      <select class="input" id="sg-select"><option>One</option><option>Two</option></select></div>
+    <div class="field"><label for="sg-area">Textarea</label><textarea class="input" id="sg-area"></textarea></div>
+  </section>
+  <section class="card card-gap">
+    <h2>Table + meter + alerts</h2>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Name</th><th>Status</th></tr></thead>
+    <tbody><tr><td>Demo site</td><td><span class="badge badge-success">published</span></td></tr></tbody></table></div>
+    <div class="meter"><i class="meter-w50"></i></div>
+    <p class="alert">Info alert</p>
+    <p class="alert alert-error">Error alert</p>
+    <p class="alert alert-success">Success alert</p>
+    <div class="skeleton skeleton-row"></div>
+  </section>
+  <p class="muted">Toggle the theme with the panel Theme button (data-theme) and the language with ?lang=en to review both variants.</p>
+</main>
+<script src="/assets/js/ui.js"></script>
+<script src="/assets/js/i18n.js"></script>
+</body>
+</html>

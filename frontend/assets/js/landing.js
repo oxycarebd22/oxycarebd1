@@ -6,6 +6,7 @@
   if (reduceMotion || !("IntersectionObserver" in window)) {
     document.documentElement.classList.remove("reveal-init");
   } else if (revealEls.length) {
+    document.documentElement.classList.add("reveal-init");
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
@@ -47,8 +48,24 @@
     });
   }
 
+  function renderCompare(plans) {
+    var body = document.getElementById("plan-compare-body");
+    if (!body || !window.UI) return;
+    body.replaceChildren();
+    plans.forEach(function (p) {
+      body.appendChild(window.UI.h("tr", null,
+        window.UI.h("td", null, window.UI.h("strong", { text: p.name })),
+        window.UI.h("td", { text: window.I18N.formatMoney(p.price_bdt, "BDT") }),
+        window.UI.h("td", { text: p.price_usd > 0 ? window.I18N.formatMoney(p.price_usd, "USD") : "—" }),
+        window.UI.h("td", { text: String(p.max_sites) }),
+        window.UI.h("td", { text: storageLabel(p.storage_mb) })));
+    });
+  }
+
   fetch("/api/plans", { headers: { "Accept": "application/json" } })
     .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("plans")); })
-    .then(function (plans) { if (Array.isArray(plans) && plans.length) renderPlans(plans); })
+    .then(function (plans) {
+      if (Array.isArray(plans) && plans.length) { renderPlans(plans); renderCompare(plans); }
+    })
     .catch(function () { /* static fallback stays visible */ });
 })();

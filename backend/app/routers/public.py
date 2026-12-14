@@ -41,6 +41,22 @@ def debug_connections(request: Request, admin=Depends(require_role("admin", "sup
     }
 
 
+@router.get("/templates/{template}/preview")
+def template_preview(template: str):
+    """Real rendered template preview for the homepage gallery (Wave 4.13)."""
+    from fastapi.responses import HTMLResponse as _HR
+
+    from ..models import Site as _Site
+    from ..render import render_site as _render
+
+    if template not in ("business", "portfolio", "shop", "landing"):
+        raise HTTPException(404, "Template not found")
+    dummy = _Site(id=0, owner_id=0, name="Preview", subdomain="preview", template=template,
+                  title="Your Business Name", hero_text="আপনার ব্যবসার সেরা সেবা — এখানে আপনার পরিচিতি লিখুন।",
+                  color="#2563eb", source_lang="bn-mix", translations="{}", status="draft")
+    return _HR(_render(dummy, lang="bn-mix"))
+
+
 @router.get("/site/{subdomain}/")
 @router.get("/site/{subdomain}")
 def serve_site(subdomain: str, request: Request, db: Session = Depends(get_db)):
