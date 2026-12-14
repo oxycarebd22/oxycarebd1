@@ -68,7 +68,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception:
                 logger.exception("analytics flush on shutdown failed")
 
-    application = FastAPI(title="OxyCare BD Website Publisher API", version=settings.app_version, lifespan=lifespan)
+    _prod = getattr(settings, "app_env", "development") == "production"
+    application = FastAPI(title="OxyCare BD Website Publisher API", version=settings.app_version, lifespan=lifespan,
+                          docs_url=None if _prod else "/docs", redoc_url=None if _prod else "/redoc",
+                          openapi_url=None if _prod else "/openapi.json")
     application.state.settings = settings
     application.state.engine = make_engine(settings.database_url)
     application.state.session_factory = make_session_factory(application.state.engine)
