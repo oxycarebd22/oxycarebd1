@@ -26,11 +26,13 @@ python -m pip install --quiet -r backend\requirements.txt
 if not exist .env copy .env.example .env >nul
 
 echo [3/4] Opening website in your browser in 4 seconds...
-start "" cmd /c "timeout /t 4 >nul & start http://127.0.0.1:8000/app"
+start "" cmd /c "timeout /t 4 >nul & start http://127.0.0.1:8000/"
 
 echo [4/4] Starting server now. DO NOT close this window while using the website.
 echo.
-echo Login:  admin@oxycarebd.local
+echo Home page:  http://127.0.0.1:8000/
+echo Control panel: http://127.0.0.1:8000/app
+echo Admin login:  admin@oxycarebd.local
 echo Password:  admin12345
 echo.
 cd /d %~dp0\backend

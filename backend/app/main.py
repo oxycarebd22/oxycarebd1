@@ -73,8 +73,32 @@ def send_expiry_warnings(db: Session):
     return sent
 
 # ---------- startup: create tables + seed plans + bootstrap admin ----------
+# SQLite dev databases created before a column was added need patching:
+# create_all() only creates missing tables, it never alters existing ones.
+SQLITE_MIGRATIONS = {
+    "plans": [("price_usd", "ALTER TABLE plans ADD COLUMN price_usd INTEGER DEFAULT 0")],
+}
+
+
+def _migrate_sqlite():
+    if not config.DATABASE_URL.startswith("sqlite"):
+        return
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    table_names = insp.get_table_names()
+    for table, stmts in SQLITE_MIGRATIONS.items():
+        if table not in table_names:
+            continue
+        existing = {c["name"] for c in insp.get_columns(table)}
+        for col, ddl in stmts:
+            if col not in existing:
+                with engine.begin() as conn:
+                    conn.execute(text(ddl))
+
+
 def init_db():
     Base.metadata.create_all(bind=engine)
+    _migrate_sqlite()
     db = SessionLocal()
     try:
         if db.query(Plan).count() == 0:
@@ -524,7 +548,7 @@ def _sslcommerz_checkout(user: User, plan: Plan, amount: int, db: Session):
     payload = {
         "store_id": config.SSLCOMMERZ_STORE_ID,
         "store_passwd": config.SSLCOMMERZ_STORE_PASSWORD,
-        "total_amount": amount / 100.0,  # SSLCommerz expects major units
+        "total_amount": float(amount),  # plan.price_bdt is stored in BDT (major units)
         "currency": "BDT",
         "tran_id": tran_id,
         "success_url": f"http://{config.BASE_DOMAIN}/app#payment-success",
@@ -1024,9 +1048,35 @@ def employee_users(db: Session = Depends(get_db),
             for u in db.query(User).order_by(User.id).all()]
 
 
-# ---------- frontend (static dashboard) ----------
-_frontend = Path(__file__).resolve().parent.parent.parent / "frontend"
+# ---------- frontend (static pages) ----------
+def _resolve_frontend() -> Path:
+    # Local dev: <project>/backend/app/main.py -> parents[2] == <project>
+    local = Path(__file__).resolve().parents[2] / "frontend"
+    if local.exists():
+        return local
+    # Docker: /app/app/main.py -> parents[1] == /app, frontend at /app/frontend
+    docker = Path(__file__).resolve().parents[1] / "frontend"
+    if docker.exists():
+        return docker
+    # Fallback: cwd-relative
+    cwd = Path.cwd() / "frontend"
+    return cwd
+
+
+_frontend = _resolve_frontend()
+
 if _frontend.exists():
+    @app.get("/")
+    def landing_page():
+        landing = _frontend / "landing.html"
+        if landing.exists():
+            return FileResponse(landing, media_type="text/html")
+        return FileResponse(_frontend / "index.html", media_type="text/html")
+
+    @app.get("/landing")
+    def landing_page_alias():
+        return landing_page()
+
     @app.get("/app")
     def app_page():
         return FileResponse(_frontend / "index.html", media_type="text/html")
