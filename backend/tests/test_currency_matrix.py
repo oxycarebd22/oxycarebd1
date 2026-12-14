@@ -14,9 +14,8 @@ os.environ.setdefault("SSLCOMMERZ_SANDBOX", "true")
 os.environ.setdefault("STRIPE_SECRET_KEY", "sk_test_fake")
 os.environ.setdefault("STRIPE_WEBHOOK_SECRET", "whsec_fake")
 
-from fastapi.testclient import TestClient  # noqa: E402
-
 from app.main import app, format_amount, init_db  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)

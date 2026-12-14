@@ -10,9 +10,8 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{_tmp}/test.db")
 os.environ.setdefault("PUBLISH_DIR", f"{_tmp}/published")
 os.environ.setdefault("JWT_SECRET", "test-secret-for-pytest-only")
 
-from fastapi.testclient import TestClient  # noqa: E402
-
 from app.main import app, init_db  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)

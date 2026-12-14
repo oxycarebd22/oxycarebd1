@@ -14,8 +14,8 @@ os.environ.setdefault("STRIPE_SECRET_KEY", "sk_test_fake")
 os.environ.setdefault("STRIPE_WEBHOOK_SECRET", "whsec_fake")
 os.environ.setdefault("STRIPE_PUBLISHABLE_KEY", "pk_test_fake")
 
-from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app, init_db  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
 init_db()
 client = TestClient(app)
@@ -108,8 +108,9 @@ def test_checkout_sslcommerz_configured(monkeypatch):
 
 
 def test_stripe_webhook_idempotent(monkeypatch):
-    import stripe
     import uuid
+
+    import stripe
     
     h = auth("pay5@example.com", "password123")
     user = client.get("/api/auth/me", headers=h).json()
@@ -205,8 +206,9 @@ def test_sslcommerz_webhook_idempotent(monkeypatch):
 
 
 def test_invoice_list_after_payment(monkeypatch):
-    import stripe
     import uuid
+
+    import stripe
     
     h = auth("pay7@example.com", "password123")
     user = client.get("/api/auth/me", headers=h).json()
@@ -256,9 +258,10 @@ def test_invoice_list_after_payment(monkeypatch):
 
 def test_expire_check_downgrades():
     from datetime import timedelta
-    from app.main import utcnow
+
     from app.database import SessionLocal
-    from app.models import Subscription, Plan, User
+    from app.main import utcnow
+    from app.models import Plan, Subscription, User
     
     h = auth("pay8@example.com", "password123")
     user = client.get("/api/auth/me", headers=h).json()

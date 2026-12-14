@@ -11,9 +11,8 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{_tmp}/shared.db")
 os.environ.setdefault("PUBLISH_DIR", f"{_tmp}/published")
 os.environ.setdefault("JWT_SECRET", "test-secret-for-pytest-only")
 
+from app.migrate import run_migrations  # noqa: E402  (Wave 1: Alembic replaces migrations.py)
 from sqlalchemy import create_engine, inspect, text  # noqa: E402
-
-from app.migrations import run_migrations  # noqa: E402
 
 
 def _old_engine(with_usd_column: bool):

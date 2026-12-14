@@ -1,0 +1,103 @@
+from fastapi import APIRouter
+
+router = APIRouter()
+
+import html as _html
+import re
+from datetime import date as _date
+from pathlib import Path
+
+from fastapi import Request
+from fastapi.responses import HTMLResponse
+
+from .. import config
+from ..i18n import COOKIE_NAME, inject_i18n, lang_headers, load_dictionary, pick_lang, wants_cookie
+
+
+def frontend_dir() -> Path:
+    local = Path(__file__).resolve().parents[3] / "frontend"
+    if local.exists():
+        return local
+    docker = Path(__file__).resolve().parents[2] / "frontend"
+    if docker.exists():
+        return docker
+    return Path.cwd() / "frontend"
+
+
+_frontend = frontend_dir()
+
+
+def _html_page(request: Request, relpath: str, status_code: int = 200) -> HTMLResponse:
+    """Serve an HTML file with server-side language negotiation + injection."""
+    path = _frontend / relpath
+    if not path.exists():
+        return HTMLResponse("Not found", status_code=404)
+    lang = pick_lang(request)
+    text = path.read_text(encoding="utf-8")
+    # Company identity from config (never invented): {{COMPANY_NAME}} etc.
+
+    text = (
+        text.replace("{{COMPANY_NAME}}", _html.escape(config.COMPANY_NAME))
+        .replace("{{COMPANY_ADDRESS}}", _html.escape(config.COMPANY_ADDRESS))
+        .replace("{{SUPPORT_EMAIL}}", _html.escape(config.SUPPORT_EMAIL))
+        .replace("{{SUPPORT_PHONE}}", _html.escape(config.SUPPORT_PHONE))
+        .replace("{{YEAR}}", str(_date.today().year))
+    )
+    # Social icons render only when the env URL is set; never invented.
+    for _token, _url in (
+        ("SOCIAL_FACEBOOK", config.SOCIAL_FACEBOOK),
+        ("SOCIAL_X", config.SOCIAL_X),
+        ("SOCIAL_LINKEDIN", config.SOCIAL_LINKEDIN),
+        ("SOCIAL_YOUTUBE", config.SOCIAL_YOUTUBE),
+        ("SOCIAL_INSTAGRAM", config.SOCIAL_INSTAGRAM),
+    ):
+        _pat = r'<a[^>]*href="\{\{' + _token + r'\}\}"[^>]*>.*?</a>'
+        if _url:
+            text = text.replace("{{" + _token + "}}", _html.escape(_url, quote=True))
+        else:
+            text = re.sub(_pat, "", text, flags=re.DOTALL)
+    # Hide company contact rows whose env value is not configured.
+    for _field, _val in (("email", config.SUPPORT_EMAIL), ("phone", config.SUPPORT_PHONE),
+                         ("address", config.COMPANY_ADDRESS)):
+        if not (_val or "").strip():
+            text = re.sub(
+                r'<p[^>]*class="[^"]*company-field[^"]*"[^>]*data-field="' + _field + r'"[^>]*>.*?</p>',
+                "", text, flags=re.DOTALL,
+            )
+    if not config.SHOW_LANG_SWITCH:
+        text = re.sub(
+            r'<(span|p)[^>]*class="[^"]*lang-switch[^"]*"[^>]*>.*?</\1>',
+            "", text, flags=re.DOTALL,
+        )
+    text = inject_i18n(text, lang, load_dictionary(_frontend, lang))
+    resp = HTMLResponse(text, status_code=status_code, headers=lang_headers())
+    if wants_cookie(request, lang):
+        resp.set_cookie(COOKIE_NAME, lang, max_age=365 * 24 * 3600, samesite="lax")
+    return resp
+
+
+@router.get("/")
+def landing_page(request: Request):
+    landing = _frontend / "landing.html"
+    if landing.exists():
+        return _html_page(request, "landing.html")
+    return _html_page(request, "index.html")
+
+
+@router.get("/landing")
+def landing_page_alias(request: Request):
+    return landing_page(request)
+
+
+@router.get("/app")
+def app_page(request: Request):
+    return _html_page(request, "index.html")
+
+
+for _page in ("about", "contact", "terms", "privacy", "refund", "cookies"):
+    def _make_page(name=_page):
+        def _page_route(request: Request):
+            return _html_page(request, f"pages/{name}.html")
+        return _page_route
+
+    router.get(f"/{_page}")(_make_page())

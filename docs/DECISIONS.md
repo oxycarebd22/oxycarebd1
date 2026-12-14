@@ -86,3 +86,27 @@ same workspace; its message overstates some details (Redis, `/healthz`,
 translation modal) that are **not** implemented. History was not rewritten.
 Later commits are accurate. The branch is left unpushed from `aa010e7` onward
 by this session.
+
+## Upgrade V2 — Wave 1
+
+- **App-factory/settings sync:** routers/services extracted from the monolith
+  keep reading legacy `config.*` globals. `create_app(Settings)` stores
+  per-app settings/engine on `app.state`; request middleware re-syncs the
+  legacy globals only when the active app changes (so existing tests that
+  monkeypatch `config.*` keep working). `deps.get_db/get_current_user` always
+  use the running app's state — two apps in one process do not share DB state
+  (proven by test). Legacy `app.main:app`, `init_db()`, `format_amount`,
+  `utcnow` re-exports retained.
+- **Alembic baseline is idempotent** (creates missing tables, adds missing
+  columns, backfills USD prices), so existing `create_all` databases reach
+  head via upgrade (stamp-equivalent) and partial legacy databases also
+  upgrade. SQLite backup (`<dbdir>/backups/`, newest 5) runs before upgrade.
+  `app/migrations.py` deleted; `app/migrate.run_migrations(engine)` is the
+  compat entry used by the updated migration tests. Pillow pinned `<14`
+  (Python 3.15 needs 13.x wheels; spec allowed Pillow without a range).
+- **Pagination:** legacy list endpoints keep plain-list responses unless
+  `page`/`page_size` is passed (then the Section-6 envelope). This avoids
+  breaking the 62 pre-existing tests/panel while giving dashboards the
+  envelope. Recorded in `docs/API_CHANGELOG.md`.
+- Ruff ignores `E702` (pre-existing semicolon style in extracted legacy code)
+  and `E741`; everything else enabled (E, F, I) is clean.

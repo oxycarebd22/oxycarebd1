@@ -7,7 +7,6 @@ if not os.environ.get("JWT_SECRET"):
     pass
 
 import pytest  # noqa: E402
-
 from app import config  # noqa: E402
 
 

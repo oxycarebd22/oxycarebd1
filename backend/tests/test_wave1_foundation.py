@@ -1,0 +1,136 @@
+import hashlib
+import os
+import shutil
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from app.money import Money  # noqa: E402
+from app.security import hash_password, needs_rehash, verify_password  # noqa: E402
+
+
+class _Plan:
+    price_bdt = 499
+    price_usd = 900
+
+
+def test_money_all_gateway_currency_pairs():
+    plan = _Plan()
+    bdt = Money.from_plan(plan, "BDT")
+    usd = Money.from_plan(plan, "USD")
+    assert (bdt.amount_minor, bdt.currency) == (49900, "BDT")
+    assert (usd.amount_minor, usd.currency) == (900, "USD")
+    assert bdt.to_gateway_amount("sslcommerz") == 499
+    assert usd.to_gateway_amount("stripe") == 900
+    assert usd.to_gateway_amount("paddle") == 900
+    assert bdt.format() == "৳499"
+    assert usd.format() == "$9.00"
+    for bad in (("stripe", bdt), ("sslcommerz", usd)):
+        try:
+            bad[1].to_gateway_amount(bad[0])
+            raise AssertionError("mismatch must raise")
+        except ValueError:
+            pass
+
+
+def test_password_new_and_legacy_formats_and_rehash():
+    h = hash_password("password123")
+    assert h.startswith("pbkdf2_sha256$600000$")
+    assert verify_password("password123", h)
+    assert not needs_rehash(h)
+    salt = b"\x01" * 16
+    dk = hashlib.pbkdf2_hmac("sha256", b"password123", salt, 200_000)
+    legacy = f"pbkdf2${salt.hex()}${dk.hex()}"
+    assert verify_password("password123", legacy)
+    assert not verify_password("wrong-password", legacy)
+    assert needs_rehash(legacy)
+
+
+def test_two_apps_do_not_share_state(isolated_settings, make_client):
+    c1, _ = make_client()
+    from app.config import Settings
+
+    s2 = Settings(
+        database_url=str(isolated_settings.database_url).replace("iso.db", "iso2.db"),
+        jwt_secret="second-app-secret-key-that-is-long-enough-98765",
+        publish_dir=Path(isolated_settings.publish_dir) / "two",
+        bootstrap_admin_password="AdminPass123!",
+        app_env="development",
+    )
+    c2, _ = make_client(s2)
+    email = f"iso-{uuid.uuid4().hex[:8]}@example.com"
+    r = c1.post("/api/auth/register", json={"name": "Iso User", "email": email, "password": "password123"})
+    assert r.status_code == 200, r.text
+    # Same credentials must not exist in app 2 (fresh DB + engine).
+    assert c2.post("/api/auth/login", json={"email": email, "password": "password123"}).status_code == 401
+    assert c1.post("/api/auth/login", json={"email": email, "password": "password123"}).status_code == 200
+
+
+def test_error_envelope_and_request_id(isolated_client):
+    r = isolated_client.get("/api/does-not-exist")
+    assert r.status_code == 404
+    body = r.json()
+    assert body["code"] == "not_found" and body["request_id"]
+    assert r.headers.get("X-Request-ID")
+    h = isolated_client.get("/api/health")
+    assert h.headers.get("X-Request-ID")
+
+
+def test_main_py_is_thin():
+    main = Path(__file__).resolve().parent.parent / "app" / "main.py"
+    assert len(main.read_text(encoding="utf-8").splitlines()) < 160
+
+
+def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
+    from app.migrate import downgrade_to, run_migrations
+    from sqlalchemy import create_engine, inspect
+
+    url = f"sqlite:///{(tmp_path / 'empty.db').as_posix()}"
+    engine = create_engine(url)
+    run_migrations(engine, database_url=url)
+    assert {"users", "plans", "sites", "alembic_version"} <= set(inspect(engine).get_table_names())
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    assert "plans" not in names_after_down
+    run_migrations(engine, database_url=url)
+    assert "plans" in set(inspect(engine).get_table_names())
+
+
+def test_alembic_upgrade_legacy_archive_db(tmp_path):
+    from app.migrate import run_migrations
+    from sqlalchemy import create_engine, inspect, text
+
+    root = Path(__file__).resolve().parents[2]
+    legacy = root / "_archive" / "oxycarebd-root-legacy.db"
+    if not legacy.exists():
+        return
+    dest = tmp_path / "legacy.db"
+    shutil.copy2(legacy, dest)
+    url = f"sqlite:///{dest.as_posix()}"
+    engine = create_engine(url)
+    run_migrations(engine, database_url=url)
+    cols = {c["name"] for c in inspect(engine).get_columns("plans")}
+    assert "price_usd" in cols
+    with engine.connect() as conn:
+        rows = {r[0]: r[1] for r in conn.execute(text("SELECT name, price_usd FROM plans"))}
+    if rows.get("Pro"):
+        assert rows["Pro"] == 900
+
+
+def test_alembic_upgrade_current_backend_db(tmp_path):
+    from app.migrate import run_migrations
+    from sqlalchemy import create_engine, inspect
+
+    root = Path(__file__).resolve().parents[2]
+    current = root / "backend" / "oxycarebd.db"
+    if not current.exists():
+        return
+    dest = tmp_path / "current.db"
+    shutil.copy2(current, dest)
+    url = f"sqlite:///{dest.as_posix()}"
+    engine = create_engine(url)
+    run_migrations(engine, database_url=url)
+    assert "alembic_version" in set(inspect(engine).get_table_names())
