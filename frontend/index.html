@@ -48,11 +48,23 @@ img.thumb{width:64px;height:64px;object-fit:cover;border-radius:8px}
 <button onclick="uploadMedia()">Upload</button> <button class="secondary" onclick="loadMedia()">Refresh</button>
 <p id="mediaMsg" class="muted"></p><div id="media"></div></div>
 
-<div class="card"><h2>4 · Buy Plan (manual bKash)</h2>
-<select id="planSel"></select><input id="txn" placeholder="Transaction ID">
-<button onclick="order()">Submit payment</button><p id="payMsg" class="muted"></p></div>
+<div class="card"><h2>4 · Buy Plan — Online Payment</h2>
+<select id="planSel"></select>
+<select id="gatewaySel"><option value="sslcommerz">SSLCommerz (BDT — bKash/Card)</option><option value="stripe">Stripe (USD — Card)</option></select>
+<select id="currencySel"><option value="BDT">BDT</option><option value="USD">USD</option></select>
+<button onclick="checkout()">Pay Online</button>
+<p id="payMsg" class="muted"></p>
+<hr style="border-color:#26365a">
+<h3>Manual bKash / Bank (Admin verifies)</h3>
+<select id="planSelManual"></select><input id="txn" placeholder="Transaction ID">
+<button class="secondary" onclick="order()">Submit for verification</button><p id="payMsgManual" class="muted"></p></div>
 
-<div class="card"><h2>5 · Support Tickets</h2>
+<div class="card"><h2>5 · My Invoices</h2>
+<button class="secondary" onclick="loadInvoices()">Refresh</button>
+<p id="invMsg" class="muted"></p>
+<div id="invoices"></div></div>
+
+<div class="card"><h2>6 · Support Tickets</h2>
 <input id="tsubj" placeholder="Subject"><input id="tmsg" placeholder="Message">
 <button onclick="ticket()">Open ticket</button> <button class="secondary" onclick="loadTickets()">Refresh tickets</button>
 <p id="ticketMsg" class="muted"></p><div id="tickets"></div></div>
@@ -83,11 +95,16 @@ function msg(id,t,err){ const e=document.getElementById(id); e.textContent=t; e.
 function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
 
 async function health(){ try{ const d=await api('/api/health'); document.getElementById('health').innerHTML='<span class=ok>Connected · DB '+d.database+'</span>'; }catch(e){ document.getElementById('health').innerHTML='<span class=err>NOT connected: '+e.message+'</span>'; } }
-async function loadPlans(){ try{ const ps=await api('/api/plans'); document.getElementById('plans').innerHTML=ps.map(p=>`${p.name} — ৳${p.price_bdt}/mo · ${p.max_sites} site(s) · ${p.storage_mb} MB`).join('<br>'); document.getElementById('planSel').innerHTML=ps.map(p=>`<option value="${p.id}">${p.name} ৳${p.price_bdt}</option>`).join(''); }catch(e){} }
+async function loadPlans(){ try{ const ps=await api('/api/plans'); 
+  document.getElementById('plans').innerHTML=ps.map(p=>`${p.name} — ৳${p.price_bdt}/mo ($${(p.price_usd/100).toFixed(2)}/mo) · ${p.max_sites} site(s) · ${p.storage_mb} MB`).join('<br>'); 
+  const opts=ps.filter(p=>p.name!=="Free").map(p=>`<option value="${p.id}">${p.name} — ৳${p.price_bdt} / $${(p.price_usd/100).toFixed(2)}</option>`).join('');
+  document.getElementById('planSel').innerHTML=opts;
+  document.getElementById('planSelManual').innerHTML=opts;
+ }catch(e){} }
 
 async function register(){ try{ const d=await api('/api/auth/register',{method:'POST',body:JSON.stringify({name:val('name'),email:val('email'),password:val('password')})}); setToken(d);}catch(e){msg('authMsg',e.message,1)} }
 async function login(){ try{ const d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:val('email'),password:val('password')})}); setToken(d);}catch(e){msg('authMsg',e.message,1)} }
-function setToken(d){ token=d.token; localStorage.setItem('hy_token',token); me=d.user; document.getElementById('who').textContent=d.user.email+' · '+d.user.role; msg('authMsg','Logged in'); loadSites(); loadMedia(); loadTickets(); }
+function setToken(d){ token=d.token; localStorage.setItem('hy_token',token); me=d.user; document.getElementById('who').textContent=d.user.email+' · '+d.user.role; msg('authMsg','Logged in'); loadSites(); loadMedia(); loadTickets(); loadInvoices(); }
 async function refreshMe(){ if(!token) return; try{ me=await api('/api/auth/me'); document.getElementById('who').textContent=me.email+' · '+me.role; }catch(e){ logout(); } }
 function logout(){ token=''; me=null; localStorage.removeItem('hy_token'); document.getElementById('who').textContent='not logged in'; document.getElementById('sites').textContent='Login first.'; document.getElementById('media').innerHTML=''; document.getElementById('tickets').innerHTML=''; }
 
@@ -117,7 +134,39 @@ async function loadMedia(){ if(!token) return; try{ myMedia=await api('/api/medi
 }catch(e){msg('mediaMsg',e.message,1)} }
 async function delMedia(id){ try{ await api(`/api/media/${id}`,{method:'DELETE'}); loadMedia(); loadSites(); }catch(e){msg('mediaMsg',e.message,1)} }
 
-async function order(){ try{ const d=await api('/api/payments/manual-orders',{method:'POST',body:JSON.stringify({plan_id:+val('planSel'),txn_id:val('txn')})}); msg('payMsg','Order #'+d.id+' pending admin verification (৳'+d.amount_bdt+')'); }catch(e){msg('payMsg',e.message,1)} }
+async function checkout(){ 
+  const planId = +val('planSel'); 
+  const gateway = val('gatewaySel'); 
+  const currency = val('currencySel');
+  if(!planId){ msg('payMsg','Select a plan first',1); return; }
+  try{ 
+    const d=await api('/api/payments/checkout',{method:'POST',body:JSON.stringify({plan_id:planId,gateway,currency})}); 
+    if(d.session_url){ 
+      msg('payMsg',`Redirecting to ${d.gateway}...`); 
+      window.location.href = d.session_url; 
+    }else{ 
+      msg('payMsg',`Checkout created: ${d.session_id}`); 
+    }
+  }catch(e){msg('payMsg',e.message,1)} 
+}
+
+async function order(){ 
+  try{ 
+    const d=await api('/api/payments/manual-orders',{method:'POST',body:JSON.stringify({plan_id:+val('planSelManual'),txn_id:val('txn')})}); 
+    msg('payMsgManual','Order #'+d.id+' pending admin verification (৳'+d.amount_bdt+')'); 
+  }catch(e){msg('payMsgManual',e.message,1)} 
+}
+
+async function loadInvoices(){ 
+  if(!token) return; 
+  try{ 
+    const invs=await api('/api/payments/invoices'); 
+    document.getElementById('invoices').innerHTML = invs.length? 
+      '<table><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Gateway</th><th>Status</th></tr>'+
+      invs.map(i=>`<tr><td>${new Date(i.paid_at).toLocaleDateString()}</td><td>${i.plan_id}</td><td>${i.currency==='BDT'?'৳':'$'}${(i.amount/100).toFixed(2)}</td><td>${i.gateway}</td><td><span class="badge">${i.status}</span></td></tr>`).join('')+
+      '</table>' : 'No paid invoices yet.'; 
+  }catch(e){msg('invMsg',e.message,1)} 
+}
 
 function isStaff(){ return me && ['employee','admin','super_admin'].includes(me.role); }
 async function ticket(){ try{ const d=await api('/api/tickets',{method:'POST',body:JSON.stringify({subject:val('tsubj'),message:val('tmsg')})}); msg('ticketMsg','Ticket #'+d.id+' opened'); loadTickets(); }catch(e){msg('ticketMsg',e.message,1)} }

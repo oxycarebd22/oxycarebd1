@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, Boolean, Enum as SQLEnum
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -23,6 +23,7 @@ class User(Base):
 
     sites = relationship("Site", back_populates="owner")
     plan = relationship("Plan")
+    subscription = relationship("Subscription", back_populates="user", uselist=False)
 
 
 class Plan(Base):
@@ -30,6 +31,7 @@ class Plan(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String(80), unique=True, nullable=False)
     price_bdt = Column(Integer, default=0)  # monthly, BDT
+    price_usd = Column(Integer, default=0)  # monthly, USD cents
     max_sites = Column(Integer, default=1)
     storage_mb = Column(Integer, default=100)
     custom_domain = Column(String(10), default="no")
@@ -94,3 +96,49 @@ class TicketReply(Base):
     author_role = Column(String(30), default="user")
     message = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class PaymentSession(Base):
+    __tablename__ = "payment_sessions"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    plan_id = Column(Integer, ForeignKey("plans.id"), nullable=False)
+    gateway = Column(String(20), nullable=False)  # sslcommerz|stripe|paddle
+    session_id = Column(String(120), unique=True, index=True, nullable=False)  # gateway's session/transaction id
+    amount = Column(Integer, nullable=False)  # in currency minor units (poisa for BDT, cents for USD)
+    currency = Column(String(3), default="BDT")
+    status = Column(String(30), default="initiated", nullable=False)  # initiated|paid|failed|expired
+    gateway_response = Column(Text, default="")  # raw response for debugging
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    paid_at = Column(DateTime(timezone=True), nullable=True)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class WebhookEvent(Base):
+    __tablename__ = "webhook_events"
+    id = Column(Integer, primary_key=True)
+    gateway = Column(String(20), nullable=False)
+    event_id = Column(String(120), unique=True, index=True, nullable=False)  # idempotency key
+    event_type = Column(String(50), nullable=False)
+    payload = Column(Text, nullable=False)
+    processed = Column(Boolean, default=False)
+    error = Column(Text, default="")
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    processed_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True)
+    plan_id = Column(Integer, ForeignKey("plans.id"), nullable=False)
+    gateway = Column(String(20), nullable=False)
+    gateway_subscription_id = Column(String(120), unique=True, index=True, nullable=True)
+    status = Column(String(30), default="active", nullable=False)  # active|past_due|canceled|expired
+    current_period_start = Column(DateTime(timezone=True), default=utcnow)
+    current_period_end = Column(DateTime(timezone=True), nullable=False)
+    canceled_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    user = relationship("User", back_populates="subscription")

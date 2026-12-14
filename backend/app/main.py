@@ -4,7 +4,7 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles  # noqa: F401  (kept for future static mounts)
 from pydantic import BaseModel, Field
@@ -12,8 +12,65 @@ from sqlalchemy.orm import Session
 
 from . import config
 from .database import Base, SessionLocal, db_ok, engine, get_db
-from .models import Media, PaymentOrder, Plan, Site, Ticket, TicketReply, User, utcnow
+from .models import Media, PaymentOrder, Plan, Site, Ticket, TicketReply, User, utcnow, PaymentSession, WebhookEvent, Subscription
 from .security import create_token, get_current_user, hash_password, require_role, verify_password
+
+# ---------- email scaffold ----------
+def send_email(to: str, subject: str, body: str):
+    """Send email via SMTP. In dev mode (no SMTP_HOST), just log."""
+    if not config.SMTP_HOST:
+        print(f"[DEV EMAIL] To: {to} | Subject: {subject} | Body: {body[:100]}...")
+        return True
+    try:
+        import smtplib
+        from email.mime.text import MIMEText
+        from email.mime.multipart import MIMEMultipart
+        
+        msg = MIMEMultipart()
+        msg["From"] = config.SMTP_FROM
+        msg["To"] = to
+        msg["Subject"] = subject
+        msg.attach(MIMEText(body, "html"))
+        
+        with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT) as server:
+            server.starttls()
+            if config.SMTP_USER and config.SMTP_PASS:
+                server.login(config.SMTP_USER, config.SMTP_PASS)
+            server.send_message(msg)
+        return True
+    except Exception as e:
+        print(f"[EMAIL ERROR] {e}")
+        return False
+
+
+def send_expiry_warnings(db: Session):
+    """Send plan expiry warnings (7 days and 1 day before). Returns count sent."""
+    from datetime import timedelta
+    now = utcnow()
+    sent = 0
+    
+    for days_before in [7, 1]:
+        target_date = now + timedelta(days=days_before)
+        subs = db.query(Subscription).filter(
+            Subscription.status == "active",
+            Subscription.current_period_end >= target_date,
+            Subscription.current_period_end < target_date + timedelta(days=1)
+        ).all()
+        
+        for sub in subs:
+            user = db.get(User, sub.user_id)
+            plan = db.get(Plan, sub.plan_id)
+            if user and plan:
+                subject = f"Your {plan.name} plan expires in {days_before} day(s)"
+                body = f"""
+                <p>Hi {user.name},</p>
+                <p>Your <strong>{plan.name}</strong> plan expires on <strong>{sub.current_period_end.strftime('%Y-%m-%d')}</strong>.</p>
+                <p>To continue enjoying {plan.max_sites} sites and {plan.storage_mb} MB storage, please renew your subscription.</p>
+                <p><a href="http://{config.BASE_DOMAIN}/app">Login to renew</a></p>
+                """
+                if send_email(user.email, subject, body):
+                    sent += 1
+    return sent
 
 # ---------- startup: create tables + seed plans + bootstrap admin ----------
 def init_db():
@@ -22,9 +79,9 @@ def init_db():
     try:
         if db.query(Plan).count() == 0:
             db.add_all([
-                Plan(name="Free", price_bdt=0, max_sites=1, storage_mb=100, custom_domain="no"),
-                Plan(name="Pro", price_bdt=499, max_sites=5, storage_mb=5120, custom_domain="yes"),
-                Plan(name="Business", price_bdt=1499, max_sites=25, storage_mb=25600, custom_domain="yes"),
+                Plan(name="Free", price_bdt=0, price_usd=0, max_sites=1, storage_mb=100, custom_domain="no"),
+                Plan(name="Pro", price_bdt=499, price_usd=900, max_sites=5, storage_mb=5120, custom_domain="yes"),
+                Plan(name="Business", price_bdt=1499, price_usd=2500, max_sites=25, storage_mb=25600, custom_domain="yes"),
             ])
             db.commit()
         if db.query(User).filter(User.email == config.BOOTSTRAP_ADMIN_EMAIL).first() is None:
@@ -104,6 +161,7 @@ ROLES = {"user", "employee", "admin", "super_admin"}
 class PlanIn(BaseModel):
     name: str
     price_bdt: int = 0
+    price_usd: int = 0
     max_sites: int = 1
     storage_mb: int = 100
     custom_domain: str = "no"
@@ -200,8 +258,8 @@ def me(user: User = Depends(get_current_user)):
 # ---------- plans ----------
 @app.get("/api/plans")
 def list_plans(db: Session = Depends(get_db)):
-    return [{"id": p.id, "name": p.name, "price_bdt": p.price_bdt, "max_sites": p.max_sites,
-             "storage_mb": p.storage_mb, "custom_domain": p.custom_domain}
+    return [{"id": p.id, "name": p.name, "price_bdt": p.price_bdt, "price_usd": p.price_usd,
+             "max_sites": p.max_sites, "storage_mb": p.storage_mb, "custom_domain": p.custom_domain}
             for p in db.query(Plan).all()]
 
 
@@ -210,7 +268,7 @@ def create_plan(body: PlanIn, db: Session = Depends(get_db),
                 admin: User = Depends(require_role("admin", "super_admin"))):
     p = Plan(**body.model_dump())
     db.add(p); db.commit(); db.refresh(p)
-    return {"id": p.id, "name": p.name, "price_bdt": p.price_bdt}
+    return {"id": p.id, "name": p.name, "price_bdt": p.price_bdt, "price_usd": p.price_usd}
 
 
 @app.get("/api/admin/users")
@@ -330,6 +388,387 @@ def verify_order(order_id: int, db: Session = Depends(get_db),
         u.plan_id = o.plan_id
     db.commit()
     return {"id": o.id, "status": o.status, "user_plan_id": o.plan_id}
+
+
+# ---------- online payments (Phase 2) ----------
+class CheckoutIn(BaseModel):
+    plan_id: int
+    gateway: str  # sslcommerz|stripe|paddle
+    currency: str = "BDT"  # BDT|USD
+
+
+class InvoiceOut(BaseModel):
+    id: int
+    user_id: int
+    plan_name: str
+    amount: int
+    currency: str
+    gateway: str
+    status: str
+    created_at: str
+    paid_at: str | None = None
+
+
+def _get_plan_price(plan: Plan, currency: str) -> int:
+    if currency == "USD":
+        return plan.price_usd
+    return plan.price_bdt
+
+
+def _upgrade_user_plan(db: Session, user_id: int, plan_id: int, gateway: str, gateway_sub_id: str | None = None):
+    """Upgrade user's plan and create/update subscription."""
+    user = db.get(User, user_id)
+    plan = db.get(Plan, plan_id)
+    if not user or not plan:
+        return False
+    
+    user.plan_id = plan_id
+    
+    # Create or update subscription
+    from datetime import timedelta
+    sub = db.query(Subscription).filter(Subscription.user_id == user_id).first()
+    now = utcnow()
+    period_end = now + timedelta(days=30)
+    
+    if sub:
+        sub.plan_id = plan_id
+        sub.gateway = gateway
+        sub.gateway_subscription_id = gateway_sub_id
+        sub.status = "active"
+        sub.current_period_start = now
+        sub.current_period_end = period_end
+        sub.canceled_at = None
+        sub.updated_at = now
+    else:
+        sub = Subscription(
+            user_id=user_id,
+            plan_id=plan_id,
+            gateway=gateway,
+            gateway_subscription_id=gateway_sub_id,
+            status="active",
+            current_period_start=now,
+            current_period_end=period_end,
+        )
+        db.add(sub)
+    
+    db.commit()
+    return True
+
+
+def _downgrade_expired_subscriptions(db: Session):
+    """Downgrade users with expired subscriptions to Free plan."""
+    now = utcnow()
+    expired_subs = db.query(Subscription).filter(
+        Subscription.status == "active",
+        Subscription.current_period_end < now
+    ).all()
+    
+    free_plan = db.query(Plan).filter(Plan.name == "Free").first()
+    if not free_plan:
+        return 0
+    
+    count = 0
+    for sub in expired_subs:
+        sub.status = "expired"
+        user = db.get(User, sub.user_id)
+        if user:
+            user.plan_id = free_plan.id
+        count += 1
+    
+    if count:
+        db.commit()
+    return count
+
+
+@app.post("/api/payments/checkout")
+def create_checkout(body: CheckoutIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    plan = db.get(Plan, body.plan_id)
+    if not plan:
+        raise HTTPException(404, "Plan not found")
+    if plan.name == "Free":
+        raise HTTPException(400, "Free plan does not require payment")
+    
+    currency = body.currency.upper()
+    amount = _get_plan_price(plan, currency)
+    if amount <= 0:
+        raise HTTPException(400, f"Plan not available in {currency}")
+    
+    gateway = body.gateway.lower()
+    
+    # Check if user already has active subscription for this plan
+    existing_sub = db.query(Subscription).filter(
+        Subscription.user_id == user.id,
+        Subscription.plan_id == plan.id,
+        Subscription.status == "active"
+    ).first()
+    if existing_sub and existing_sub.current_period_end > utcnow():
+        raise HTTPException(409, "Already subscribed to this plan")
+    
+    if gateway == "sslcommerz":
+        return _sslcommerz_checkout(user, plan, amount, db)
+    elif gateway == "stripe":
+        return _stripe_checkout(user, plan, amount, db)
+    elif gateway == "paddle":
+        return _paddle_checkout(user, plan, amount, db)
+    else:
+        raise HTTPException(400, f"Unknown gateway: {gateway}")
+
+
+def _sslcommerz_checkout(user: User, plan: Plan, amount: int, db: Session):
+    if not config.SSLCOMMERZ_STORE_ID or not config.SSLCOMMERZ_STORE_PASSWORD:
+        raise HTTPException(503, "SSLCommerz not configured")
+    
+    import httpx
+    tran_id = f"OXC_{user.id}_{plan.id}_{uuid.uuid4().hex[:8]}"
+    
+    payload = {
+        "store_id": config.SSLCOMMERZ_STORE_ID,
+        "store_passwd": config.SSLCOMMERZ_STORE_PASSWORD,
+        "total_amount": amount / 100.0,  # SSLCommerz expects major units
+        "currency": "BDT",
+        "tran_id": tran_id,
+        "success_url": f"http://{config.BASE_DOMAIN}/app#payment-success",
+        "fail_url": f"http://{config.BASE_DOMAIN}/app#payment-failed",
+        "cancel_url": f"http://{config.BASE_DOMAIN}/app#payment-cancelled",
+        "ipn_url": f"http://{config.BASE_DOMAIN}/api/payments/webhook/sslcommerz",
+        "cus_name": user.name,
+        "cus_email": user.email,
+        "cus_phone": "01700000000",
+        "cus_add1": "Dhaka",
+        "cus_city": "Dhaka",
+        "cus_country": "Bangladesh",
+        "shipping_method": "NO",
+        "product_name": f"OxyCare BD {plan.name} Plan",
+        "product_category": "Subscription",
+        "product_profile": "general",
+    }
+    
+    try:
+        resp = httpx.post(f"{config.SSLCOMMERZ_BASE_URL}/gwprocess/v4/api.php", data=payload, timeout=15)
+        data = resp.json()
+    except Exception as e:
+        raise HTTPException(502, f"SSLCommerz request failed: {e}")
+    
+    if data.get("status") == "SUCCESS":
+        session_url = data.get("GatewayPageURL")
+        ps = PaymentSession(
+            user_id=user.id,
+            plan_id=plan.id,
+            gateway="sslcommerz",
+            session_id=tran_id,
+            amount=amount,
+            currency="BDT",
+            status="initiated",
+            gateway_response=resp.text,
+        )
+        db.add(ps); db.commit()
+        return {"gateway": "sslcommerz", "session_url": session_url, "session_id": tran_id}
+    else:
+        raise HTTPException(400, f"SSLCommerz error: {data.get('failedreason', 'Unknown')}")
+
+
+def _stripe_checkout(user: User, plan: Plan, amount: int, db: Session):
+    if not config.STRIPE_SECRET_KEY:
+        raise HTTPException(503, "Stripe not configured")
+    
+    import stripe
+    stripe.api_key = config.STRIPE_SECRET_KEY
+    
+    try:
+        session = stripe.checkout.Session.create(
+            mode="payment",
+            customer_email=user.email,
+            line_items=[{
+                "price_data": {
+                    "currency": "usd",
+                    "product_data": {"name": f"OxyCare BD {plan.name} Plan (Monthly)"},
+                    "unit_amount": amount,
+                },
+                "quantity": 1,
+            }],
+            success_url=f"http://{config.BASE_DOMAIN}/app#payment-success",
+            cancel_url=f"http://{config.BASE_DOMAIN}/app#payment-cancelled",
+            metadata={"user_id": str(user.id), "plan_id": str(plan.id)},
+        )
+    except stripe.error.StripeError as e:
+        raise HTTPException(400, f"Stripe error: {e.user_message or str(e)}")
+    
+    ps = PaymentSession(
+        user_id=user.id,
+        plan_id=plan.id,
+        gateway="stripe",
+        session_id=session.id,
+        amount=amount,
+        currency="USD",
+        status="initiated",
+        gateway_response=f'{{"session_id": "{session.id}"}}',
+    )
+    db.add(ps); db.commit()
+    return {"gateway": "stripe", "session_url": session.url, "session_id": session.id}
+
+
+def _paddle_checkout(user: User, plan: Plan, amount: int, db: Session):
+    if not config.PADDLE_VENDOR_ID or not config.PADDLE_API_KEY:
+        raise HTTPException(503, "Paddle not configured")
+    
+    # Paddle implementation would go here (similar pattern)
+    raise HTTPException(501, "Paddle not implemented yet")
+
+
+@app.post("/api/payments/webhook/sslcommerz")
+async def sslcommerz_webhook(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    data = dict(form)
+    
+    tran_id = data.get("tran_id")
+    val_id = data.get("val_id")
+    status = data.get("status")
+    
+    # Idempotency: check if we've processed this validation ID
+    event_id = f"sslcommerz_{val_id or tran_id}"
+    existing = db.query(WebhookEvent).filter(WebhookEvent.event_id == event_id).first()
+    if existing:
+        return {"status": "already_processed"}
+    
+    # Verify with SSLCommerz
+    verified = False
+    if val_id and config.SSLCOMMERZ_STORE_ID and config.SSLCOMMERZ_STORE_PASSWORD:
+        import httpx
+        try:
+            verify_resp = httpx.post(
+                f"{config.SSLCOMMERZ_BASE_URL}/validator/api/validationserverAPI.php",
+                data={
+                    "val_id": val_id,
+                    "store_id": config.SSLCOMMERZ_STORE_ID,
+                    "store_passwd": config.SSLCOMMERZ_STORE_PASSWORD,
+                    "format": "json",
+                },
+                timeout=15
+            )
+            verify_data = verify_resp.json()
+            verified = verify_data.get("status") == "VALID" and verify_data.get("tran_id") == tran_id
+        except Exception:
+            verified = False
+    
+    # Log webhook event
+    event = WebhookEvent(
+        gateway="sslcommerz",
+        event_id=event_id,
+        event_type="payment_status",
+        payload=str(data),
+        processed=verified,
+        error="" if verified else "Validation failed",
+    )
+    db.add(event)
+    
+    if verified and status in ("VALID", "VALIDATED"):
+        ps = db.query(PaymentSession).filter(PaymentSession.session_id == tran_id).first()
+        if ps and ps.status != "paid":
+            ps.status = "paid"
+            ps.paid_at = utcnow()
+            _upgrade_user_plan(db, ps.user_id, ps.plan_id, "sslcommerz", val_id)
+    
+    db.commit()
+    return {"status": "ok"}
+
+
+@app.post("/api/payments/webhook/stripe")
+async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
+    if not config.STRIPE_WEBHOOK_SECRET:
+        raise HTTPException(503, "Stripe webhook secret not configured")
+    
+    import stripe
+    stripe.api_key = config.STRIPE_SECRET_KEY
+    
+    payload = await request.body()
+    sig_header = request.headers.get("stripe-signature")
+    
+    try:
+        event = stripe.Webhook.construct_event(payload, sig_header, config.STRIPE_WEBHOOK_SECRET)
+    except (ValueError, stripe.error.SignatureVerificationError) as e:
+        raise HTTPException(400, f"Webhook signature verification failed: {e}")
+    
+    # Idempotency
+    event_id = f"stripe_{event.id}"
+    existing = db.query(WebhookEvent).filter(WebhookEvent.event_id == event_id).first()
+    if existing:
+        return {"status": "already_processed"}
+    
+    webhook_event = WebhookEvent(
+        gateway="stripe",
+        event_id=event_id,
+        event_type=event.type,
+        payload=payload.decode(),
+        processed=False,
+    )
+    db.add(webhook_event)
+    
+    if event.type == "checkout.session.completed":
+        session = event.data.object
+        user_id = int(session.metadata.get("user_id", 0))
+        plan_id = int(session.metadata.get("plan_id", 0))
+        
+        ps = db.query(PaymentSession).filter(PaymentSession.session_id == session.id).first()
+        if ps and ps.status != "paid":
+            ps.status = "paid"
+            ps.paid_at = utcnow()
+            _upgrade_user_plan(db, user_id, plan_id, "stripe", session.id)
+            webhook_event.processed = True
+    
+    db.commit()
+    return {"status": "ok"}
+
+
+@app.get("/api/payments/invoices")
+def list_invoices(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    sessions = db.query(PaymentSession).filter(
+        PaymentSession.user_id == user.id,
+        PaymentSession.status == "paid"
+    ).order_by(PaymentSession.paid_at.desc()).all()
+    
+    return [{
+        "id": s.id,
+        "plan_id": s.plan_id,
+        "amount": s.amount,
+        "currency": s.currency,
+        "gateway": s.gateway,
+        "status": s.status,
+        "created_at": s.created_at.isoformat() if s.created_at else None,
+        "paid_at": s.paid_at.isoformat() if s.paid_at else None,
+    } for s in sessions]
+
+
+@app.get("/api/payments/invoices/{invoice_id}")
+def get_invoice(invoice_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    s = db.get(PaymentSession, invoice_id)
+    if not s or s.user_id != user.id:
+        raise HTTPException(404, "Invoice not found")
+    
+    plan = db.get(Plan, s.plan_id)
+    return {
+        "id": s.id,
+        "plan_name": plan.name if plan else "Unknown",
+        "amount": s.amount,
+        "currency": s.currency,
+        "gateway": s.gateway,
+        "status": s.status,
+        "created_at": s.created_at.isoformat() if s.created_at else None,
+        "paid_at": s.paid_at.isoformat() if s.paid_at else None,
+    }
+
+
+@app.post("/api/admin/subscriptions/expire-check")
+def expire_check(db: Session = Depends(get_db),
+                 admin: User = Depends(require_role("admin", "super_admin"))):
+    count = _downgrade_expired_subscriptions(db)
+    return {"downgraded": count}
+
+
+@app.post("/api/admin/subscriptions/send-expiry-warnings")
+def send_expiry_warnings_endpoint(db: Session = Depends(get_db),
+                                   admin: User = Depends(require_role("admin", "super_admin"))):
+    count = send_expiry_warnings(db)
+    return {"sent": count}
 
 
 # ---------- employee + tickets ----------
