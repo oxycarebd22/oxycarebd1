@@ -1,0 +1,88 @@
+# Decisions and assumptions
+
+## Language (Banglish correction, overrides the master prompt §7)
+
+- **Assumption:** “Bangla-English mixed” means Bengali **script** with English
+  technical terms (not Bangla in Latin letters). If Roman-script Banglish is
+  wanted instead, only `frontend/assets/i18n/bn-mix.json` changes.
+- Default locale is `bn-mix` for every visitor; there is no visible language
+  button (`SHOW_LANG_SWITCH=false` by default). Plain English is available only
+  via `?lang=en` (persisted in the `oxy_lang` cookie for one year).
+- `<html lang="bn" data-style="mix">` for Banglish pages, `lang="en"` for English.
+- Latin digits everywhere; money via `Intl.NumberFormat("en-US")`
+  (BDT major units `৳499`, USD cents `$9.00`); dates like `15 Dec 2026`.
+- `bn.json` (pure Bangla) was never created; the legacy translation key `bn` is
+  accepted on input and normalised to `bn-mix`.
+
+## Glossary additions (correction §3.2 test applied)
+
+Kept in English (not in the §3.1 list, but everyday Bangladeshi tech speech):
+**Billing, Manual, Online, coding, address, device, bank, click, update, hero
+(lowercase in template descriptions), grid, section, layout, look, promise,
+upgrade, auto-filled, yearly, transaction** (as “Transaction ID”).
+Written in Bangla script: welcome, questions, everyday verbs/connectors
+(বেছে নিন, তৈরি করুন, দেখুন, পাঠান, শেয়ার করুন…).
+Brand `OxyCare BD` is never transliterated. One spelling per term:
+`Sign up` (never “Signup”), `Login` (never “Log in”), `bKash`.
+
+Forbidden transliterations enforced by `scripts/check_banglish.py`:
+ওয়েবসাইট, ড্যাশবোর্ড, পাবলিশ, টেমপ্লেট, লগইন, ইনভয়েস, সাবডোমেইন, ড্রাফট,
+প্ল্যান, সাইট, টিকেট, মিডিয়া, সাপোর্ট, পেমেন্ট, ইমেইল, ডোমেইন, অ্যাকাউন্ট, বিলিং.
+
+## Fonts
+
+Inter (400–800) and Noto Sans Bengali (400–700), latin + bengali subsets, were
+downloaded from Google Fonts and bundled locally under
+`frontend/assets/fonts/` with `font-display: swap`. No runtime Google Fonts
+dependency. Stack: `"Inter","Noto Sans Bengali","Hind Siliguri","Nirmala UI",system-ui,sans-serif`.
+
+## Auto-translation providers
+
+Adapters implemented for `libretranslate`, `deepl`, `google`, and `custom_http`
+per each provider's documented HTTP shape; none has been verified against a
+live account in this environment (no credentials). Unknown providers raise
+`NotImplementedError`; all transport failures return `None` and never block
+saving/publishing. Default provider is `none`.
+`custom_http` contract: POST JSON `{text, source, target, source_lang,
+target_lang}` (Bearer key if set); response JSON may carry the result under
+`translated_text`, `translatedText`, `text`, `result`, or `translation`.
+Glossary terms are token-protected (`⟦Tn⟧`) before sending; a missing or
+duplicated token discards the translation. The cache stores the tokenised
+translation keyed by the tokenised-text hash.
+
+## Launcher
+
+`START_HERE.bat` delegates the server window to `run_server.bat` (avoids nested
+quote parsing in `start … cmd /c`). The health poll is a single PowerShell loop
+(60 × 500 ms). A busy port 8000 that is not this app is reported and exits.
+During the first live test the project `.env` still contained the template JWT
+secret; the launcher replaced it with a random 48-character secret (never
+printed) as designed.
+
+## Payments
+
+Gateway ⇒ currency is enforced server-side (SSLCommerz=BDT major units,
+Stripe=USD cents, Paddle=USD stub returning 501). The panel derives the
+currency from the gateway choice so an invalid pair cannot be selected.
+Invoices show the plan name and a currency-correct display amount.
+
+## Scope choices
+
+- Plan/storage limits are **displayed** in the panel overview but not enforced
+  (master prompt out-of-scope list).
+- Contact-form rate limiting is in-memory per IP (5 / 10 min), as allowed.
+- Static-check audit treats an `id`/`data-view` referenced in the page's
+  scripts as wired (event-listener binding instead of inline `onclick`).
+- Playwright was installed into the local `.venv` for screenshot verification
+  only; it is **not** in `backend/requirements.txt`.
+- Screenshots: `docs/screenshots/` (home/panel/generated site at
+  360/768/1280 px, Banglish/English, light/dark; zero horizontal overflow).
+
+## Process note
+
+Commit `0df4537` on this branch (containing the Phase 2/UI work plus backend
+i18n/translate/render) was created and pushed by another session working in the
+same workspace; its message overstates some details (Redis, `/healthz`,
+translation modal) that are **not** implemented. History was not rewritten.
+Later commits are accurate. The branch is left unpushed from `aa010e7` onward
+by this session.
