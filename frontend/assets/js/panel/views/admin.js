@@ -10,55 +10,61 @@ function errHost(root) {
 }
 
 function controlPanel() {
-  const roleCard = (title, scope, kind, route) => {
+  const roleCard = (titleKey, scopeKey, statusKey, kind, route) => {
     const card = h("button", { type: "button", class: "rbac-role rbac-role-" + kind },
       h("div", { class: "rbac-role-heading" },
-        h("strong", { text: title }),
-        h("span", { class: "rbac-scope", text: scope })),
-      h("span", { class: "rbac-status", text: kind === "super" ? "Full access" : kind === "regional" ? "Region scoped" : "Draft access" }));
+        h("strong", { text: t(titleKey) }),
+        h("span", { class: "rbac-scope", text: t(scopeKey) })),
+      h("span", { class: "rbac-status", text: t(statusKey) }));
     card.addEventListener("click", () => { location.hash = route; });
     return card;
   };
 
-  const moduleCard = (title, icon, route, items) => {
+  const moduleCard = (titleKey, icon, route, itemKeys) => {
     const card = h("article", { class: "control-module" },
-      h("button", { type: "button", class: "control-module-head", text: icon + "  " + title }),
+      h("button", { type: "button", class: "control-module-head", text: icon + "  " + t(titleKey) }),
       h("div", { class: "control-module-list" },
-        ...items.map((item) => h("span", { text: "• " + item }))));
+        ...itemKeys.map((key) => h("span", { text: "• " + t(key) }))));
     card.querySelector("button").addEventListener("click", () => { location.hash = route; });
     return card;
   };
 
-  const rbac = h("section", { class: "control-panel-card rbac-card" },
+  const roles = h("section", { class: "control-panel-card rbac-card" },
     h("div", { class: "control-panel-heading" },
       h("div", null,
-        h("p", { class: "control-kicker", text: "ADMIN LOGIN" }),
-        h("h2", { text: "SSO / 2FA Protected Access" })),
-      h("span", { class: "secure-badge", text: "MFA Enabled" })),
+        h("p", { class: "control-kicker", text: t("admin_flow.roles_kicker") }),
+        h("h2", { text: t("admin_flow.roles_title") })),
+      h("span", { class: "secure-badge secure-badge-neutral", text: t("admin_flow.mfa_available") })),
     h("div", { class: "rbac-flow" },
-      roleCard("Super Admin", "Global HQ", "super", "#/admin/system"),
-      h("span", { class: "rbac-arrow", text: "→", "aria-hidden": "true" }),
-      roleCard("Regional Manager", "Country / Region", "regional", "#/admin/users"),
-      h("span", { class: "rbac-arrow", text: "→", "aria-hidden": "true" }),
-      roleCard("Content / SEO Editor", "Draft & Translation", "editor", "#/admin/messages")));
+      roleCard("admin_flow.super_title", "admin_flow.super_scope", "admin_flow.super_status", "super", "#/admin/system"),
+      roleCard("admin_flow.admin_title", "admin_flow.admin_scope", "admin_flow.admin_status", "admin", "#/admin/users"),
+      roleCard("admin_flow.regional_title", "admin_flow.regional_scope", "admin_flow.regional_status", "regional", "#/admin"),
+      roleCard("admin_flow.editor_title", "admin_flow.editor_scope", "admin_flow.editor_status", "editor", "#/admin/messages"),
+      roleCard("admin_flow.employee_title", "admin_flow.employee_scope", "admin_flow.employee_status", "employee", "#/staff")));
 
   const modules = h("section", { class: "control-panel-card" },
     h("div", { class: "control-panel-heading" },
       h("div", null,
-        h("p", { class: "control-kicker", text: "MAIN CONTROL PANEL" }),
-        h("h2", { text: "Global Operations" })),
-      h("span", { class: "secure-badge secure-badge-neutral", text: "RBAC Active" })),
+        h("p", { class: "control-kicker", text: t("admin_flow.modules_kicker") }),
+        h("h2", { text: t("admin_flow.modules_title") })),
+      h("span", { class: "secure-badge secure-badge-neutral", text: t("admin_flow.live_routes") })),
     h("div", { class: "control-modules" },
-      moduleCard("Global Setup", "◎", "#/admin/users",
-        ["Domains & Regions", "Language Routing", "CDN & Caching"]),
-      moduleCard("Content & CMS", "▦", "#/admin/messages",
-        ["Multi-Language", "Approval Workflow", "Digital Assets"]),
-      moduleCard("E-Commerce & Finance", "▰", "#/admin/plans",
-        ["Multi-Currency", "Tax / VAT Rules", "Regional Gateways"]),
-      moduleCard("Security & Analytics", "◉", "#/admin/system",
-        ["GDPR / Data Laws", "Audit Logs", "Global Traffic"])));
+      moduleCard("admin_flow.overview_title", "◉", "#/admin",
+        ["admin_flow.overview_item1", "admin_flow.overview_item2", "admin_flow.overview_item3"]),
+      moduleCard("admin_flow.accounts_title", "◎", "#/admin/users",
+        ["admin_flow.accounts_item1", "admin_flow.accounts_item2", "admin_flow.accounts_item3"]),
+      moduleCard("admin_flow.billing_title", "▰", "#/admin/plans",
+        ["admin_flow.billing_item1", "admin_flow.billing_item2", "admin_flow.billing_item3"]),
+      moduleCard("admin_flow.support_title", "▦", "#/admin/messages",
+        ["admin_flow.support_item1", "admin_flow.support_item2", "admin_flow.support_item3"]),
+      moduleCard("admin_flow.trust_title", "◇", "#/admin/audit",
+        ["admin_flow.trust_item1", "admin_flow.trust_item2", "admin_flow.trust_item3"]),
+      moduleCard("admin_flow.system_title", "▤", "#/admin/system",
+        ["admin_flow.system_item1", "admin_flow.system_item2", "admin_flow.system_item3"]),
+      moduleCard("admin_flow.staff_title", "□", "#/staff",
+        ["admin_flow.staff_item1", "admin_flow.staff_item2", "admin_flow.staff_item3"])));
 
-  return h("div", { class: "control-panel" }, rbac, h("div", { class: "control-connector", "aria-hidden": "true" }), modules);
+  return h("div", { class: "control-panel" }, roles, h("div", { class: "control-connector", "aria-hidden": "true" }), modules);
 }
 
 export async function adminOverview(root) {

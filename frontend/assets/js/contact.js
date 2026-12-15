@@ -7,6 +7,17 @@
   var successBox = document.getElementById("contact-success");
   var btn = document.getElementById("ct-send-btn");
 
+  if (window.OXY_STATIC_PREVIEW) {
+    errorBox.classList.remove("alert-error");
+    errorBox.classList.add("alert-warning");
+    errorBox.textContent = window.t("pages.github_pages_static_notice");
+    errorBox.hidden = false;
+    Array.prototype.forEach.call(form.elements, function (control) {
+      control.disabled = true;
+    });
+    return;
+  }
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     errorBox.hidden = true;

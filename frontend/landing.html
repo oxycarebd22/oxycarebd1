@@ -136,6 +136,12 @@
           <div class="icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
           <h3 data-i18n="landing.f8_title">Invoice আর Support</h3><p data-i18n="landing.f8_text">Invoice দেখে রাখুন আর Support Ticket খুলে আমাদের সাথে কথা বলুন।</p>
         </article>
+        <article class="card reveal admin-feature-card">
+          <div class="icon-badge ic-violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
+          <h3 data-i18n="landing.f9_title">One platform, connected workflows</h3>
+          <p data-i18n="landing.f9_text">Customer sites, staff support, billing, and admin operations connect through one control panel. See what is live today and what is planned next.</p>
+          <a class="btn btn-ghost btn-sm" href="#control-flow" data-i18n="landing.f9_link">Explore the admin map</a>
+        </article>
       </div>
     </div>
   </section>
@@ -344,44 +350,54 @@
   <section class="section" id="control-flow">
     <div class="container">
       <h2 data-i18n="landing4.title">Multinational Control Panel</h2>
-      <p class="sub" data-i18n="landing4.sub">Admin Login, role-based access এবং regional operations-এর জন্য একটি পরিষ্কার control-flow।</p>
+      <p class="sub" data-i18n="landing4.sub">A project-wide map of live admin routes, user and staff workflows, and clearly labeled international roadmap items.</p>
 
-      <div class="admin-flow" aria-label="Multinational admin control flow">
+      <div class="admin-flow" aria-label="Project admin and feature roadmap">
         <a class="control-login-card reveal" href="/app">
           <div class="control-login-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
           </div>
           <div>
             <p class="control-kicker" data-i18n="landing4.login_kicker">ADMIN LOGIN</p>
-            <strong data-i18n="landing4.login_title">SSO / 2FA Protected Access</strong>
+            <strong data-i18n="landing4.login_title">Account login with MFA support</strong>
           </div>
-          <span class="control-status" data-i18n="landing4.mfa">MFA Enabled</span>
+          <span class="control-status neutral" data-i18n="landing4.mfa">MFA available</span>
         </a>
 
         <div class="flow-connector flow-connector-down" aria-hidden="true"></div>
 
         <article class="rbac-flow-card reveal">
-          <p class="control-kicker" data-i18n="landing4.rbac_kicker">ROLE-BASED ACCESS CONTROL</p>
+          <p class="control-kicker" data-i18n="landing4.rbac_kicker">CURRENT ROLE-BASED ACCESS</p>
           <div class="landing-rbac-grid">
             <a class="landing-rbac-role role-super" href="/app#/admin/system">
               <span class="role-icon" aria-hidden="true">HQ</span>
               <strong data-i18n="landing4.super_title">Super Admin</strong>
-              <span data-i18n="landing4.super_scope">Global HQ</span>
-              <small data-i18n="landing4.super_status">Full System Access</small>
+              <span data-i18n="landing4.super_scope">Platform owner</span>
+              <small data-i18n="landing4.super_status">Admin and system routes</small>
             </a>
-            <span class="landing-flow-arrow" aria-hidden="true">→</span>
+            <a class="landing-rbac-role role-admin" href="/app#/admin/users">
+              <span class="role-icon" aria-hidden="true">AD</span>
+              <strong data-i18n="landing4.admin_title">Admin</strong>
+              <span data-i18n="landing4.admin_scope">Platform operations</span>
+              <small data-i18n="landing4.admin_status">User, billing and audit routes</small>
+            </a>
             <a class="landing-rbac-role role-regional" href="/app#/admin/users">
               <span class="role-icon" aria-hidden="true">RG</span>
               <strong data-i18n="landing4.regional_title">Regional Manager</strong>
-              <span data-i18n="landing4.regional_scope">Country / Region</span>
-              <small data-i18n="landing4.regional_status">Regional Access</small>
+              <span data-i18n="landing4.regional_scope">Role-based; not country-scoped</span>
+              <small data-i18n="landing4.regional_status">Admin area access</small>
             </a>
-            <span class="landing-flow-arrow" aria-hidden="true">→</span>
             <a class="landing-rbac-role role-editor" href="/app#/admin/messages">
               <span class="role-icon" aria-hidden="true">SE</span>
-              <strong data-i18n="landing4.editor_title">Content / SEO Editor</strong>
-              <span data-i18n="landing4.editor_scope">Draft &amp; Translation</span>
-              <small data-i18n="landing4.editor_status">Draft Access Only</small>
+              <strong data-i18n="landing4.editor_title">Content Editor</strong>
+              <span data-i18n="landing4.editor_scope">Contact inbox</span>
+              <small data-i18n="landing4.editor_status">Messages route access</small>
+            </a>
+            <a class="landing-rbac-role role-employee" href="/app#/staff">
+              <span class="role-icon" aria-hidden="true">ST</span>
+              <strong data-i18n="landing4.employee_title">Employee</strong>
+              <span data-i18n="landing4.employee_scope">Staff workspace</span>
+              <small data-i18n="landing4.employee_status">Staff dashboard and support</small>
             </a>
           </div>
         </article>
@@ -390,40 +406,116 @@
 
         <article class="main-control-card reveal">
           <div class="main-control-heading">
-            <p class="control-kicker" data-i18n="landing4.panel_kicker">MAIN CONTROL PANEL</p>
-            <span class="control-status neutral" data-i18n="landing4.rbac_active">RBAC Active</span>
+            <p class="control-kicker" data-i18n="landing4.panel_kicker">LIVE ADMIN MODULES</p>
+            <span class="control-status neutral" data-i18n="landing4.rbac_active">Routes available in this project</span>
           </div>
           <div class="landing-control-grid">
             <article class="landing-control-module">
-              <a href="/app#/admin/users" data-i18n="landing4.global_title">◎ Global Setup</a>
+              <a href="/app#/admin" data-i18n="landing4.global_title">◎ Overview &amp; Analytics</a>
               <ul>
-                <li data-i18n="landing4.global_domains">Domains &amp; Regions</li>
-                <li data-i18n="landing4.global_language">Language Routing</li>
-                <li data-i18n="landing4.global_cdn">CDN &amp; Caching</li>
+                <li data-i18n="landing4.global_domains">Users, sites, revenue and tickets</li>
+                <li data-i18n="landing4.global_language">Signup, conversion and churn</li>
+                <li data-i18n="landing4.global_cdn">BDT and USD revenue views</li>
               </ul>
             </article>
             <article class="landing-control-module">
-              <a href="/app#/admin/messages" data-i18n="landing4.content_title">▦ Content &amp; CMS</a>
+              <a href="/app#/admin/users" data-i18n="landing4.content_title">▦ Users &amp; Access</a>
               <ul>
-                <li data-i18n="landing4.content_language">Multi-Language</li>
-                <li data-i18n="landing4.content_workflow">Approval Workflow</li>
-                <li data-i18n="landing4.content_assets">Digital Assets</li>
+                <li data-i18n="landing4.content_language">Search and filter accounts</li>
+                <li data-i18n="landing4.content_workflow">Manage roles, status and plans</li>
+                <li data-i18n="landing4.content_assets">Review sites, invoices and sessions</li>
               </ul>
             </article>
             <article class="landing-control-module">
-              <a href="/app#/admin/plans" data-i18n="landing4.finance_title">▰ E-Commerce &amp; Finance</a>
+              <a href="/app#/admin/plans" data-i18n="landing4.finance_title">▰ Plans &amp; Payments</a>
               <ul>
-                <li data-i18n="landing4.finance_currency">Multi-Currency</li>
-                <li data-i18n="landing4.finance_tax">Tax / VAT Rules</li>
-                <li data-i18n="landing4.finance_gateways">Regional Gateways</li>
+                <li data-i18n="landing4.finance_currency">Edit plan prices and limits</li>
+                <li data-i18n="landing4.finance_tax">Review and reconcile payments</li>
+                <li data-i18n="landing4.finance_gateways">Manual payment verification</li>
               </ul>
             </article>
             <article class="landing-control-module">
-              <a href="/app#/admin/system" data-i18n="landing4.security_title">◉ Security &amp; Analytics</a>
+              <a href="/app#/admin/messages" data-i18n="landing4.security_title">◉ Support &amp; Operations</a>
               <ul>
-                <li data-i18n="landing4.security_laws">GDPR / Data Laws</li>
-                <li data-i18n="landing4.security_audit">Audit Logs</li>
-                <li data-i18n="landing4.security_traffic">Global Traffic</li>
+                <li data-i18n="landing4.security_laws">Contact inbox and announcements</li>
+                <li data-i18n="landing4.security_audit">Update contact message status</li>
+                <li data-i18n="landing4.security_traffic">Publish platform announcements</li>
+              </ul>
+            </article>
+            <article class="landing-control-module">
+              <a href="/app#/admin/audit" data-i18n="landing4.audit_title">◇ Audit &amp; System Health</a>
+              <ul>
+                <li data-i18n="landing4.audit_logs">Admin audit log and CSV export</li>
+                <li data-i18n="landing4.audit_system">Filter by action, actor and target</li>
+                <li data-i18n="landing4.audit_email">Review logged admin changes</li>
+              </ul>
+            </article>
+            <article class="landing-control-module">
+              <a href="/app#/admin/system" data-i18n="landing4.system_title">▤ System Health</a>
+              <ul>
+                <li data-i18n="landing4.system_database">Database and disk status</li>
+                <li data-i18n="landing4.system_sites">Published-site storage</li>
+                <li data-i18n="landing4.system_integrations">Email, gateway and job status</li>
+              </ul>
+            </article>
+          </div>
+        </article>
+
+        <article class="platform-surfaces-card reveal">
+          <div class="roadmap-heading">
+            <div>
+              <p class="control-kicker" data-i18n="landing4.surfaces_kicker">CONNECTED PRODUCT PANELS</p>
+              <h3 data-i18n="landing4.surfaces_title">One product, three connected workflows</h3>
+            </div>
+          </div>
+          <div class="landing-surface-grid">
+            <a class="landing-surface" href="/app#/sites">
+              <strong data-i18n="landing4.user_panel_title">Customer panel</strong>
+              <span data-i18n="landing4.user_panel_text">Create and publish sites, manage content, products, orders and billing.</span>
+            </a>
+            <a class="landing-surface" href="/app#/staff">
+              <strong data-i18n="landing4.staff_panel_title">Staff panel</strong>
+              <span data-i18n="landing4.staff_panel_text">Support users, follow tickets and review staff operations.</span>
+            </a>
+            <a class="landing-surface" href="/app#/admin">
+              <strong data-i18n="landing4.admin_panel_title">Admin panel</strong>
+              <span data-i18n="landing4.admin_panel_text">Monitor the platform, manage accounts and plans, verify payments and inspect system health.</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="roadmap-card reveal">
+          <div class="roadmap-heading">
+            <div>
+              <p class="control-kicker" data-i18n="landing4.roadmap_kicker">NEXT: MULTINATIONAL CAPABILITIES</p>
+              <h3 data-i18n="landing4.roadmap_title">Planned roadmap — not live settings yet</h3>
+            </div>
+            <span class="control-status neutral" data-i18n="landing4.planned_badge">Planned</span>
+          </div>
+          <p class="roadmap-note" data-i18n="landing4.roadmap_note">Today the project supports Bangla/English content and BDT/USD payments. Country-scoped administration and regional infrastructure are separate future work.</p>
+          <div class="landing-roadmap-grid">
+            <article class="landing-roadmap-module">
+              <h4 data-i18n="landing4.roadmap_global_title">Organizations &amp; regions</h4>
+              <ul>
+                <li data-i18n="landing4.roadmap_global_item1">Country workspaces and scoped admin roles</li>
+                <li data-i18n="landing4.roadmap_global_item2">Regional domains, routing and CDN</li>
+                <li data-i18n="landing4.roadmap_global_item3">Locale, timezone and regional currency settings</li>
+              </ul>
+            </article>
+            <article class="landing-roadmap-module">
+              <h4 data-i18n="landing4.roadmap_governance_title">Localization &amp; governance</h4>
+              <ul>
+                <li data-i18n="landing4.roadmap_governance_item1">Translation review and publishing approvals</li>
+                <li data-i18n="landing4.roadmap_governance_item2">Regional tax, privacy and data-retention controls</li>
+                <li data-i18n="landing4.roadmap_governance_item3">Country-aware reporting and traffic analytics</li>
+              </ul>
+            </article>
+            <article class="landing-roadmap-module">
+              <h4 data-i18n="landing4.roadmap_scale_title">Scale features</h4>
+              <ul>
+                <li data-i18n="landing4.roadmap_scale_item1">Team workspaces, reseller and white-label tools</li>
+                <li data-i18n="landing4.roadmap_scale_item2">Affiliate payouts, booking and live chat</li>
+                <li data-i18n="landing4.roadmap_scale_item3">AI / block builder and template marketplace</li>
               </ul>
             </article>
           </div>

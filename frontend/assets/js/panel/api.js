@@ -22,6 +22,7 @@ export function translateError(data, fallback) {
 }
 
 export function refreshOnce() {
+  if (window.OXY_STATIC_PREVIEW) return Promise.resolve(false);
   if (!refreshPromise) {
     refreshPromise = fetch(location.origin + "/api/auth/refresh", { method: "POST", credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
@@ -36,6 +37,7 @@ export function refreshOnce() {
 }
 
 export async function request(path, opts = {}) {
+  if (window.OXY_STATIC_PREVIEW) throw new Error(t("errors.static_backend_unavailable"));
   const headers = {};
   if (!opts.form) headers["Content-Type"] = "application/json";
   if (store.tokenValue()) headers["Authorization"] = "Bearer " + store.tokenValue();
@@ -73,6 +75,7 @@ export const api = {
 };
 
 export async function download(path, filename) {
+  if (window.OXY_STATIC_PREVIEW) throw new Error(t("errors.static_backend_unavailable"));
   const headers = {};
   if (store.tokenValue()) headers["Authorization"] = "Bearer " + store.tokenValue();
   const r = await fetch(location.origin + path, { credentials: "same-origin", headers });

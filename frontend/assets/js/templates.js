@@ -56,7 +56,9 @@
   var lastFocus = null;
   function openTplModal(tpl, name, trigger) {
     if (!modal || !modalFrame) return;
-    var src = "/templates/" + tpl + "/preview";
+    var src = window.OXY_STATIC_PREVIEW
+      ? "templates/" + tpl + "/preview/"
+      : "/templates/" + tpl + "/preview";
     if (modalFrame.getAttribute("src") !== src) modalFrame.setAttribute("src", src);
     if (modalTitle) modalTitle.textContent = name || tpl;
     lastFocus = trigger || document.activeElement;

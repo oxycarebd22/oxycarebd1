@@ -8,6 +8,18 @@
   try { dict = dataEl ? JSON.parse(dataEl.textContent || "{}") : {}; } catch (e) { dict = {}; }
   var htmlLang = (document.documentElement.lang || "bn").toLowerCase();
   var lang = htmlLang === "en" ? "en" : "bn-mix";
+  if (window.OXY_STATIC_PREVIEW) {
+    var requestedLang = new URLSearchParams(location.search).get("lang");
+    if (requestedLang === "en") lang = "en";
+    else if (requestedLang === "bn" || requestedLang === "bn-mix") lang = "bn-mix";
+    if (lang === "en") {
+      var englishDataEl = document.getElementById("i18n-data-en");
+      if (englishDataEl) {
+        try { dict = JSON.parse(englishDataEl.textContent || "{}"); } catch (e) { dict = {}; }
+      }
+    }
+    document.documentElement.lang = lang === "en" ? "en" : "bn";
+  }
 
   function getPath(obj, path) {
     var parts = path.split(".");

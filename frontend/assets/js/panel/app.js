@@ -66,6 +66,13 @@ async function completeLoginResponse(r) {
 }
 
 function bindAuth() {
+  if (window.OXY_STATIC_PREVIEW) {
+    ["login-form", "register-form", "forgot-form"].forEach((id) => {
+      const form = $(id);
+      if (form) Array.from(form.elements).forEach((control) => { control.disabled = true; });
+    });
+    return;
+  }
   $("show-register").addEventListener("click", () => showAuth("register"));
   $("show-login").addEventListener("click", () => showAuth("login"));
   const forgotBtn = $("show-forgot");
@@ -162,6 +169,7 @@ async function loadAnnouncements() {
 
 let bellTimer = null;
 async function pollBell() {
+  if (window.OXY_STATIC_PREVIEW) return;
   async function once() {
     if (document.hidden) return; // pause polling when tab is hidden (Wave 4.10)
     try {

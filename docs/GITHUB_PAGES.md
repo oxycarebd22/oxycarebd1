@@ -8,9 +8,13 @@ contact, legal pages, and the panel shell), built by
 `.github/workflows/pages.yml` (GitHub Actions → Pages artifact).
 
 GitHub Pages cannot run Python, so the FastAPI backend (auth, publishing,
-payments, database) does **not** run there. Pages that need the server
-(`/app` panel, contact form submit) use the static preview shell and should
-point users to the full app for live operations:
+payments, database) does **not** run there. Public links, template previews,
+and both language dictionaries work under the `/oxycarebd1/` project path.
+The static `/app` shell displays a backend-required notice; login, registration,
+publishing, payments, and contact submissions are intentionally unavailable
+there. The contact form is disabled on Pages, and backend requests are stopped
+before they can be sent to a missing API route. Do not enter credentials on the
+static preview.
 
 - Run **`START_HERE.bat`** locally → http://127.0.0.1:8000/app (full panel:
   register/login, create site, publish, plans, payments).
@@ -21,12 +25,12 @@ point users to the full app for live operations:
 python scripts/build_pages.py   # -> _site/ (gitignored), fails on any dead link
 ```
 
-The builder rewrites the app's root-absolute links (`/assets/...`, `/app`,
-`/contact`, …) to relative links so everything resolves under the
-`/oxycarebd1/` project subpath, fills `{{BASE_URL}}`/company placeholders
-from safe defaults (never invented contacts), inlines the Banglish
-dictionary like the server does, and self-checks every emitted HTML link,
-CSS asset URL, JavaScript asset reference, and source asset.
+The builder rewrites root-absolute links (`/assets/...`, `/app`, `/contact`,
+…) to relative links so everything resolves under the `/oxycarebd1/` project
+subpath, generates static template-preview pages, inlines both language
+dictionaries, fills `{{BASE_URL}}`/company placeholders from safe defaults
+(never invented contacts), and self-checks emitted HTML links, CSS asset URLs,
+JavaScript asset references, and source assets.
 
 ## One-time repo setup
 

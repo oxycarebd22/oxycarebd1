@@ -59,7 +59,10 @@ jobs:
             /refund.html
             /cookies.html
             /app/index.html
+            /templates/business/preview/
+            /templates/landing-waitlist/preview/
             /404.html
+            /assets/i18n/en.json
             /assets/css/theme.css
             /assets/css/fonts.css
             /assets/js/panel/app.js

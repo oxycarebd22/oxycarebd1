@@ -73,7 +73,9 @@
   var lastFocus = null;
   function openTplModal(tpl, name, trigger) {
     if (!modal || !modalFrame) return;
-    var src = "/templates/" + tpl + "/preview";
+    var src = window.OXY_STATIC_PREVIEW
+      ? "templates/" + tpl + "/preview/"
+      : "/templates/" + tpl + "/preview";
     if (modalFrame.getAttribute("src") !== src) modalFrame.setAttribute("src", src);
     if (modalTitle) modalTitle.textContent = name || tpl;
     lastFocus = trigger || document.activeElement;
@@ -157,10 +159,12 @@
     });
   }
 
-  fetch("/api/plans", { headers: { "Accept": "application/json" } })
-    .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("plans")); })
-    .then(function (plans) {
-      if (Array.isArray(plans) && plans.length) { renderPlans(plans); renderCompare(plans); }
-    })
-    .catch(function () { /* static fallback stays visible */ });
+  if (!window.OXY_STATIC_PREVIEW) {
+    fetch("/api/plans", { headers: { "Accept": "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("plans")); })
+      .then(function (plans) {
+        if (Array.isArray(plans) && plans.length) { renderPlans(plans); renderCompare(plans); }
+      })
+      .catch(function () { /* static fallback stays visible */ });
+  }
 })();

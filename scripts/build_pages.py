@@ -29,6 +29,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 DEFAULT_BASE = "https://oxycarebd22.github.io/oxycarebd1"
+TEMPLATE_PREVIEWS = (
+    "business", "business-clinic", "portfolio", "portfolio-bold",
+    "shop", "shop-fashion", "landing", "landing-waitlist",
+)
 
 ROUTE_MAP = {
     "": "index.html",
@@ -131,14 +135,63 @@ def fill_placeholders(text: str, base_url: str) -> str:
     return text
 
 
-def inline_i18n(text: str, dictionary: dict) -> str:
+def inline_i18n(text: str, dictionary: dict, english_dictionary: dict) -> str:
     payload = json.dumps(dictionary, ensure_ascii=False).replace("</", "<\\/")
-    script = f'<script id="i18n-data" type="application/json">{payload}</script>'
+    english_payload = json.dumps(english_dictionary, ensure_ascii=False).replace("</", "<\\/")
+    script = (
+        f'<script id="i18n-data" type="application/json">{payload}</script>'
+        f'<script id="i18n-data-en" type="application/json">{english_payload}</script>'
+    )
     if "<!--I18N_DATA-->" in text:
         return text.replace("<!--I18N_DATA-->", script, 1)
     if "</head>" in text:
         return text.replace("</head>", script + "</head>", 1)
     return text
+
+
+def inject_static_preview(text: str, page_dir: str, panel_page: bool = False) -> str:
+    asset_base = rel_url("assets", page_dir) + "/"
+    flag = (
+        '<script>window.OXY_STATIC_PREVIEW = true; '
+        f'window.OXY_ASSET_BASE = {json.dumps(asset_base)};</script>'
+    )
+    text = text.replace("<body>", "<body>\n" + flag, 1)
+    if panel_page:
+        notice = (
+            '<div class="alert alert-warning static-preview-notice" role="status" '
+            'data-i18n="pages.github_pages_static_notice">This is a static preview. '
+            'Sign-in, publishing, payments and contact submissions require the live backend. '
+            'Do not enter credentials on this preview.</div>'
+        )
+        text = text.replace('<div id="auth-screen">', notice + '<div id="auth-screen">', 1)
+    return text
+
+
+def build_template_previews(out: Path) -> None:
+    for template in TEMPLATE_PREVIEWS:
+        image_dir = "../../../assets/img/templates/"
+        page = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html, body {{ margin: 0; min-height: 100%; background: #fff; }}
+picture, img {{ display: block; width: 100%; height: 100%; }}
+img {{ object-fit: cover; object-position: top; }}
+</style>
+</head>
+<body>
+<picture>
+<source media="(max-width: 560px)" srcset="{image_dir}{template}-mobile.webp">
+<img src="{image_dir}{template}-desktop.webp" alt="{template.replace('-', ' ').title()} website template preview">
+</picture>
+</body>
+</html>
+"""
+        target = out / "templates" / template / "preview" / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(page, encoding="utf-8")
 
 
 def self_check(out: Path) -> list[str]:
@@ -224,6 +277,7 @@ def main() -> int:
             shutil.copy2(src, dst)
 
     dictionary = json.loads((src_assets / "i18n" / "bn-mix.json").read_text(encoding="utf-8"))
+    english_dictionary = json.loads((src_assets / "i18n" / "en.json").read_text(encoding="utf-8"))
 
     pages = [
         (FRONTEND / "landing.html", out / "index.html"),
@@ -238,13 +292,16 @@ def main() -> int:
     for src, dst in pages:
         text = src.read_text(encoding="utf-8")
         text = fill_placeholders(text, base)
-        text = inline_i18n(text, dictionary)
         page_dir = dst.parent.relative_to(out).as_posix()
         if page_dir == ".":
             page_dir = ""
+        text = inline_i18n(text, dictionary, english_dictionary)
+        text = inject_static_preview(text, page_dir, panel_page=src == FRONTEND / "index.html")
         text = rewrite_html(text, page_dir)
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(text, encoding="utf-8")
+
+    build_template_previews(out)
 
     (out / ".nojekyll").write_text("", encoding="utf-8")
     (out / "robots.txt").write_text(
