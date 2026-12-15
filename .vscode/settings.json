@@ -12,5 +12,18 @@
   "terminal.integrated.cwd": "${workspaceFolder}/backend",
   "python.terminal.useEnvFile": true,
   "lmstudioCode.permissionMode": "default",
-  "lmstudioCode.minContextLength": 16384
+  "lmstudioCode.minContextLength": 16384,
+  "sqltools.connections": [
+    {
+      "ssh": "Disabled",
+      "previewLimit": 500,
+      "server": "localhost",
+      "port": 5432,
+      "driver": "PostgreSQL",
+      "name": "oxycarebd",
+      "group": "oxycarebd",
+      "database": "oxycarebd",
+      "username": "oxycarebd"
+    }
+  ]
 }
