@@ -28,11 +28,12 @@ Domain DNS ──► *.yourdomain.com ──► server IP (published user sites)
 | Publish engine (site → HTML file → served page) | ✅ Works | Tested live: `/site/smoke-shop/` returned 200 |
 | Plans + manual payment verify (Admin) | ✅ Works | Tested: order → admin verify → plan assigned |
 | Tickets (user → employee) | ✅ Works (basic) | Create/list; employee dashboard counts |
-| Docker | ⏳ Written, NOT tested here | No Docker in this sandbox — test `docker compose up` on server |
-| GitHub | ❌ Needs you | Create repo, give me its URL (no token needed to give URL) |
+| Docker Compose | ⏳ Configured, full stack not tested | PostgreSQL + app migration/API flow were smoke-tested separately on PostgreSQL 16; the Compose app + Caddy stack still needs a server deployment check |
+| GitHub Pages | ✅ Static preview live | Public pages and representative assets return HTTP 200; Pages cannot host the API or PostgreSQL |
+| GitHub repository | ✅ Exists | Pushes to `main` trigger the Pages workflow; CI must pass on the pushed revision |
 | Domain + DNS + SSL | ❌ Needs you | Buy domain, point DNS to server |
 | Server/VPS | ❌ Needs you | Any 1–2 GB VPS works to start |
-| PostgreSQL prod | ⏳ Ready in compose | Starts with `docker compose up` |
+| PostgreSQL | ✅ Integration smoke-tested; production pending | Fresh PostgreSQL 16 migration, 39 tables, all 50 model foreign keys, registration and site publishing verified in a disposable local container; no production DB was accessed |
 | Email SMTP | ⏳ Code-ready, dev mode = off | Add provider keys to server `.env` |
 | SSLCommerz / Stripe | ⏳ Phase 2 | Needs business/trade licence docs from provider |
 

@@ -2,7 +2,7 @@
 
 **Assessment date:** 2026-12-16  
 **Repository snapshot assessed:** `main` at `9f78c43` (`docs: update GITHUB_PAGES.md with project path and static preview details`)  
-**Scope:** Current source, manifests, migrations, deployment files, selected architecture/status documentation, local database schema metadata, and a fresh local lint/test run.  
+**Scope:** Current source, manifests, migrations, deployment files, selected architecture/status documentation, local database schema metadata, and local lint/test/Pages/PostgreSQL checks.
 **Purpose:** Explain what the project is, how its parts connect, what is implemented, what is proven, and what remains uncertain or incomplete.
 
 > This report describes the repository, not a production deployment. The local `.env` was deliberately not read, database row contents were not inspected, and no credentials or real user data are included. A file or feature existing in source does not prove that a live provider, production domain, or production instance is configured.
@@ -13,15 +13,15 @@ OxyCare BD is a multi-user website-publishing SaaS. Customers register, create o
 
 The application is a **Python 3.12-targeted FastAPI monolith** with SQLAlchemy and Alembic. Its frontend is locally served HTML/CSS and browser-native JavaScript modules; there is no frontend framework or package-manager build in the project manifests. SQLite is the local default, while the deployment template uses PostgreSQL behind FastAPI and Caddy. Published sites and uploaded media are files on disk, coordinated with database rows.
 
-The project is substantial and has working implementations for many end-user flows, but this assessment does **not** support calling it production-ready:
+The project is substantial and has working implementations for many end-user flows. Follow-up fixes and checks made after the initial repository snapshot are included below; this assessment still does **not** support calling it production-ready:
 
-* The local database schema is at Alembic revision `0014_yearly_billing_site_logo`; it contains 39 application tables plus Alembic's version table.
+* The source migration head is `0015_ticket_assignee_fk`; the local SQLite database remains at `0014_yearly_billing_site_logo` and contains 39 application tables plus Alembic's version table. The local database was not changed.
 * Ruff passes for `backend` and `scripts`.
-* The latest local backend test run had **166 passed and 3 failed**. All three are Banglish/i18n checks tied to newly added English strings/spelling in the Banglish dictionary.
-* `scripts/check_banglish.py` also fails, reporting 9 quality-gate findings.
-* The GitHub Actions CI workflow runs these same checks, so the current checked-out source is not green under its local test/translation gates.
+* After correcting the reported Banglish copy and adding the missing ticket-assignee migration, all **169 backend tests pass** and the Banglish gate passes.
+* A temporary PostgreSQL 16 instance passed app health, registration/email verification, site creation/publish/serve, ownership joins, all 39 tables and 50 foreign keys. The new FK migration was also upgraded/downgraded against a row with data, verifying that the existing ticket row and assignee survive.
+* The Pages builder passed (99 files, 383 local links, zero dead links); representative live Pages routes returned HTTP 200.
 * GitHub Pages is a **static preview only**; it cannot run the FastAPI API, database, authentication, payment, or publishing functions.
-* Docker Compose, production DNS/TLS, SMTP delivery, and actual payment-provider transactions were not exercised in this assessment.
+* The full Docker Compose stack, production DNS/TLS, SMTP delivery, and actual payment-provider transactions were not exercised in this assessment.
 * Several existing reports are snapshots from earlier feature/schema states and should not be treated as the current source of truth.
 
 ### At-a-glance status
@@ -31,12 +31,13 @@ The project is substantial and has working implementations for many end-user flo
 | Product concept | Multi-tenant site creator/publisher with account, commerce, and support workflows |
 | Backend | FastAPI, synchronous SQLAlchemy sessions, layered routers/services |
 | Frontend | Static HTML/CSS, native ES modules, hash-routed control panel |
-| Database | SQLite locally; PostgreSQL configured in Compose; Alembic migrations through 0014 |
+| Database | SQLite local file at migration 0014; source migration head 0015; PostgreSQL 16 schema and core API flow verified in an isolated temporary database |
 | Published output | Generated HTML/SEO files under `PUBLISH_DIR`; served by the application |
-| Tests | 166 passed, 3 failed, 1 warning in the latest run |
+| Tests | 169 passed, 1 dependency deprecation warning |
 | Lint | Ruff passed |
-| Banglish quality gate | Failed: 9 reported findings |
-| Production readiness | Not demonstrated; deployment/provider gates remain |
+| Banglish quality gate | Passed |
+| Static Pages build | Passed: 99 files, 383 local links, zero dead links |
+| Production readiness | Not demonstrated; real deployment/provider gates remain |
 | Static public preview | Built/deployed through a GitHub Pages workflow; backend functionality intentionally unavailable there |
 
 ## 2. Product purpose and user journeys
@@ -254,7 +255,7 @@ The application defaults to a SQLite file resolved under `backend/`; it can use 
 
 Metadata-only inspection of the local database found:
 
-* `backend/oxycarebd.db`: 544,768 bytes; Alembic revision `0014_yearly_billing_site_logo`.
+* `backend/oxycarebd.db`: 544,768 bytes; Alembic revision `0014_yearly_billing_site_logo` at the time inspected. It was intentionally left unchanged; the application migration head is now `0015_ticket_assignee_fk`.
 * 40 tables total: 39 application tables and `alembic_version`.
 * Root `oxycarebd.db`: zero bytes; it is a separate empty file, not the current default configured database.
 * Local backup files exist under `backend/backups/`. Their records were not inspected.
@@ -322,9 +323,9 @@ The arrows below follow the foreign keys in [`backend/app/models.py`](backend/ap
 
 The current linear migration chain in [`backend/alembic/versions/`](backend/alembic/versions/) is:
 
-`0001_baseline` → `0002_security` → `0003_data` → `0004_shop` → `0005_content` → `0006_shop2` → `0007_orders` → `0008_members` → `0009_api` → `0010_domains` → `0011_blog` → `0012_discounts` → `0013_lead_messages` → `0014_yearly_billing_site_logo`.
+`0001_baseline` → `0002_security` → `0003_data` → `0004_shop` → `0005_content` → `0006_shop2` → `0007_orders` → `0008_members` → `0009_api` → `0010_domains` → `0011_blog` → `0012_discounts` → `0013_lead_messages` → `0014_yearly_billing_site_logo` → `0015_ticket_assignee_fk`.
 
-Treat Alembic revisions as the schema change record. Some older docs refer to `backend/app/migrations.py`, only three migrations, or fewer tables; the current implementation is `backend/app/migrate.py` plus the 14 Alembic revisions.
+Revision 0015 adds the missing `tickets.assignee_id -> users.id` foreign key that the ORM model declared but the earlier migration omitted. Treat Alembic revisions as the schema change record. Some older docs refer to `backend/app/migrations.py`, only three migrations, or fewer tables; the current implementation is `backend/app/migrate.py` plus the 15 Alembic revisions.
 
 ## 7. Connections and integrations
 
@@ -372,7 +373,7 @@ No Redis service/client is present in the inspected source; translations use the
 * AI writing assistance is disabled unless its provider is configured; it returns suggestions into the draft and is not full-site autonomous generation.
 * Custom-domain and subdomain code requires operator DNS, proxy and TLS configuration; those end-to-end paths are unverified here.
 * Outbound webhooks have a synchronous attempt and delivery log but no retry queue.
-* `docker-compose.yml` documents a production-like PostgreSQL/Caddy stack but explicitly says the full stack has not been run end-to-end.
+* `docker-compose.yml` documents a production-like PostgreSQL/Caddy stack but the full stack has not been run end-to-end. PostgreSQL migrations and core app flows were separately tested against a disposable PostgreSQL 16 container.
 * Legal pages are drafts that require owner/legal review before launch.
 * GitHub Pages is intentionally a frontend-only preview; authentication, writes, contact submission, publishing and payment do not work there.
 
@@ -397,7 +398,7 @@ The local connection diagnostic endpoint reports booleans/connection metadata an
 | Path | Purpose |
 |---|---|
 | `backend/app/` | FastAPI application, models, router modules, domain services, security, rendering, settings |
-| `backend/alembic/` | Schema migration environment and 14 revisions |
+| `backend/alembic/` | Schema migration environment and 15 revisions |
 | `backend/tests/` | API/domain/flow, migration, currency, security, i18n, UI and integration-oriented test modules |
 | `frontend/` | Public pages, dashboard shell, locale dictionaries, styles and browser JS |
 | `scripts/` | Pages builder, link/contrast/Banglish gates, route/API docs generators, seed and smoke utilities |
@@ -416,30 +417,24 @@ Useful current references: `README.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `
 | Check | Command | Result |
 |---|---|---|
 | Python lint | `.\.venv\Scripts\python.exe -m ruff check backend scripts` | Passed |
-| Backend tests | `.\.venv\Scripts\python.exe -m pytest backend\tests -q` | **Failed:** 166 passed, 3 failed, 1 warning; 181.41 seconds |
-| Banglish gate | `.\.venv\Scripts\python.exe scripts\check_banglish.py` | **Failed:** 9 findings |
-| Local DB schema metadata | Read SQLite table names and Alembic revision only | 39 app tables; revision `0014_yearly_billing_site_logo` |
-| GitHub Pages builder | Not run during this assessment | Not assessed |
-| Docker image / Compose | Not run during this assessment | Not assessed |
-| Live API / production services | Not run during this assessment | Not assessed |
-
-The three failing tests are:
-
-1. `test_long_strings_have_bengali_script`: `landing4.title` is pure English.
-2. `test_no_pure_english_leak`: same string is rejected.
-3. `test_spelling_consistency`: `Signup` appears alongside `Sign up`.
-
-The standalone Banglish gate additionally flags `landing4.security_audit`, `landing4.audit_logs`, and `admin_flow.trust_item3` as pure-English strings; it reports the `Signup` spelling inconsistency as well. These are localization/content-quality issues, not proof that every user flow is broken, but they make the current CI quality gates fail.
+| Backend tests | `.\.venv\Scripts\python.exe -m pytest backend\tests -q` | **Passed:** 169 passed, 1 Starlette/httpx deprecation warning; 179.49 seconds |
+| Banglish gate | `.\.venv\Scripts\python.exe scripts\check_banglish.py` | Passed |
+| GitHub Pages build | `.\.venv\Scripts\python.exe scripts\build_pages.py` | Passed: 99 files, 383 local links checked, zero dead links |
+| Live GitHub Pages routes | HTTP HEAD requests to homepage, panel, templates, JS, CSS | All five returned HTTP 200 |
+| PostgreSQL migration + app smoke | Disposable PostgreSQL 16; Alembic, FastAPI test client, SQLAlchemy inspection | Passed: 39 tables, 50 foreign keys, health, register/verify, site create/publish/serve, owner join |
+| PostgreSQL FK migration regression | Upgrade/downgrade 0015 with an assigned ticket row | Passed; ticket and assignee data remained after downgrade/re-upgrade |
+| Local DB schema metadata | Read SQLite table names and Alembic revision only | 39 app tables; local DB remains at revision `0014_yearly_billing_site_logo` |
+| Full Docker Compose / production API | Not run | VPS, production secrets, network/domain and provider config remain unverified |
 
 ## 12. Documentation drift and facts to keep aligned
 
 Existing documentation contains version drift. Specific examples found during this assessment:
 
-* [`README.md`](README.md) describes 116 tests; the feature status matrix contains both a 116-test statement and a later 146-test summary. The current collected run executed 169 tests (166 pass, 3 fail).
+* [`README.md`](README.md) describes 116 tests; the feature status matrix contains both a 116-test statement and a later 146-test summary. The current run passes all 169 collected tests.
 * Older architecture/final reports describe 25/26 application tables; current model and local schema metadata show 39 application tables plus Alembic metadata.
 * [`README.md`](README.md) lists no yearly billing and no custom domains as limits, while current code includes yearly billing and custom-domain flows (external DNS/TLS still needs real setup).
 * Older feature matrices call Blog unimplemented, but current models and blog router/service exist.
-* Historical docs refer to an application migration helper at `backend/app/migrations.py`; current runner is `backend/app/migrate.py`, with Alembic revisions 0001–0014.
+* Historical docs refer to an application migration helper at `backend/app/migrations.py`; current runner is `backend/app/migrate.py`, with Alembic revisions 0001–0015.
 * [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) contains a partial module/table inventory; treat source and migrations as authoritative for the current state.
 * [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md) explicitly distinguishes the static preview from the full backend. Any public-facing project description should retain that distinction.
 
@@ -447,15 +442,13 @@ These discrepancies are why this report distinguishes source evidence, local val
 
 ## 13. Prioritized next actions
 
-### P0 — Restore green CI-quality gates
+### P0 — Green CI-quality gates (verified locally)
 
-1. Translate or explicitly allowlist the affected Banglish strings in both locale content and the gate's intended policy.
-2. Align the `Signup`/`Sign up` terminology consistently.
-3. Re-run `pytest backend/tests -q`, `scripts/check_banglish.py`, and Ruff; verify the exact CI workflow commands.
+The Banglish copy regressions have been corrected. All 169 backend tests, Ruff, the Banglish gate, and the Pages builder pass locally. CI still needs to run on the next push/PR.
 
 ### P1 — Establish operational proof before real users/payments
 
-1. Run the full Docker Compose stack against PostgreSQL and document a successful health check, migration, restart, backup and restore.
+1. Deploy the full Docker Compose stack against a production PostgreSQL instance and document health check, migration, restart, backup and restore. The PostgreSQL migration and core application path were verified only in a disposable local container, not the Compose stack or production.
 2. Provision production-only secrets and domain values securely; verify admin MFA, SMTP, TLS, backups and log/alert behavior without placing secrets in reports or source.
 3. Exercise SSLCommerz/Stripe sandbox checkout and webhook verification; document reconciliation and failure handling.
 4. Validate DNS-TXT custom-domain ownership, Caddy TLS behavior, and subdomain routing in a controlled environment.
@@ -473,4 +466,4 @@ These discrepancies are why this report distinguishes source evidence, local val
 
 The repository contains a coherent and relatively feature-rich website-publishing platform with clear separation between HTTP routes, services, ORM entities, migrations, and browser UI. The primary product path—create/edit/preview/publish and serve static output—is represented end to end in source. The data model joins identity, sites, content, commerce, billing, support and operational events into a single relational application.
 
-The next best step is not broad redesign: first fix the known localization gate failures, rerun the CI-equivalent checks, then demonstrate the deployment/provider paths that are currently configuration or source-code claims. Until those checks are green and external services are proven in a controlled environment, describe the project as **feature-rich and locally testable, but not yet production-verified**.
+The known localization failures are fixed and the local CI-equivalent checks pass. PostgreSQL schema creation, all modeled foreign keys, core account/site publishing flow, and preservation of existing ticket data through the new migration were verified in an isolated test database. The live GitHub Pages preview and its static links are reachable, but it does not host the API or database. The next step is deployment to an operator-controlled server with production secrets, persistent PostgreSQL and file storage, DNS/TLS, email and payment-provider setup; until those are proven, describe the project as **locally verified, but not yet production-deployed or production-verified**.
