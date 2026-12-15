@@ -9,6 +9,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * *"
 
 permissions:
   contents: read
@@ -36,9 +38,46 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify live Pages routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          routes=(
+            /
+            /templates.html
+            /about.html
+            /contact.html
+            /terms.html
+            /privacy.html
+            /refund.html
+            /cookies.html
+            /app/index.html
+            /404.html
+            /assets/css/theme.css
+            /assets/css/fonts.css
+            /assets/js/panel/app.js
+          )
+          for route in "${routes[@]}"; do
+            ok=false
+            for attempt in 1 2 3 4 5 6; do
+              code="$(curl --location --silent --output /dev/null --write-out '%{http_code}' \
+                "https://oxycarebd22.github.io/oxycarebd1${route}")"
+              if [ "$code" = "200" ]; then
+                ok=true
+                break
+              fi
+              sleep 10
+            done
+            if [ "$ok" != true ]; then
+              echo "Live Pages check failed: ${route} (HTTP ${code})" >&2
+              exit 1
+            fi
+            echo "Live Pages OK: ${route}"
+          done

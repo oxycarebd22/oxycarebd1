@@ -107,7 +107,7 @@
     "pricing_title": "Pricing",
     "pricing_sub": "BDT আর USD দুটোতেই দাম দেখতে পাবেন। Yearly billing নেই — শুধু মাসিক।",
     "per_month": "/ মাস",
-    "pricing_note": "মাসিক billing। যে মেয়াদের জন্য Payment করেছেন, সেই মেয়াদ পর্যন্ত Plan active থাকবে।",
+    "pricing_note": "মাসিক বা বার্ষিক billing (বার্ষিক = 2 মাস ফ্রি)। যে মেয়াদের জন্য Payment করেছেন, সেই মেয়াদ পর্যন্ত Plan active থাকবে।",
     "cta_title": "আপনার Website বানাতে তৈরি তো?",
     "cta_text": "আজই Free Account খুলুন আর প্রথম Site Publish করুন।",
     "cta_button": "Free-তে শুরু করুন",
@@ -311,7 +311,14 @@
     "prop_cta_href": "Button-এর Link",
     "seo_title": "SEO Title",
     "seo_description": "SEO Description",
-    "seo_og_image": "Social Image (OG)"
+    "seo_og_image": "Social Image (OG)",
+    "site_logo": "Site Logo",
+    "no_logo": "কোনো Logo নেই",
+    "sections_hero_style": "Hero Style",
+    "hero_style_classic": "Classic Band",
+    "hero_style_left": "বামে সাজানো",
+    "hero_style_dark": "Dark Band",
+    "hero_style_minimal": "Minimal (হালকা)"
   },
   "media": {
     "media_title": "Media",
@@ -383,7 +390,11 @@
     "verify": "Verify করুন",
     "reject": "Reject করুন",
     "reject_reason": "Reject করার কারণ",
-    "payments_queue": "Manual Payment Queue"
+    "payments_queue": "Manual Payment Queue",
+    "period_label": "Billing Period",
+    "period_monthly": "মাসিক (Monthly)",
+    "period_yearly": "বার্ষিক (Yearly) - 2 মাস ফ্রি",
+    "yearly_note": "বার্ষিক দিলে পুরো বছরের জন্য 10 মাসের দাম - মাসিকভাবে দিলে যেত তার চেয়ে 2 মাস ফ্রি।"
   },
   "tickets": {
     "tickets_title": "Support Ticket",

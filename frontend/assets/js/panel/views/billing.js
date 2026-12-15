@@ -47,11 +47,32 @@ export async function billing(root) {
     { value: "stripe", label: "Stripe (USD)" },
     { value: "manual", label: t("billing.manual_payment") },
   ]);
+  // Phase 4.4: monthly (default) or yearly (10x monthly = 2 months free).
+  const periodSel = selectInput([
+    { value: "monthly", label: t("billing.period_monthly") },
+    { value: "yearly", label: t("billing.period_yearly") },
+  ]);
+  periodSel.addEventListener("change", () => refreshPlanLabels());
+  const priceCells = [];
+  function bdtFor(p) { return periodSel.value === "yearly" ? (p.price_bdt_yearly || p.price_bdt * 10) : p.price_bdt; }
+  function usdFor(p) { return periodSel.value === "yearly" ? (p.price_usd_yearly || p.price_usd * 10) : p.price_usd; }
+  function refreshPlanLabels() {
+    priceCells.forEach(({ p, bdtTd, usdTd }) => {
+      bdtTd.textContent = window.I18N.formatMoney(bdtFor(p), "BDT");
+      usdTd.textContent = usdFor(p) > 0 ? window.I18N.formatMoney(usdFor(p), "USD") : "—";
+    });
+    Array.from(planSel.options).forEach((opt) => {
+      const p = (plans || []).find((x) => String(x.id) === opt.value);
+      if (p) opt.textContent = p.name + " — " + window.I18N.formatMoney(bdtFor(p), "BDT");
+    });
+  }
   (plans || []).forEach((p) => {
+    const bdtTd = h("td", { text: window.I18N.formatMoney(p.price_bdt, "BDT") });
+    const usdTd = h("td", { text: p.price_usd > 0 ? window.I18N.formatMoney(p.price_usd, "USD") : "—" });
+    priceCells.push({ p, bdtTd, usdTd });
     const row = h("tr", null,
       h("td", null, h("strong", { text: p.name })),
-      h("td", { text: window.I18N.formatMoney(p.price_bdt, "BDT") }),
-      h("td", { text: p.price_usd > 0 ? window.I18N.formatMoney(p.price_usd, "USD") : "—" }),
+      bdtTd, usdTd,
       h("td", { text: String(p.max_sites) }),
       h("td", { text: p.storage_mb + " MB" }));
     const td = h("td", null);
@@ -60,7 +81,7 @@ export async function billing(root) {
         const gw = gatewaySel.value;
         try {
           if (gw === "manual") { manualHost.scrollIntoView({ behavior: "smooth" }); planSel.value = String(p.id); return; }
-          const r = await api.post("/api/payments/checkout", { plan_id: p.id, gateway: gw });
+          const r = await api.post("/api/payments/checkout", { plan_id: p.id, gateway: gw, period: periodSel.value });
           if (r.session_url) location.href = r.session_url;
           else toast(t("common.success"), "success");
         } catch (e) { showErr(e); }
@@ -70,7 +91,9 @@ export async function billing(root) {
     tbody.appendChild(row);
   });
   compareHost.appendChild(h("div", { class: "tblwrap card card-gap" }, table));
-  wrap.appendChild(h("h2", { text: t("billing.plan_compare") }), compareHost);
+  wrap.appendChild(h("h2", { text: t("billing.plan_compare") }),
+    field(t("billing.period_label"), periodSel),
+    h("p", { class: "muted", text: t("billing.yearly_note") }), compareHost);
 
   const manualHost = h("section", { class: "card card-gap" }, h("h2", { text: t("billing.manual_payment") }));
   const planSel = selectInput((plans || []).filter((p) => p.name !== "Free").map((p) => ({ value: String(p.id), label: p.name + " — " + window.I18N.formatMoney(p.price_bdt, "BDT") })));
@@ -94,6 +117,7 @@ export async function billing(root) {
     try {
       const order = await api.post("/api/payments/manual-orders", {
         plan_id: Number(planSel.value), method: methodSel.value, txn_id: txnI.value.trim(),
+        period: periodSel.value,
       });
       toast(t("billing.order_submitted"), "success");
       timelineHost.replaceChildren(timelineEl(order));
@@ -113,6 +137,7 @@ export async function billing(root) {
       invHost.appendChild(h("div", { class: "u-rowline u-flex-gap10" },
         h("strong", { text: inv.number || ("#" + inv.id) }),
         h("span", { text: inv.plan_name || "" }),
+        inv.period === "yearly" ? h("span", { class: "muted", text: t("billing.period_yearly") }) : h("span", null),
         h("span", { text: inv.amount_display || "" }),
         statusPill(inv.status),
         button(t("common.view") || "View", { size: "sm", kind: "ghost", onClick: () => navigate(`#/invoices/${inv.id}`) })));
@@ -126,11 +151,12 @@ export async function invoiceDetail(root, params) {
     const inv = await api.get(`/api/invoices/${params.id}`);
     const company = inv.company || {};
     const sheet = h("article", { class: "card invoice-sheet" },
-      h("p", { class: "u-center" }, h("img", { src: "/assets/brand/logo-light.svg", alt: "OxyCare BD", width: "160", height: "40", style: "max-width:160px;height:auto" })),
+      h("p", { class: "u-center" }, h("img", { src: window.UI.assetUrl("assets/brand/logo-light.svg"), alt: "OxyCare BD", width: "160", height: "40", style: "max-width:160px;height:auto" })),
       h("h2", { text: company.name || "OxyCare BD" }),
       company.address ? h("p", { text: company.address }) : h("span", null),
       h("p", null, h("strong", { text: inv.number }), document.createTextNode(" · " + (inv.issued_at ? window.I18N.formatDate(inv.issued_at) : ""))),
-      h("p", null, h("span", { text: inv.plan_name || "" }), document.createTextNode(" — " + inv.amount_display)),
+      h("p", null, h("span", { text: inv.plan_name || "" }), document.createTextNode(" — " + inv.amount_display),
+        inv.period === "yearly" ? document.createTextNode(" · " + t("billing.period_yearly")) : document.createTextNode("")),
       h("p", null, statusPill(inv.status), document.createTextNode(" " + (inv.method || inv.gateway || ""))));
     wrap.append(sheet, h("div", { class: "u-flex-gap8" },
       button(t("billing.print_invoice"), { onClick: () => window.print() }),

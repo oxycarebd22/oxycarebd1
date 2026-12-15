@@ -134,7 +134,7 @@ def _locked(user) -> bool:
 def _requires_2fa(user, settings) -> bool:
     if getattr(user, "totp_enabled", False):
         return True
-    return user.role in {"admin", "super_admin"} and bool(getattr(settings, "require_admin_2fa", False))
+    return user.role in {"regional_manager", "content_editor", "admin", "super_admin"} and bool(getattr(settings, "require_admin_2fa", False))
 
 
 def _send_token_email(request: Request, user: User, purpose: str, raw: str) -> None:

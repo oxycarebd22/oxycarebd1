@@ -15,7 +15,7 @@ from ..services.notify import notify
 from ..services.out import reply_out
 
 router = APIRouter()
-STAFF = ("employee", "admin", "super_admin")
+STAFF = ("employee", "regional_manager", "content_editor", "admin", "super_admin")
 CATEGORIES = {"billing", "technical", "other"}
 PRIORITIES = {"low", "normal", "high", "urgent"}
 

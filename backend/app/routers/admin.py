@@ -31,7 +31,7 @@ def csv_safe(value) -> str:
 
 @router.get("/api/admin/users")
 def admin_users(request: Request, db: Session = Depends(get_db),
-                admin: User = Depends(require_role("admin", "super_admin"))):
+                admin: User = Depends(require_role("regional_manager", "admin", "super_admin"))):
     from ..pagination import envelope_or_list
 
     q = db.query(User)
@@ -80,7 +80,7 @@ def employee_users(db: Session = Depends(get_db),
 
 @router.get("/api/admin/dashboard")
 def admin_dashboard(db: Session = Depends(get_db),
-                    admin: User = Depends(require_role("admin", "super_admin"))):
+                    admin: User = Depends(require_role("regional_manager", "admin", "super_admin"))):
     verified = db.query(PaymentOrder).filter(PaymentOrder.status == "verified").all()
     return {"users": db.query(User).count(),
             "employees": db.query(User).filter(User.role == "employee").count(),
@@ -158,7 +158,7 @@ def update_user(user_id: int, body: UserUpdateIn, request: Request, db: Session 
 
 
 @router.get("/api/admin/payments")
-def admin_payments(db: Session = Depends(get_db), admin: User = Depends(require_role("admin", "super_admin"))):
+def admin_payments(db: Session = Depends(get_db), admin: User = Depends(require_role("regional_manager", "admin", "super_admin"))):
     out = []
     for o in db.query(PaymentOrder).order_by(PaymentOrder.id.desc()).all():
         u = db.get(User, o.user_id)
@@ -205,7 +205,7 @@ def _audit_out(r: AuditLog):
 
 @router.get("/api/admin/audit")
 def admin_audit(request: Request, db: Session = Depends(get_db),
-                admin: User = Depends(require_role("admin", "super_admin"))):
+                admin: User = Depends(require_role("regional_manager", "admin", "super_admin"))):
     q = db.query(AuditLog)
     action = request.query_params.get("action")
     if action:
@@ -228,7 +228,7 @@ def admin_audit(request: Request, db: Session = Depends(get_db),
 
 @router.get("/api/admin/audit/export.csv")
 def admin_audit_export(request: Request, db: Session = Depends(get_db),
-                       admin: User = Depends(require_role("admin", "super_admin"))):
+                       admin: User = Depends(require_role("regional_manager", "admin", "super_admin"))):
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["id", "created_at", "actor_id", "action", "target_type", "target_id", "ip_prefix", "meta"])
@@ -248,7 +248,7 @@ class ContactStatusIn(BaseModel):
 @router.post("/api/admin/contact-messages/{message_id}/status")
 def admin_contact_status(message_id: int, body: ContactStatusIn, request: Request,
                          db: Session = Depends(get_db),
-                         admin: User = Depends(require_role("admin", "super_admin"))):
+                         admin: User = Depends(require_role("regional_manager", "content_editor", "admin", "super_admin"))):
     if body.status not in {"new", "read", "replied", "archived"}:
         raise ApiError(422, "Unknown contact status", code="invalid_status")
     m = db.get(ContactMessage, message_id)
@@ -263,13 +263,13 @@ def admin_contact_status(message_id: int, body: ContactStatusIn, request: Reques
 
 @router.get("/api/admin/contact-messages")
 def admin_contact_messages(db: Session = Depends(get_db),
-                           admin: User = Depends(require_role("admin", "super_admin"))):
+                           admin: User = Depends(require_role("regional_manager", "content_editor", "admin", "super_admin"))):
     return [contact_out(m) for m in db.query(ContactMessage).order_by(ContactMessage.id.desc()).all()]
 
 
 @router.post("/api/admin/contact-messages/{message_id}/read")
 def admin_contact_read(message_id: int, db: Session = Depends(get_db),
-                       admin: User = Depends(require_role("admin", "super_admin"))):
+                       admin: User = Depends(require_role("regional_manager", "content_editor", "admin", "super_admin"))):
     m = db.get(ContactMessage, message_id)
     if not m:
         raise HTTPException(404, "Message not found")
@@ -280,7 +280,7 @@ def admin_contact_read(message_id: int, db: Session = Depends(get_db),
 # ---------- Wave 5: analytics, user detail, plans, reconciliation, system ----------
 @router.get("/api/admin/analytics/overview")
 def admin_analytics_overview(request: Request, db: Session = Depends(get_db),
-                             admin: User = Depends(require_role("admin", "super_admin"))):
+                             admin: User = Depends(require_role("regional_manager", "admin", "super_admin"))):
     from ..services.dashboard import compute_overview
 
     return compute_overview(db, request.query_params.get("range", "30d"))
@@ -288,7 +288,7 @@ def admin_analytics_overview(request: Request, db: Session = Depends(get_db),
 
 @router.get("/api/admin/users/{user_id}")
 def admin_user_detail(user_id: int, db: Session = Depends(get_db),
-                      admin: User = Depends(require_role("admin", "super_admin"))):
+                      admin: User = Depends(require_role("regional_manager", "admin", "super_admin"))):
     from ..models import Invoice, RefreshSession, Ticket
     from ..services.invoices import invoice_out
     from .tickets import ticket_out
@@ -402,7 +402,7 @@ def archive_plan(plan_id: int, request: Request, db: Session = Depends(get_db),
 
 @router.get("/api/admin/reconciliation")
 def reconciliation(db: Session = Depends(get_db),
-                   admin: User = Depends(require_role("admin", "super_admin"))):
+                   admin: User = Depends(require_role("regional_manager", "admin", "super_admin"))):
     from datetime import timedelta
 
     from ..models import Invoice, PaymentSession, Subscription, WebhookEvent

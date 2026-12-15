@@ -28,8 +28,8 @@ function showPanel() {
   const role = store.me ? store.me.role : "user";
   const staffGroup = $("staff-group");
   const adminGroup = $("admin-group");
-  if (staffGroup) staffGroup.hidden = !["employee", "admin", "super_admin"].includes(role);
-  if (adminGroup) adminGroup.hidden = !["admin", "super_admin"].includes(role);
+  if (staffGroup) staffGroup.hidden = !["employee", "regional_manager", "admin", "super_admin"].includes(role);
+  if (adminGroup) adminGroup.hidden = !["regional_manager", "admin", "super_admin"].includes(role);
   const chip = $("me-chip");
   if (chip && store.me) chip.textContent = store.me.name || store.me.email || "";
   const banner = $("password-banner");

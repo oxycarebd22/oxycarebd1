@@ -185,11 +185,13 @@ Explicitly **not** in this plan: marketplace, native apps, own payment gateway,
 
 Status 2026-12-16: Phases 0–3 code-complete (2.4 category hero band deferred —
 posters already carry the gallery; 3.2 demo strip deferred until demo sites
-are seeded on the target server). Phase 4.1 (appointment section + owner
-inbox) and 4.2 (waitlist section + dedupe + CSV export) are implemented and
-tested; 4.3 gallery `alt` text done (lightbox deferred); 4.4 yearly billing,
-4.5 distinct preset themes beyond section changes, and 4.6 customer-site
-logo remain.
+are seeded on the target server). Phase 4 is now complete: 4.1 appointment +
+inbox, 4.2 waitlist + dedupe + CSV, 4.3 gallery `alt` text + native-dialog
+lightbox, 4.4 yearly billing (10× monthly / 365d, currency matrix preserved,
+Alembic 0014), 4.5 distinct preset themes (`hero_style` + brand/font/radius,
+screenshots regenerated and visually verified), 4.6 customer-site logo
+(ownership-checked media, rendered with title alt text). Next per plan:
+Phase 5 launch infrastructure (owner-paced: domain/VPS/keys/SMTP/legal).
 
 ## Risks & mitigations
 

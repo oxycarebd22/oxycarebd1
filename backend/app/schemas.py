@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 
 TEMPLATES = {"business", "portfolio", "shop", "landing"}
-ROLES = {"user", "employee", "admin", "super_admin"}
+ROLES = {"user", "employee", "regional_manager", "content_editor", "admin", "super_admin"}
 
 
 class RegisterIn(BaseModel):

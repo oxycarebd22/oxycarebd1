@@ -255,12 +255,18 @@ export function createSectionsPanel({ siteId, mediaList, initialContent, aiEnabl
       value: r, label: t("editor.radius_" + r), selected: (theme.radius || "md") === r,
     })));
     radiusSel.addEventListener("change", () => { theme.radius = radiusSel.value; emit(false); });
+    const heroStyleSel = selectInput(["classic", "left", "dark", "minimal"].map((s) => ({
+      value: s, label: t("editor.hero_style_" + s), selected: (theme.hero_style || "classic") === s,
+    })));
+    heroStyleSel.addEventListener("change", () => { theme.hero_style = heroStyleSel.value; emit(false); });
     root.appendChild(h("div", { class: "card card-gap" },
       h("h3", { text: t("editor.sections_theme") }),
       field(t("editor.sections_brand_color"), h("span", null, colorPick, " ", colorText)),
       field(t("editor.sections_heading_font"), fontSel(theme.heading_font, (v) => { theme.heading_font = v; })),
       field(t("editor.sections_body_font"), fontSel(theme.body_font, (v) => { theme.body_font = v; })),
-      field(t("editor.sections_radius"), radiusSel)));
+      field(t("editor.sections_radius"), radiusSel),
+      field(t("editor.sections_hero_style"), heroStyleSel),
+      field(t("editor.site_logo"), mediaSelect(theme.logo_image_id, (v) => { theme.logo_image_id = v; emit(false); }))));
 
     // Pages card
     const cur = page();

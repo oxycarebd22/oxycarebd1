@@ -95,9 +95,21 @@ def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
             "shop_orders", "shop_order_items", "site_members", "api_keys", "webhook_endpoints",
             "custom_domains", "blog_posts", "discount_codes", "alembic_version"} <= set(inspect(engine).get_table_names())
     assert "content" in {c["name"] for c in inspect(engine).get_columns("sites")}
+    assert "logo_image_id" in {c["name"] for c in inspect(engine).get_columns("sites")}
+    assert "period" in {c["name"] for c in inspect(engine).get_columns("subscriptions")}
     downgrade_to(engine, "-1", database_url=url)
     names_after_down = set(inspect(engine).get_table_names())
-    # Head is now 0013_lead_messages: first step down drops the lead columns only.
+    # Head is now 0014_yearly_billing_site_logo: first step down drops the
+    # Phase 4.4 period columns + Phase 4.6 logo column only.
+    assert "logo_image_id" not in {c["name"] for c in inspect(engine).get_columns("sites")}
+    assert "period" not in {c["name"] for c in inspect(engine).get_columns("subscriptions")}
+    assert "period" not in {c["name"] for c in inspect(engine).get_columns("payment_orders")}
+    assert "period" not in {c["name"] for c in inspect(engine).get_columns("payment_sessions")}
+    assert "period" not in {c["name"] for c in inspect(engine).get_columns("invoices")}
+    assert "site_id" in {c["name"] for c in inspect(engine).get_columns("contact_messages")}
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    # Head is now 0013_lead_messages: step down drops the lead columns only.
     assert "site_id" not in {c["name"] for c in inspect(engine).get_columns("contact_messages")}
     assert "discount_codes" in names_after_down
     downgrade_to(engine, "-1", database_url=url)

@@ -48,7 +48,9 @@ def site_out(s: Site, db=None, user=None):
     ai_enabled = _ai_enabled()
     return {"id": s.id, "name": s.name, "subdomain": s.subdomain, "template": s.template,
             "title": s.title, "hero_text": s.hero_text, "color": s.color,
-            "hero_image_id": s.hero_image_id, "source_lang": getattr(s, "source_lang", None) or "en",
+            "hero_image_id": s.hero_image_id,
+            "logo_image_id": getattr(s, "logo_image_id", None),
+            "source_lang": getattr(s, "source_lang", None) or "en",
             "translations": getattr(s, "translations", None) or "{}",
             "content": content_out,
             "auto_translate": (config.TRANSLATE_PROVIDER or "none").strip().lower() != "none",

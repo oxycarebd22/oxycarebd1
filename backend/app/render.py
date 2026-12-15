@@ -180,6 +180,25 @@ def _img(site) -> str:
     return ""
 
 
+def _logo_html(site, db=None, cache=None, theme=None):
+    """Phase 4.6 customer-site logo: theme logo (content model) wins over the
+    legacy `sites.logo_image_id`; alt text is always the site title/name."""
+    e = html.escape
+    url = ""
+    logo_id = (theme or {}).get("logo_image_id") or getattr(site, "logo_image_id", None)
+    if logo_id:
+        url = _media_src(logo_id, db, cache if cache is not None else {})
+    if not url:
+        pub = getattr(site, "logo_public_id", None)
+        if pub:
+            url = f"/media/{pub}"
+    if not url:
+        return ""
+    alt = (getattr(site, "title", None) or getattr(site, "name", None) or "")
+    return (f'<div class="site-logo-wrap"><img class="site-logo" src="{e(url, quote=True)}" '
+            f'alt="{e(alt, quote=True)}"></div>')
+
+
 def _head(title_e, desc_e, color, lang, alts, og_image, extra_css=""):
     alt_links = "\n".join(
         f'<link rel="alternate" hreflang="{l}" href="?lang={l}">' for l in alts
@@ -204,6 +223,8 @@ html[data-style="mix"] body{{line-height:1.7}}
 header.hero{{background:{color};color:#fff;padding:44px 20px;text-align:center}}
 header.hero h1{{margin:0 0 10px;font-size:1.9rem}}header.hero p{{max-width:560px;margin:0 auto;font-size:1rem}}
 .hero-img{{max-width:100%;width:100%;max-height:280px;object-fit:cover;border-radius:10px;margin-top:18px}}
+.site-logo-wrap{{padding:14px 18px 0;max-width:860px;margin:0 auto}}
+.site-logo{{max-height:56px;width:auto;max-width:240px;object-fit:contain;display:block}}
 main{{max-width:860px;margin:0 auto;padding:24px 18px}}
 section.card{{background:#f8fafc;border-radius:14px;padding:20px;margin:18px 0}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}}
@@ -266,6 +287,25 @@ def _font_stack(key):
     return '"Inter","Noto Sans Bengali","Hind Siliguri","Nirmala UI",system-ui,sans-serif'
 
 
+def _hero_style_css(theme, brand):
+    """Phase 4.5 hero treatments: presets differ beyond colour/radius/font."""
+    style = theme.get("hero_style")
+    if style == "dark":
+        return ("header.hero{background:#0f172a}"
+                "header.hero h1{text-transform:uppercase;letter-spacing:.02em}")
+    if style == "minimal":
+        return ("header.hero{background:#fff;color:#111827;"
+                f"border-bottom:4px solid {brand}}}"
+                "header.hero p{color:#374151}"
+                f"header.hero .hero-btn{{background:{brand};color:#fff}}"
+                "@media (prefers-color-scheme: dark){header.hero{background:#0b1220;color:#e5e7eb}"
+                "header.hero p{color:#d1d5db}}")
+    if style == "left":
+        return ("header.hero{text-align:left}"
+                "header.hero p{margin-left:0;margin-right:0}")
+    return ""
+
+
 def _theme_css(theme, brand):
     radius = {"sm": "8px", "md": "12px", "lg": "18px"}.get(theme.get("radius"), "12px")
     hf = _font_stack(theme.get("heading_font"))
@@ -275,6 +315,16 @@ def _theme_css(theme, brand):
         "h1,h2,h3{font-family:" + hf + "}"
         f".card,.item,.cta-band,section.card{{border-radius:{radius}}}"
         f"header.hero{{background:{brand}}}"
+        + _hero_style_css(theme, brand)
+        + ".site-logo-wrap{padding:14px 18px 0;max-width:860px;margin:0 auto}"
+        ".site-logo{max-height:56px;width:auto;max-width:240px;object-fit:contain;display:block}"
+        ".gal-open{border:0;background:none;padding:0;cursor:zoom-in;width:100%;font:inherit}"
+        ".gal-open img{pointer-events:none}"
+        ".gal-dialog{border:0;padding:0;background:transparent;max-width:min(92vw,1000px);position:relative}"
+        ".gal-dialog img{max-width:100%;height:auto;display:block;border-radius:10px}"
+        ".gal-dialog::backdrop{background:rgba(0,0,0,.82)}"
+        ".gal-close{position:absolute;top:8px;right:8px;border:0;border-radius:999px;"
+        "width:36px;height:36px;font-size:1.1rem;cursor:pointer;background:#fff;color:#111827}"
         ".hero--left{text-align:left}.hero--left p{margin:0}"
         ".sec-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}"
         ".sec-nav a{display:inline-block;padding:6px 12px;border:1px solid #e5e7eb;border-radius:999px;"
@@ -551,7 +601,17 @@ def _section_html(sec, ctx):
     if stype in ("cards", "gallery"):
         items_html = ""
         for it in p.get("items") or []:
-            im = img(it.get("image_id"), alt=it.get("title") or "") if stype == "gallery" else ""
+            im = ""
+            if stype == "gallery":
+                _u = _media_src(it.get("image_id"), db, cache)
+                if _u:
+                    # Phase 4.3 remainder: click opens the native-dialog
+                    # lightbox (emitted once per page by _render_content_site).
+                    ctx["gallery_lightbox"] = True
+                    _alt = it.get("title") or ""
+                    im = (f'<button type="button" class="gal-open" data-full="{e(_u, quote=True)}" '
+                          f'data-alt="{e(_alt, quote=True)}" aria-label="{e(_alt, quote=True)}">'
+                          f'<img class="hero-img" src="{e(_u, quote=True)}" alt="{e(_alt, quote=True)}"></button>')
             items_html += (f'<article class="item">{im}<h3>{e(it.get("title") or "")}</h3>'
                            f'<p>{e(it.get("text") or "")}</p></article>')
         head = f"<h2>{e(p.get('heading') or '')}</h2>" if p.get("heading") else ""
@@ -635,9 +695,17 @@ def _render_content_site(site, content, lang, db=None, page_slug=None):
     ld = _ld_script(_content_ld(site, content, page, db, ctx))
     html_lang = "bn" if lang == "bn-mix" else lang
     style_attr = ' data-style="mix"' if lang == "bn-mix" else ""
+    logo = _logo_html(site, db=db, cache=ctx["cache"], theme=theme)
+    lightbox = ""
+    if ctx.get("gallery_lightbox"):
+        lightbox = ('<dialog class="gal-dialog" aria-label="Image preview">'
+                    '<form method="dialog"><button class="gal-close" aria-label="Close">×</button></form>'
+                    '<img alt=""></dialog>'
+                    '<script src="/assets/js/gallery-lightbox.js" defer></script>')
+    # The logo sits above the hero band: render it inside <main> top.
     return (f'<!doctype html><html lang="{html_lang}"{style_attr}><head>{head}{ld}</head>'
             f'<body class="tpl-{template}" data-content-model="v1">'
-            f'<main>{nav}{secs}</main>{_footer(site, lang, labels)}</body></html>')
+            f'{logo}<main>{nav}{secs}</main>{lightbox}{_footer(site, lang, labels)}</body></html>')
 
 
 def render_site(site, lang: str | None = None, db=None, page_slug=None) -> str:
@@ -742,4 +810,5 @@ def _render_legacy(site, lang: str | None = None, db=None) -> str:
     ld = _ld_script(_legacy_ld(site, lang, db, labels))
     html_lang = "bn" if lang == "bn-mix" else lang
     style_attr = ' data-style="mix"' if lang == "bn-mix" else ""
-    return f"""<!doctype html><html lang="{html_lang}"{style_attr}><head>{head}{ld}</head><body class="tpl-{template}">{body}{_footer(site, lang, labels)}</body></html>"""
+    logo = _logo_html(site, db=db)
+    return f"""<!doctype html><html lang="{html_lang}"{style_attr}><head>{head}{ld}</head><body class="tpl-{template}">{logo}{body}{_footer(site, lang, labels)}</body></html>"""

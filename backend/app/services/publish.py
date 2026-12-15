@@ -20,11 +20,15 @@ def get_owned_site(site_id: int, db: Session, user: User) -> Site:
 
 def _resolve_hero_public_id(s: Site, db: Session | None) -> None:
     pub = getattr(s, "hero_public_id", None)
-    if pub or db is None or not getattr(s, "hero_image_id", None):
-        return
-    m = db.get(Media, s.hero_image_id)
-    if m is not None:
-        s.hero_public_id = getattr(m, "public_id", None) or str(m.id)
+    if not pub and db is not None and getattr(s, "hero_image_id", None):
+        m = db.get(Media, s.hero_image_id)
+        if m is not None:
+            s.hero_public_id = getattr(m, "public_id", None) or str(m.id)
+    # Phase 4.6: same transient resolution for the legacy-path site logo.
+    if not getattr(s, "logo_public_id", None) and db is not None and getattr(s, "logo_image_id", None):
+        m = db.get(Media, s.logo_image_id)
+        if m is not None:
+            s.logo_public_id = getattr(m, "public_id", None) or str(m.id)
 
 
 def _atomic_write(path: Path, text: str) -> None:
