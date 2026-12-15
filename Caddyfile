@@ -1,6 +1,25 @@
 # Replace yourdomain.com with your real domain, then Caddy gives free auto-HTTPS.
 # Wildcard (*.yourdomain.com) requires DNS-01 / internal handling — enable with your registrar DNS API at launch phase.
+#
+# M3 custom domains: on-demand TLS. Caddy asks the app (/api/domains/check)
+# before issuing a certificate; only DNS-verified active domains pass.
+{
+	on_demand_tls {
+		ask http://app:8000/api/domains/check
+	}
+}
+
 yourdomain.com {
 	encode gzip
 	reverse_proxy app:8000
+	tls {
+		on_demand
+	}
 }
+
+# Optional: platform subdomains ({sub}.yourdomain.com) once SITE_ROUTING=subdomain
+# and DNS wildcard + TLS (DNS-01 via your registrar API) are configured:
+# *.yourdomain.com {
+# 	encode gzip
+# 	reverse_proxy app:8000
+# }

@@ -19,6 +19,13 @@ _LABELS = {
         "featured": "Featured",
         "skills": "Skills",
         "categories": "Categories",
+        "products_soon": "Products coming soon.",
+        "out_of_stock": "Out of stock",
+        "order": "Order",
+        "checkout": "Checkout",
+        "blog": "Blog",
+        "latest_posts": "Latest posts",
+        "read_more": "Read more",
     },
     "bn-mix": {
         "about": "আমাদের সম্পর্কে",
@@ -33,6 +40,13 @@ _LABELS = {
         "featured": "বাছাই করা সংগ্রহ",
         "skills": "দক্ষতা",
         "categories": "বিভাগসমূহ",
+        "products_soon": "পণ্য শীঘ্রই আসছে।",
+        "out_of_stock": "স্টক শেষ",
+        "order": "Order করুন",
+        "checkout": "Checkout করুন",
+        "blog": "Blog",
+        "latest_posts": "সর্বশেষ পোস্ট",
+        "read_more": "আরও পড়ুন",
     },
 }
 
@@ -144,7 +158,7 @@ def _img(site) -> str:
     return ""
 
 
-def _head(title_e, desc_e, color, lang, alts, og_image):
+def _head(title_e, desc_e, color, lang, alts, og_image, extra_css=""):
     alt_links = "\n".join(
         f'<link rel="alternate" hreflang="{l}" href="?lang={l}">' for l in alts
     )
@@ -195,7 +209,7 @@ body.tpl-landing .item{{border-top:4px solid #ea580c}}
 @media (prefers-color-scheme: dark){{.why-pill{{background:#1f2937;border-color:#374151}}}}
 @media (max-width:600px){{header.hero{{padding:32px 16px}}header.hero h1{{font-size:1.45rem}}main{{padding:18px 14px}}section.card{{padding:16px}}}}
 @media (max-width:400px){{.grid{{grid-template-columns:1fr}}}}
-</style>"""
+{extra_css}</style>"""
 
 
 def _footer(site, lang, labels):
@@ -205,7 +219,364 @@ def _footer(site, lang, labels):
     return f"<footer>{html.escape(labels['powered'])}{switch}</footer>"
 
 
-def render_site(site, lang: str | None = None) -> str:
+def _media_src(image_id, db, cache):
+    if not image_id:
+        return ""
+    if image_id in cache:
+        return cache[image_id]
+    url = ""
+    if db is not None:
+        try:
+            from .models import Media
+
+            m = db.get(Media, image_id)
+            if m is not None:
+                url = f"/media/{getattr(m, 'public_id', None) or m.id}"
+        except Exception:
+            url = ""
+    cache[image_id] = url
+    return url
+
+
+def _font_stack(key):
+    if key == "noto":
+        return '"Noto Sans Bengali","Inter","Hind Siliguri","Nirmala UI",system-ui,sans-serif'
+    return '"Inter","Noto Sans Bengali","Hind Siliguri","Nirmala UI",system-ui,sans-serif'
+
+
+def _theme_css(theme, brand):
+    radius = {"sm": "8px", "md": "12px", "lg": "18px"}.get(theme.get("radius"), "12px")
+    hf = _font_stack(theme.get("heading_font"))
+    bf = _font_stack(theme.get("body_font"))
+    return (
+        "body{font-family:" + bf + "}"
+        "h1,h2,h3{font-family:" + hf + "}"
+        f".card,.item,.cta-band,section.card{{border-radius:{radius}}}"
+        f"header.hero{{background:{brand}}}"
+        ".hero--left{text-align:left}.hero--left p{margin:0}"
+        ".sec-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}"
+        ".sec-nav a{display:inline-block;padding:6px 12px;border:1px solid #e5e7eb;border-radius:999px;"
+        "background:#fff;color:#111827;text-decoration:none;font-weight:600;font-size:.9rem}"
+        ".sec-nav a[aria-current='page']{background:#111827;color:#fff}"
+        ".price{font-weight:700}"
+        ".shop-add{border:0;cursor:pointer;font:inherit}"
+        ".shop-variant{margin:6px 0;max-width:100%}"
+        ".cart-bar{margin:16px 0}"
+        ".shop-form label{display:block;margin:10px 0;font-weight:600}"
+        ".shop-form input,.shop-form textarea,.shop-form select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:4px}"
+        "@media (prefers-color-scheme: dark){.shop-form input,.shop-form textarea,.shop-form select{background:#1f2937;color:#e5e7eb;border-color:#374151}}"
+        ".oos{display:inline-block;background:#fee2e2;color:#991b1b;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}"
+        "@media (prefers-color-scheme: dark){.sec-nav a{background:#1f2937;color:#e5e7eb}}"
+    )
+
+
+def _products_html(ctx):
+    db, site, labels, cache = ctx["db"], ctx["site"], ctx["labels"], ctx["cache"]
+    if db is None:
+        return ""
+    from .models import Product, ProductVariant
+
+    try:
+        rows = (db.query(Product).filter(Product.site_id == site.id, Product.status == "active")
+                .order_by(Product.sort_order, Product.id).all())
+        by_product: dict = {}
+        if rows:
+            for v in (db.query(ProductVariant)
+                      .filter(ProductVariant.product_id.in_([p.id for p in rows]))
+                      .order_by(ProductVariant.sort_order, ProductVariant.id).all()):
+                by_product.setdefault(v.product_id, []).append(v)
+    except Exception:
+        return ""
+    e = html.escape
+    out = []
+    for pr in rows:
+        vs = by_product.get(pr.id, [])
+        im = _media_src(pr.image_media_id, db, cache)
+        img_tag = f'<img class="hero-img" src="{e(im, quote=True)}" alt="">' if im else ""
+        if vs:
+            prices = [v.price_bdt if v.price_bdt is not None else pr.price_bdt for v in vs]
+            lo, hi = min(prices), max(prices)
+            price_txt = f"৳{lo:,}" if lo == hi else f"৳{lo:,} – ৳{hi:,}"
+            in_stock = any(v.stock_qty is None or v.stock_qty > 0 for v in vs)
+            opts = "".join(
+                f'<option value="{v.id}" data-price="{v.price_bdt if v.price_bdt is not None else pr.price_bdt}">'
+                f'{e(v.name)}</option>' for v in vs)
+            select = f'<select class="shop-variant" data-product-id="{pr.id}" aria-label="Variant">{opts}</select>'
+        else:
+            price_txt = f"৳{pr.price_bdt:,}"
+            in_stock = pr.stock_qty is None or pr.stock_qty > 0
+            select = ""
+        oos = ""
+        if not in_stock:
+            oos = f'<p><span class="oos">{e(labels.get("out_of_stock", "Out of stock"))}</span></p>'
+        out.append(f'<article class="item" data-product-id="{pr.id}">{img_tag}<h3>{e(pr.name)}</h3>'
+                   f'<p class="price">{price_txt}</p>{select}{oos}'
+                   f'<p><button type="button" class="shop-add hero-btn hero-btn--accent" '
+                   f'data-product-id="{pr.id}">{e(labels.get("order", "Order"))}</button></p></article>')
+    return "".join(out)
+
+
+def _ld_script(obj) -> str:
+    import json as _json
+
+    def one(o):
+        return ('<script type="application/ld+json">'
+                + _json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
+                + "</script>")
+
+    if isinstance(obj, list):
+        return "".join(one(o) for o in obj if o)
+    return one(obj) if obj else ""
+
+
+def _site_base_url(site) -> str:
+    try:
+        from . import config
+
+        if getattr(config, "SITE_ROUTING", "path") == "subdomain":
+            return f"{config.PUBLIC_SCHEME}://{site.subdomain}.{config.BASE_DOMAIN}/"
+        return f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/site/{site.subdomain}/"
+    except Exception:
+        return ""
+
+
+def _products_ld(db, site):
+    if db is None:
+        return None
+    try:
+        from .models import Product
+
+        rows = (db.query(Product).filter(Product.site_id == site.id, Product.status == "active")
+                .order_by(Product.sort_order, Product.id).all())
+    except Exception:
+        return None
+    if not rows:
+        return None
+    items = []
+    for i, pr in enumerate(rows, start=1):
+        items.append({
+            "@type": "Product", "position": i, "name": pr.name,
+            "offers": {"@type": "Offer", "priceCurrency": "BDT", "price": pr.price_bdt,
+                       "availability": ("https://schema.org/InStock" if (pr.stock_qty is None or pr.stock_qty > 0)
+                                        else "https://schema.org/OutOfStock")},
+        })
+    return {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": items}
+
+
+def _blog_index_html(ctx, heading="") -> str:
+    db, site, labels, cache = ctx["db"], ctx["site"], ctx["labels"], ctx["cache"]
+    if db is None:
+        return ""
+    try:
+        from .services.blog import excerpt as _excerpt
+        from .services.blog import published_posts
+
+        posts = published_posts(db, site.id)
+    except Exception:
+        return ""
+    if not posts:
+        return ""
+    e = html.escape
+    cards = []
+    for p in posts:
+        im = _media_src(p.cover_media_id, db, cache)
+        img_tag = f'<img class="hero-img" src="{e(im, quote=True)}" alt="">' if im else ""
+        cards.append(f'<article class="item">{img_tag}<h3><a href="post-{e(p.slug, quote=True)}.html">'
+                     f'{e(p.title)}</a></h3><p>{e(_excerpt(p.body or ""))}</p>'
+                     f'<p><a href="post-{e(p.slug, quote=True)}.html">{e(labels.get("read_more", "Read more"))}</a></p></article>')
+    head_text = heading or labels.get("latest_posts", "Latest posts")
+    return (f'<section class="card" id="blog" data-section="blog_list">'
+            f'<h2>{e(head_text)}</h2><div class="grid">{"".join(cards)}</div></section>')
+
+
+def _content_ld(site, content, page, db, ctx) -> list:
+    base = _site_base_url(site)
+    objs = [{"@context": "https://schema.org", "@type": "WebSite",
+             "name": site.title or site.name or "", "url": base}]
+    if site.template == "business" and page.get("slug") == "home":
+        objs.append({"@context": "https://schema.org", "@type": "LocalBusiness",
+                     "name": site.title or site.name or "",
+                     "description": (site.hero_text or "")[:300], "url": base})
+    if any(s.get("type") == "shop_grid" and s.get("visible", True) for s in (page.get("sections") or [])):
+        pl = _products_ld(db, site)
+        if pl:
+            objs.append(pl)
+    return objs
+
+
+def _legacy_ld(site, lang, db, labels) -> list:
+    base = _site_base_url(site)
+    objs = [{"@context": "https://schema.org", "@type": "WebSite",
+             "name": site.title or site.name or "", "url": base}]
+    if site.template == "business":
+        objs.append({"@context": "https://schema.org", "@type": "LocalBusiness",
+                     "name": site.title or site.name or "",
+                     "description": (site.hero_text or "")[:300], "url": base})
+    if site.template == "shop" and db is not None:
+        pl = _products_ld(db, site)
+        if pl:
+            objs.append(pl)
+    return objs
+
+
+def render_post_page(site, post, lang: str | None = None, db=None) -> str:
+    template = site.template if site.template in TEMPLATES else "business"
+    _t, _h, lang = resolve_content(site, lang)
+    labels = _LABELS[lang]
+    from .services.blog import excerpt as _excerpt
+    from .services.content import parse_content as _pc
+
+    content = _pc(site)
+    theme = (content or {}).get("theme") or {}
+    brand = _valid_color(theme.get("brand") or site.color)
+    e = html.escape
+    title_e = e(post.title or "")
+    desc_e = e(_excerpt(post.body or "")[:160])
+    og_image = _media_src(post.cover_media_id, db, {})
+    head = _head(title_e, desc_e, brand, lang, available_langs(site), og_image,
+                 extra_css=_theme_css(theme, brand) if theme else "")
+    paras = "".join(f"<p>{e(part.strip())}</p>"
+                    for part in re.split(r"\n\s*\n", post.body or "") if part.strip())
+    cover = ""
+    if og_image:
+        cover = f'<img class="hero-img" src="{e(og_image, quote=True)}" alt="">'
+    ld = _ld_script({
+        "@context": "https://schema.org", "@type": "Article",
+        "headline": post.title or "", "description": _excerpt(post.body or "")[:300],
+        "datePublished": post.published_at.isoformat() if post.published_at else "",
+        "author": {"@type": "Organization", "name": site.name or site.title or ""},
+    })
+    html_lang = "bn" if lang == "bn-mix" else lang
+    style_attr = ' data-style="mix"' if lang == "bn-mix" else ""
+    return (f'<!doctype html><html lang="{html_lang}"{style_attr}><head>{head}{ld}</head>'
+            f'<body class="tpl-{template}" data-post="1"><main>'
+            f'<p><a href="./">← {e(labels.get("blog", "Blog"))}</a></p>'
+            f'<article><h1>{title_e}</h1>{cover}{paras}</article></main>'
+            f'{_footer(site, lang, labels)}</body></html>')
+
+
+def _section_html(sec, ctx):
+    stype = sec.get("type", "")
+    p = sec.get("props") or {}
+    labels, db, cache = ctx["labels"], ctx["db"], ctx["cache"]
+    e = html.escape
+    sid = e(str(sec.get("id") or ""), quote=True)
+
+    def img(mid):
+        u = _media_src(mid, db, cache)
+        return f'<img class="hero-img" src="{e(u, quote=True)}" alt="">' if u else ""
+
+    if stype == "hero":
+        cls = "hero hero--left" if p.get("align") == "left" else "hero"
+        btn = ""
+        if p.get("cta_label") and p.get("cta_href"):
+            btn = f'<p><a class="hero-btn" href="{e(p["cta_href"], quote=True)}">{e(p["cta_label"])}</a></p>'
+        return (f'<header class="{cls}" id="{sid}" data-section="hero">{img(p.get("image_id"))}'
+                f'<h1>{e(p.get("title") or "")}</h1><p>{e(p.get("text") or "")}</p>{btn}</header>')
+    if stype == "text":
+        inner = f"<h2>{e(p.get('heading') or '')}</h2>" if p.get("heading") else ""
+        return f'<section class="card" id="{sid}" data-section="text">{inner}<p>{e(p.get("body") or "")}</p></section>'
+    if stype in ("cards", "gallery"):
+        items_html = ""
+        for it in p.get("items") or []:
+            im = img(it.get("image_id")) if stype == "gallery" else ""
+            items_html += (f'<article class="item">{im}<h3>{e(it.get("title") or "")}</h3>'
+                           f'<p>{e(it.get("text") or "")}</p></article>')
+        head = f"<h2>{e(p.get('heading') or '')}</h2>" if p.get("heading") else ""
+        return f'<section id="{sid}" data-section="{stype}">{head}<div class="grid">{items_html}</div></section>'
+    if stype == "chips":
+        chips = "".join(f'<li class="chip chip--soft">{e(c)}</li>' for c in (p.get("items") or []))
+        head = f"<h2>{e(p.get('heading') or '')}</h2>" if p.get("heading") else ""
+        return (f'<section class="card" id="{sid}" data-section="chips">{head}'
+                f'<ul class="chip-row" style="justify-content:flex-start">{chips}</ul></section>')
+    if stype == "cta":
+        btn = ""
+        if p.get("button_label") and p.get("button_href"):
+            btn = f'<p><a class="hero-btn" href="{e(p["button_href"], quote=True)}">{e(p["button_label"])}</a></p>'
+        return (f'<section class="cta-band" id="{sid}" data-section="cta">'
+                f'<h2>{e(p.get("heading") or "")}</h2><p>{e(p.get("text") or "")}</p>{btn}</section>')
+    if stype == "contact":
+        lines = "".join(f"<li>{e(x)}</li>" for x in (p.get("lines") or []))
+        ul = f'<ul class="chip-row" style="justify-content:flex-start">{lines}</ul>' if lines else ""
+        return (f'<section class="card" id="{sid}" data-section="contact">'
+                f'<h2>{e(p.get("heading") or "")}</h2><p>{e(p.get("text") or "")}</p>{ul}</section>')
+    if stype == "blog_list":
+        return _blog_index_html(ctx, heading=p.get("heading") or "")
+    if stype == "shop_grid":
+        head = f"<h2>{e(p.get('heading') or '')}</h2>" if p.get("heading") else ""
+        cards = _products_html(ctx)
+        if not cards:
+            soon = e(labels.get("products_soon", "Products coming soon."))
+            return f'<section id="{sid}" data-section="shop_grid">{head}<p>{soon}</p></section>'
+        sub = e(str(getattr(ctx["site"], "subdomain", "")), quote=True)
+        cart = (f'<p class="cart-bar"><button type="button" class="shop-checkout hero-btn hero-btn--accent">'
+                f'{e(labels.get("checkout", "Checkout"))}</button> <span class="shop-count" aria-live="polite"></span></p>'
+                f'<script src="/assets/js/shop-cart.js" data-subdomain="{sub}" defer></script>')
+        return f'<section id="{sid}" data-section="shop_grid">{head}<div class="grid">{cards}</div>{cart}</section>'
+    return ""
+
+
+def _render_content_site(site, content, lang, db=None, page_slug=None):
+    template = site.template if site.template in TEMPLATES else "business"
+    _t, _h, lang = resolve_content(site, lang)
+    labels = _LABELS[lang]
+    pages = content.get("pages") or []
+    page = pages[0]
+    for pg in pages:
+        if pg.get("slug") == (page_slug or "home"):
+            page = pg
+            break
+    theme = content.get("theme") or {}
+    brand = _valid_color(theme.get("brand"))
+    ctx = {"labels": labels, "db": db, "cache": {}, "site": site}
+    nav = ""
+    if len(pages) > 1:
+        links = []
+        for pg in pages:
+            href = "./" if pg.get("slug") == "home" else f"{pg.get('slug')}.html"
+            cur = ' aria-current="page"' if pg.get("slug") == page.get("slug") else ""
+            links.append(f'<a href="{href}"{cur}>{html.escape(pg.get("title") or pg.get("slug") or "")}</a>')
+        nav = '<nav class="sec-nav">' + "".join(links) + "</nav>"
+    secs = "".join(_section_html(s, ctx) for s in (page.get("sections") or []) if s.get("visible", True))
+    title_e = html.escape(page.get("meta_title") or page.get("title") or site.title or site.name or "")
+    desc = page.get("meta_desc") or ""
+    if not desc:
+        for s in page.get("sections") or []:
+            pp = s.get("props") or {}
+            desc = pp.get("text") or pp.get("body") or ""
+            if desc:
+                break
+    if not desc:
+        desc = site.hero_text or labels["welcome"]
+    desc_e = html.escape(desc[:160])
+    og_image = _media_src(page.get("og_image_id"), db, ctx["cache"])
+    if not og_image:
+        for s in page.get("sections") or []:
+            if s.get("type") == "hero" and (s.get("props") or {}).get("image_id"):
+                og_image = _media_src(s["props"]["image_id"], db, ctx["cache"])
+                if og_image:
+                    break
+    head = _head(title_e, desc_e, brand, lang, available_langs(site), og_image,
+                 extra_css=_theme_css(theme, brand))
+    ld = _ld_script(_content_ld(site, content, page, db, ctx))
+    html_lang = "bn" if lang == "bn-mix" else lang
+    style_attr = ' data-style="mix"' if lang == "bn-mix" else ""
+    return (f'<!doctype html><html lang="{html_lang}"{style_attr}><head>{head}{ld}</head>'
+            f'<body class="tpl-{template}" data-content-model="v1">'
+            f'<main>{nav}{secs}</main>{_footer(site, lang, labels)}</body></html>')
+
+
+def render_site(site, lang: str | None = None, db=None, page_slug=None) -> str:
+    """Content-model sites render pages/sections; legacy sites keep templates."""
+    from .services.content import parse_content
+
+    content = parse_content(site)
+    if content:
+        return _render_content_site(site, content, lang, db=db, page_slug=page_slug)
+    return _render_legacy(site, lang, db=db)
+
+
+def _render_legacy(site, lang: str | None = None, db=None) -> str:
     template = site.template if site.template in TEMPLATES else "business"
     title, hero, lang = resolve_content(site, lang)
     labels = _LABELS[lang]
@@ -290,6 +661,11 @@ def render_site(site, lang: str | None = None) -> str:
 <p><a class="hero-btn" href="#features">{html.escape(labels['features'])}</a></p></section>
 </main>"""
 
+    if db is not None:
+        _blog = _blog_index_html({"db": db, "site": site, "labels": labels, "cache": {}}, heading="")
+        if _blog:
+            body = body.replace("</main>", _blog + "</main>", 1)
+    ld = _ld_script(_legacy_ld(site, lang, db, labels))
     html_lang = "bn" if lang == "bn-mix" else lang
     style_attr = ' data-style="mix"' if lang == "bn-mix" else ""
-    return f"""<!doctype html><html lang="{html_lang}"{style_attr}><head>{head}</head><body class="tpl-{template}">{body}{_footer(site, lang, labels)}</body></html>"""
+    return f"""<!doctype html><html lang="{html_lang}"{style_attr}><head>{head}{ld}</head><body class="tpl-{template}">{body}{_footer(site, lang, labels)}</body></html>"""

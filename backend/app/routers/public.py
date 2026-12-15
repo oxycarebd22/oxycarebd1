@@ -41,6 +41,15 @@ def debug_connections(request: Request, admin=Depends(require_role("admin", "sup
     }
 
 
+@router.get("/api/templates")
+def list_templates():
+    """Variant preset catalog (id + category) for galleries; names via i18n."""
+    from ..services.content import PRESETS
+
+    return [{"id": pid, "category": info["category"]}
+            for pid, info in sorted(PRESETS.items())]
+
+
 @router.get("/templates/{template}/preview")
 def template_preview(template: str):
     """Real rendered template preview for the homepage gallery (Wave 4.13)."""
@@ -48,6 +57,17 @@ def template_preview(template: str):
 
     from ..models import Site as _Site
     from ..render import render_site as _render
+    from ..services.content import PRESETS, default_content
+
+    if template in PRESETS:
+        _title, _hero = ("Your Business Name", "আপনার ব্যবসার সেরা সেবা — এখানে আপনার পরিচিতি লিখুন।")
+        dummy = _Site(id=0, owner_id=0, name="Preview", subdomain="preview",
+                      template=PRESETS[template]["category"], title=_title, hero_text=_hero,
+                      color="#2563eb", source_lang="bn-mix", translations="{}", status="draft")
+        import json as _json
+
+        dummy.content = _json.dumps(default_content(dummy, "bn-mix", preset=template))
+        return _HR(_render(dummy, lang="bn-mix"))
 
     if template not in ("business", "portfolio", "shop", "landing"):
         raise HTTPException(404, "Template not found")
@@ -82,6 +102,49 @@ def serve_site(subdomain: str, request: Request, db: Session = Depends(get_db)):
     f = base
     if lang != source_lang_of(s):
         alt = config.PUBLISH_DIR / subdomain / f"index.{lang}.html"
+        if alt.exists():
+            f = alt
+    resp = FileResponse(f, media_type="text/html", headers=lang_headers())
+    if wants_cookie(request, lang):
+        resp.set_cookie(COOKIE_NAME, lang, max_age=365 * 24 * 3600, samesite="lax")
+    return resp
+
+
+def _serve_site_file(subdomain: str, filename: str, media_type: str, db: Session):
+    s = db.query(Site).filter(Site.subdomain == subdomain).first()
+    f = config.PUBLISH_DIR / subdomain / filename
+    if not s or s.status != "published" or getattr(s, "deleted_at", None) is not None or not f.exists():
+        return JSONResponse({"error": "Site not published"}, status_code=404)
+    return FileResponse(f, media_type=media_type)
+
+
+@router.get("/site/{subdomain}/sitemap.xml")
+def serve_site_sitemap(subdomain: str, db: Session = Depends(get_db)):
+    return _serve_site_file(subdomain, "sitemap.xml", "application/xml", db)
+
+
+@router.get("/site/{subdomain}/robots.txt")
+def serve_site_robots(subdomain: str, db: Session = Depends(get_db)):
+    return _serve_site_file(subdomain, "robots.txt", "text/plain", db)
+
+
+@router.get("/site/{subdomain}/{page}")
+def serve_site_page(subdomain: str, page: str, request: Request, db: Session = Depends(get_db)):
+    """M1 subpage (`<slug>.html` written at publish). Slug-regex only — no dots."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", page):
+        return JSONResponse({"error": "Page not found"}, status_code=404)
+    s = db.query(Site).filter(Site.subdomain == subdomain).first()
+    base = config.PUBLISH_DIR / subdomain / f"{page}.html"
+    if not s or s.status != "published" or getattr(s, "deleted_at", None) is not None or not base.exists():
+        return JSONResponse({"error": "Site not published"}, status_code=404)
+    buf = getattr(request.app.state, "analytics_buffer", None)
+    if buf is not None:
+        buf.record(s.id, request.client.host if request.client else "",
+                   request.headers.get("user-agent", ""), request.headers.get("referer", ""))
+    lang = pick_lang(request)
+    f = base
+    if lang != source_lang_of(s):
+        alt = config.PUBLISH_DIR / subdomain / f"{page}.{lang}.html"
         if alt.exists():
             f = alt
     resp = FileResponse(f, media_type="text/html", headers=lang_headers())

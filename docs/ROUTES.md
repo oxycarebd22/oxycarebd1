@@ -43,6 +43,9 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/admin/users/{user_id}/sessions` — Admin User Sessions
 - `DELETE /api/admin/users/{user_id}/sessions/{session_id}` — Admin Revoke Session
 - `GET /api/announcements/active` — Active Announcements
+- `GET /api/api-keys` — List Keys
+- `POST /api/api-keys` — Create Key
+- `DELETE /api/api-keys/{key_id}` — Revoke Key
 - `POST /api/auth/2fa/disable` — Totp Disable
 - `POST /api/auth/2fa/enroll` — Totp Enroll
 - `POST /api/auth/2fa/verify` — Totp Verify
@@ -64,6 +67,7 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `POST /api/contact` — Public Contact
 - `GET /api/debug/connections` — Debug Connections
 - `GET /api/dev/outbox` — Dev Outbox
+- `GET /api/domains/check` — Check Domain
 - `GET /api/employee/dashboard` — Employee Dashboard
 - `GET /api/employee/users` — Employee Users
 - `GET /api/health` — Health
@@ -89,19 +93,53 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `POST /api/payments/webhook/sslcommerz` — Sslcommerz Webhook
 - `POST /api/payments/webhook/stripe` — Stripe Webhook
 - `GET /api/plans` — List Plans
+- `GET /api/public/sites/{subdomain}/collections` — Public Collections
+- `POST /api/public/sites/{subdomain}/orders` — Public Create Order
+- `GET /api/public/sites/{subdomain}/orders/{code}` — Public Order Lookup
+- `GET /api/public/sites/{subdomain}/products` — Public Products
 - `GET /api/sites` — My Sites
 - `POST /api/sites` — Create Site
 - `DELETE /api/sites/{site_id}` — Delete Site
 - `PUT /api/sites/{site_id}` — Update Site
+- `POST /api/sites/{site_id}/ai/suggest` — Suggest Copy
+- `GET /api/sites/{site_id}/collections` — List Collections
+- `POST /api/sites/{site_id}/collections` — Create Collection
+- `DELETE /api/sites/{site_id}/collections/{collection_id}` — Delete Collection
+- `PUT /api/sites/{site_id}/collections/{collection_id}` — Update Collection
+- `POST /api/sites/{site_id}/collections/{collection_id}/products` — Assign Product
+- `DELETE /api/sites/{site_id}/collections/{collection_id}/products/{product_id}` — Unassign Product
+- `POST /api/sites/{site_id}/content/initialize` — Initialize Site Content
+- `GET /api/sites/{site_id}/domains` — List Domains
+- `POST /api/sites/{site_id}/domains` — Add Domain
+- `DELETE /api/sites/{site_id}/domains/{domain_id}` — Delete Domain
+- `POST /api/sites/{site_id}/domains/{domain_id}/verify` — Verify Site Domain
 - `PUT /api/sites/{site_id}/draft` — Put Draft
+- `GET /api/sites/{site_id}/members` — List Members
+- `POST /api/sites/{site_id}/members` — Invite Member
+- `POST /api/sites/{site_id}/members/accept` — Accept Member Invite
+- `DELETE /api/sites/{site_id}/members/{member_id}` — Remove Member
+- `PUT /api/sites/{site_id}/members/{member_id}` — Update Member
+- `GET /api/sites/{site_id}/orders` — List Orders
+- `GET /api/sites/{site_id}/orders/{order_id}` — Get Order
+- `PUT /api/sites/{site_id}/orders/{order_id}/status` — Set Order Status
 - `POST /api/sites/{site_id}/preview` — Preview Site
 - `GET /api/sites/{site_id}/preview/{token}` — Preview Frame
+- `GET /api/sites/{site_id}/products` — List Products
+- `POST /api/sites/{site_id}/products` — Create Product
+- `DELETE /api/sites/{site_id}/products/{product_id}` — Delete Product
+- `GET /api/sites/{site_id}/products/{product_id}` — Get Product
+- `PUT /api/sites/{site_id}/products/{product_id}` — Update Product
+- `GET /api/sites/{site_id}/products/{product_id}/variants` — List Variants
+- `POST /api/sites/{site_id}/products/{product_id}/variants` — Create Variant
+- `DELETE /api/sites/{site_id}/products/{product_id}/variants/{variant_id}` — Delete Variant
+- `PUT /api/sites/{site_id}/products/{product_id}/variants/{variant_id}` — Update Variant
 - `POST /api/sites/{site_id}/publish` — Publish Site
 - `POST /api/sites/{site_id}/restore` — Restore Site
 - `POST /api/sites/{site_id}/rollback/{version}` — Rollback Site
 - `GET /api/sites/{site_id}/stats` — Site Stats
 - `POST /api/sites/{site_id}/unpublish` — Unpublish Site
 - `GET /api/sites/{site_id}/versions` — List Versions
+- `GET /api/templates` — List Templates
 - `GET /api/tickets` — List Tickets
 - `POST /api/tickets` — Create Ticket
 - `POST /api/tickets/{ticket_id}/assign` — Assign Ticket
@@ -110,6 +148,12 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/tickets/{ticket_id}/replies` — List Replies
 - `POST /api/tickets/{ticket_id}/replies` — Add Reply
 - `POST /api/tickets/{ticket_id}/resolve` — Resolve Ticket
+- `GET /api/webhooks` — List Webhooks
+- `POST /api/webhooks` — Create Webhook
+- `GET /api/webhooks/deliveries` — List Deliveries
+- `DELETE /api/webhooks/{ep_id}` — Delete Webhook
+- `PUT /api/webhooks/{ep_id}` — Update Webhook
+- `POST /api/webhooks/{ep_id}/test` — Test Webhook
 - `GET /app` — App Page
 - `GET /contact` —  Page Route
 - `GET /cookies` —  Page Route
@@ -120,6 +164,9 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /robots.txt` — Robots Txt
 - `GET /site/{subdomain}` — Serve Site
 - `GET /site/{subdomain}/` — Serve Site
+- `GET /site/{subdomain}/robots.txt` — Serve Site Robots
+- `GET /site/{subdomain}/sitemap.xml` — Serve Site Sitemap
+- `GET /site/{subdomain}/{page}` — Serve Site Page
 - `GET /sitemap.xml` — Sitemap Xml
 - `GET /templates` — Templates Page
 - `GET /templates/{template}/preview` — Template Preview

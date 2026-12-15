@@ -1,5 +1,54 @@
 # Changelog
 
+## Unreleased — Global competitor programme (Phases 0–3 + Shop-1 + M1)
+
+- **Phase 0** Official-source competitor research: Wix Studio, Duda, Webflow,
+  Framer, Shopify, WordPress.com, Squarespace (`docs/global-research/`).
+- **Phase 1** Code-verified audit + feature matrix + architecture gap report
+  (`docs/implementation/`). **Phase 2** canonical design system + component
+  library (`docs/design/`).
+- **Shop-1** Product catalog for shop-template sites: `products` table
+  (Alembic 0004), owner CRUD, public active-only API. Cart/checkout/orders
+  stay Shop-3.
+- **M1 Content Model v2**: pages + sections + theme in `sites.content`
+  (Alembic 0005); section registry/validation/presets
+  (`backend/app/services/content.py`); section-based multi-page renderer +
+  publish + `/site/<sub>/<page>` serving; versions snapshot content;
+  editor **Sections** tab (theme, pages, 8 section types incl. live
+  `shop_grid` products). Legacy template path unchanged when content empty.
+- **M2 Per-page SEO**: page `meta_title/meta_desc/og_image_id` with render
+  precedence (meta → page title → site title; OG image → hero image);
+  per-site `sitemap.xml` + `robots.txt` generated at publish and served at
+  `/site/<sub>/sitemap.xml|robots.txt` (legacy sites get a home entry);
+  editor SEO fields in the Sections tab pages card.
+- **Template variants**: 8 presets (2 per category — clinic/bold/fashion/
+  waitlist tweaks + theme overrides), `/api/templates` catalog, variant
+  previews, landing + templates galleries (8 cards), editor "Apply style".
+- **Shop-2**: product variants (price/stock overrides, effective
+  `price_from_bdt`, in-stock roll-up, duplicate-name 409) + manual
+  collections (assign/unassign, public list) — Alembic 0006; storefront
+  variant selects + price ranges.
+- **Shop-3**: guest checkout orders — server-side pricing/stock validation,
+  delivery charge (env `SHOP_DELIVERY_CHARGE_BDT`, default ৳60; pickup free),
+  confirm decrements stock / cancel restores, terminal-state machine, owner
+  notifications, buyer lookup by code+phone, panel Orders inbox, storefront
+  `shop-cart.js` (localStorage cart) — Alembic 0007.
+- **M7 Site members**: per-site roles (owner > editor > content > viewer),
+  email invites with accept links, enforcement across draft/preview/publish/
+  products/orders, shared sites in member lists, editor Settings team card —
+  Alembic 0008.
+- **M8a Developer API**: scoped API keys (`X-API-Key`, read/write) on
+  sites/products/orders endpoints; HMAC-signed outbound webhooks
+  (site.published, order.created/status_changed, product.*) with delivery
+  log + test ping; `#/api` developer view — Alembic 0009.
+- **M8b AI assist**: flag-gated (`AI_PROVIDER` env) hero/section/SEO copy
+  suggestions into the draft via `POST /ai/suggest` (503 when disabled),
+  Suggest buttons in the sections editor; never auto-publishes.
+- **M3 Custom domains**: `custom_domains` table, Pro/Business plan gate,
+  DNS-TXT verification (dnspython), host middleware serving, Caddy on-demand
+  TLS ask endpoint (`/api/domains/check`), editor domains card — Alembic
+  0010. Live DNS/TLS proof remains an owner ops step.
+
 ## 2.0.0 — 2026-12-15 (Upgrade V2)
 
 Foundation, security, data backbone, UI/UX v2 and role dashboards.

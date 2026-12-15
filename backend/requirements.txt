@@ -12,3 +12,4 @@ python-dotenv>=1.0
 alembic>=1.13,<2.0
 Pillow>=10,<14
 segno>=1.6,<2.0
+dnspython>=2.6,<3.0

@@ -64,6 +64,42 @@ get_current_user = _get_current_user
 get_current_user_db = _get_current_user
 
 
+def get_current_user_flex(
+    request: Request,
+    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
+    db=Depends(get_db),
+) -> User:
+    """Bearer session OR scoped X-API-Key (M8a, opt-in per endpoint).
+
+    API-key callers get request.state.api_scopes set; Bearer callers have
+    scopes=None (full access, existing behaviour)."""
+    if creds is not None:
+        return _get_current_user(request, creds, db)
+    raw = request.headers.get("x-api-key")
+    if not raw:
+        raise HTTPException(401, "Login required")
+    from .services.api_keys import verify_api_key
+
+    result = verify_api_key(db, raw)
+    if result is None:
+        raise HTTPException(401, "Invalid or revoked API key")
+    user, scopes, _rec = result
+    if getattr(user, "must_change_password", False):
+        raise ApiError(403, "Password change required", code="password_change_required")
+    request.state.api_scopes = scopes
+    return user
+
+
+def require_api_scope(request: Request, scope: str) -> None:
+    """write implies read; Bearer sessions (scopes None) pass always."""
+    scopes = getattr(request.state, "api_scopes", None)
+    if scopes is None:
+        return
+    if scope in scopes or "write" in scopes:
+        return
+    raise HTTPException(403, f"API key lacks the '{scope}' scope")
+
+
 PASSWORD_CHANGE_ALLOWED = {
     "/api/auth/change-password", "/api/auth/logout", "/api/auth/logout-all",
     "/api/auth/me", "/api/auth/2fa/enroll", "/api/auth/2fa/verify",

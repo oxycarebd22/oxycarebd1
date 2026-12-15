@@ -17,8 +17,8 @@
   }
 
   var countEl = document.getElementById("tpl-count");
-  if (countEl && window.t) countEl.textContent = window.t("landing.tpl_count", { count: 4 });
   var cards = Array.prototype.slice.call(document.querySelectorAll(".tpl-card"));
+  if (countEl && window.t) countEl.textContent = window.t("landing.tpl_count", { count: cards.length });
   var searchInput = document.getElementById("tpl-search");
   var emptyEl = document.getElementById("tpl-empty");
   var activeFilter = "all";

@@ -91,18 +91,60 @@ def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
     url = f"sqlite:///{(tmp_path / 'empty.db').as_posix()}"
     engine = create_engine(url)
     run_migrations(engine, database_url=url)
-    assert {"users", "plans", "sites", "products", "alembic_version"} <= set(inspect(engine).get_table_names())
+    assert {"users", "plans", "sites", "products", "product_variants", "collections",
+            "shop_orders", "shop_order_items", "site_members", "api_keys", "webhook_endpoints",
+            "custom_domains", "blog_posts", "discount_codes", "alembic_version"} <= set(inspect(engine).get_table_names())
+    assert "content" in {c["name"] for c in inspect(engine).get_columns("sites")}
     downgrade_to(engine, "-1", database_url=url)
     names_after_down = set(inspect(engine).get_table_names())
-    # Head is now 0004_shop: downgrading one step drops products, keeps 0003 tables.
+    # Head is now 0012_discounts: step down through 0011/0010/0009/0008/0007/0006/0005/0004/0003.
+    assert "discount_codes" not in names_after_down
+    assert "discount_bdt" not in {c["name"] for c in inspect(engine).get_columns("shop_orders")}
+    assert "blog_posts" in names_after_down and "custom_domains" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    assert "blog_posts" not in names_after_down
+    assert "custom_domains" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    # Head is now 0010_domains: step down through 0009/0008/0007/0006/0005/0004/0003.
+    assert "custom_domains" not in names_after_down
+    assert "shop_orders" in names_after_down and "invoices" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    assert "api_keys" not in names_after_down and "webhook_endpoints" not in names_after_down
+    assert "site_members" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    assert "site_members" not in names_after_down
+    assert "shop_orders" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    assert "shop_orders" not in names_after_down and "shop_order_items" not in names_after_down
+    assert "product_variants" in names_after_down and "collections" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    assert "product_variants" not in names_after_down and "collections" not in names_after_down
+    assert "content" in {c["name"] for c in inspect(engine).get_columns("sites")}
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    assert "content" not in {c["name"] for c in inspect(engine).get_columns("sites")}
+    assert "products" in names_after_down and "invoices" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
     assert "products" not in names_after_down
     assert "invoices" in names_after_down
     assert "plans" in names_after_down and "refresh_sessions" in names_after_down
     downgrade_to(engine, "-1", database_url=url)
     assert "invoices" not in set(inspect(engine).get_table_names())
     run_migrations(engine, database_url=url)
-    assert "invoices" in set(inspect(engine).get_table_names())
-    assert "products" in set(inspect(engine).get_table_names())
+    final_names = set(inspect(engine).get_table_names())
+    assert "invoices" in final_names and "products" in final_names
+    assert "product_variants" in final_names and "shop_orders" in final_names
+    assert "site_members" in final_names and "api_keys" in final_names and "custom_domains" in final_names
+    assert "blog_posts" in final_names and "discount_codes" in final_names
+    assert "discount_bdt" in {c["name"] for c in inspect(engine).get_columns("shop_orders")}
+    assert "content" in {c["name"] for c in inspect(engine).get_columns("sites")}
 
 
 def test_alembic_upgrade_legacy_archive_db(tmp_path):

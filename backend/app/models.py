@@ -69,6 +69,9 @@ class Site(Base):
     draft = Column(Text, default="{}")
     has_unpublished_changes = Column(Boolean, default=False, nullable=False)
     deleted_at = Column(DateTime(timezone=True), nullable=True)
+    # M1 Content Model v2: validated pages+sections+theme JSON (render.py
+    # falls back to the legacy template path while this is "{}").
+    content = Column(Text, default="{}")
 
     owner = relationship("User", back_populates="sites")
 
@@ -94,6 +97,182 @@ class Product(Base):
     sort_order = Column(Integer, default=0, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ProductVariant(Base):
+    """Shop-2 variant (size/color…) with optional price/stock override."""
+    __tablename__ = "product_variants"
+    __table_args__ = (UniqueConstraint("product_id", "name", name="uq_variant_product_name"),)
+    id = Column(Integer, primary_key=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    sku = Column(String(64), default="")
+    price_bdt = Column(Integer, nullable=True)  # None = product price
+    stock_qty = Column(Integer, nullable=True)  # None = untracked
+    sort_order = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class Collection(Base):
+    """Shop-2 product grouping (manual collections)."""
+    __tablename__ = "collections"
+    __table_args__ = (UniqueConstraint("site_id", "slug", name="uq_collection_site_slug"),)
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    slug = Column(String(120), nullable=False, default="")
+    description = Column(Text, default="")
+    sort_order = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class ProductCollection(Base):
+    __tablename__ = "product_collections"
+    __table_args__ = (UniqueConstraint("product_id", "collection_id", name="uq_product_collection"),)
+    id = Column(Integer, primary_key=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
+    collection_id = Column(Integer, ForeignKey("collections.id"), nullable=False, index=True)
+
+
+class ShopOrder(Base):
+    """Shop-3 buyer order (guest checkout). Money fields are snapshots in BDT
+    major units; stock moves on confirm (see services/orders.py)."""
+    __tablename__ = "shop_orders"
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    public_code = Column(String(16), unique=True, nullable=False, index=True)
+    customer_name = Column(String(120), nullable=False, default="")
+    customer_phone = Column(String(40), nullable=False, default="")
+    customer_address = Column(Text, default="")
+    delivery_type = Column(String(20), nullable=False, default="delivery")  # delivery|pickup
+    status = Column(String(20), nullable=False, default="pending", index=True)
+    subtotal_bdt = Column(Integer, nullable=False, default=0)
+    discount_code_id = Column(Integer, ForeignKey("discount_codes.id"), nullable=True)
+    discount_bdt = Column(Integer, nullable=False, default=0)
+    delivery_charge_bdt = Column(Integer, nullable=False, default=0)
+    total_bdt = Column(Integer, nullable=False, default=0)
+    note = Column(Text, default="")
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ShopOrderItem(Base):
+    __tablename__ = "shop_order_items"
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("shop_orders.id"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
+    variant_id = Column(Integer, ForeignKey("product_variants.id"), nullable=True)
+    name_snapshot = Column(String(200), nullable=False, default="")
+    variant_name_snapshot = Column(String(120), default="")
+    unit_price_bdt = Column(Integer, nullable=False, default=0)
+    qty = Column(Integer, nullable=False, default=1)
+    line_total_bdt = Column(Integer, nullable=False, default=0)
+
+
+class SiteMember(Base):
+    """M7 per-site team membership. Invites start pending (email + token);
+    accepting binds user_id and activates. Owner is implicit (sites.owner_id),
+    never a row. Roles: editor > content > viewer."""
+    __tablename__ = "site_members"
+    __table_args__ = (
+        UniqueConstraint("site_id", "user_id", name="uq_site_member_user"),
+        UniqueConstraint("site_id", "email", name="uq_site_member_email"),
+    )
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    email = Column(String(254), nullable=False, index=True)
+    role = Column(String(20), nullable=False, default="content")
+    status = Column(String(20), nullable=False, default="pending", index=True)  # pending|active
+    token_hash = Column(String(64), nullable=True)
+    invited_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ApiKey(Base):
+    """M8a scoped API key (hash only; raw shown once at creation)."""
+    __tablename__ = "api_keys"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String(80), nullable=False, default="")
+    key_prefix = Column(String(16), nullable=False, default="", index=True)
+    key_hash = Column(String(64), unique=True, nullable=False)
+    scopes = Column(Text, default='["read"]')  # JSON list: read|write
+    last_used_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class WebhookEndpoint(Base):
+    __tablename__ = "webhook_endpoints"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    url = Column(String(500), nullable=False)
+    events = Column(Text, default="[]")  # JSON list of event types or ["*"]
+    secret = Column(String(64), nullable=False, default="")
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class WebhookDelivery(Base):
+    __tablename__ = "webhook_deliveries"
+    id = Column(Integer, primary_key=True)
+    endpoint_id = Column(Integer, ForeignKey("webhook_endpoints.id"), nullable=False, index=True)
+    event_type = Column(String(60), nullable=False, default="")
+    payload = Column(Text, default="")
+    status = Column(String(20), nullable=False, default="failed")  # sent|failed
+    response_code = Column(Integer, nullable=True)
+    error = Column(String(200), default="")
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class CustomDomain(Base):
+    """M3 custom domain attached to a site. status: pending|active|failed.
+    Activation requires the DNS TXT proof token (_oxy-verify.<domain>)."""
+    __tablename__ = "custom_domains"
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    domain = Column(String(253), unique=True, nullable=False, index=True)
+    status = Column(String(20), nullable=False, default="pending", index=True)
+    token = Column(String(64), nullable=False, default="")
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
+class BlogPost(Base):
+    """CMS-lite blog post. Published posts render as post-<slug>.html pages
+    at publish time (served by the existing /site/<sub>/<page> route)."""
+    __tablename__ = "blog_posts"
+    __table_args__ = (UniqueConstraint("site_id", "slug", name="uq_blog_site_slug"),)
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    slug = Column(String(120), nullable=False, default="")
+    title = Column(String(200), nullable=False, default="")
+    body = Column(Text, default="")
+    cover_media_id = Column(Integer, ForeignKey("media.id"), nullable=True)
+    status = Column(String(20), nullable=False, default="draft", index=True)  # draft|published
+    published_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class DiscountCode(Base):
+    """Shop discount: kind percent (value=1..100) or fixed BDT amount."""
+    __tablename__ = "discount_codes"
+    __table_args__ = (UniqueConstraint("site_id", "code", name="uq_discount_site_code"),)
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    code = Column(String(40), nullable=False)
+    kind = Column(String(20), nullable=False, default="percent")  # percent|fixed
+    value = Column(Integer, nullable=False, default=0)
+    min_subtotal_bdt = Column(Integer, nullable=True)
+    max_uses = Column(Integer, nullable=True)
+    used_count = Column(Integer, nullable=False, default=0)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
 
 
 class PaymentOrder(Base):

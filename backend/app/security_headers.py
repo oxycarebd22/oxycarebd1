@@ -17,21 +17,57 @@ API_CSP = "default-src 'none'; frame-ancestors 'none'"
 
 class SubdomainMiddleware(BaseHTTPMiddleware):
     """Wave 6.4 (feature-flagged): serve {sub}.{BASE_DOMAIN} from the same
-    publish store. Untested with real DNS/TLS here (see docs/RUNBOOK.md)."""
+    publish store. Untested with real DNS/TLS here (see docs/RUNBOOK.md).
+
+    M3: active custom domains (any other Host with a verified row) are
+    rewritten to /site/<subdomain><path> regardless of the routing flag.
+    """
+
+    @staticmethod
+    def _rewrite(request: Request, sub: str) -> None:
+        path = request.url.path or "/"
+        new_path = f"/site/{sub}" + (path if path.startswith("/") else "/" + path)
+        request.scope["path"] = new_path
+        request.scope["raw_path"] = new_path.encode()
+
+    def _custom_domain_sub(self, request: Request, host: str) -> str | None:
+        factory = getattr(request.app.state, "session_factory", None)
+        if factory is None or not host:
+            return None
+        try:
+            from .models import CustomDomain, Site
+
+            db = factory()
+            try:
+                cd = (db.query(CustomDomain)
+                      .filter(CustomDomain.domain == host, CustomDomain.status == "active").first())
+                if not cd:
+                    return None
+                site = db.get(Site, cd.site_id)
+                if site and getattr(site, "deleted_at", None) is None:
+                    return site.subdomain
+                return None
+            finally:
+                db.close()
+        except Exception:
+            return None
 
     async def dispatch(self, request: Request, call_next):
         settings = getattr(request.app.state, "settings", None)
+        host = (request.headers.get("host") or "").split(":")[0]
+        domain = ((getattr(settings, "base_domain", "") if settings else "") or "").split(":")[0]
         if settings is not None and getattr(settings, "site_routing", "path") == "subdomain":
-            host = (request.headers.get("host") or "").split(":")[0]
-            domain = (settings.base_domain or "").split(":")[0]
             suffix = "." + domain
             if domain and host.endswith(suffix):
                 sub = host[: -len(suffix)]
                 if sub and "." not in sub:
-                    path = request.url.path or "/"
-                    new_path = f"/site/{sub}" + (path if path.startswith("/") else "/" + path)
-                    request.scope["path"] = new_path
-                    request.scope["raw_path"] = new_path.encode()
+                    self._rewrite(request, sub)
+                    return await call_next(request)
+        # M3 custom domains (any routing mode)
+        if host and domain and host != domain and not (domain and host.endswith("." + domain)):
+            sub = self._custom_domain_sub(request, host)
+            if sub:
+                self._rewrite(request, sub)
         return await call_next(request)
 
 

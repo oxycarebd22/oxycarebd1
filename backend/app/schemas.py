@@ -125,6 +125,96 @@ class ProductUpdateIn(BaseModel):
     sort_order: int | None = None
 
 
+class VariantIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    sku: str = Field(default="", max_length=64)
+    price_bdt: int | None = Field(default=None, ge=0)
+    stock_qty: int | None = Field(default=None, ge=0)
+    sort_order: int = 0
+
+
+class VariantUpdateIn(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    sku: str | None = Field(default=None, max_length=64)
+    price_bdt: int | None = Field(default=None, ge=0)
+    stock_qty: int | None = Field(default=None, ge=0)
+    sort_order: int | None = None
+
+
+class CollectionIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    slug: str | None = Field(default=None, max_length=120)
+    description: str = ""
+    sort_order: int = 0
+
+
+class CollectionUpdateIn(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    slug: str | None = Field(default=None, max_length=120)
+    description: str | None = None
+    sort_order: int | None = None
+
+
+class AssignProductIn(BaseModel):
+    product_id: int
+
+
+class OrderItemIn(BaseModel):
+    product_id: int
+    variant_id: int | None = None
+    qty: int = Field(default=1, ge=1, le=99)
+
+
+class OrderCreateIn(BaseModel):
+    customer_name: str = Field(min_length=2, max_length=120)
+    customer_phone: str = Field(min_length=6, max_length=25)
+    customer_address: str = ""
+    delivery_type: str = "delivery"  # delivery|pickup
+    items: list[OrderItemIn] = Field(min_length=1, max_length=50)
+    discount_code: str = ""
+    note: str = ""
+
+
+class OrderStatusIn(BaseModel):
+    status: str  # pending|confirmed|delivered|cancelled
+
+
+class PostIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    slug: str | None = Field(default=None, max_length=120)
+    body: str = ""
+    cover_media_id: int | None = None
+    status: str = "draft"  # draft|published
+
+
+class PostUpdateIn(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    slug: str | None = Field(default=None, max_length=120)
+    body: str | None = None
+    cover_media_id: int | None = None
+    status: str | None = None
+
+
+class DiscountIn(BaseModel):
+    code: str = Field(min_length=3, max_length=40)
+    kind: str = "percent"  # percent|fixed
+    value: int = Field(ge=1)
+    min_subtotal_bdt: int | None = Field(default=None, ge=0)
+    max_uses: int | None = Field(default=None, ge=1)
+    expires_at: str | None = None  # ISO datetime
+    is_active: bool = True
+
+
+class DiscountUpdateIn(BaseModel):
+    code: str | None = Field(default=None, min_length=3, max_length=40)
+    kind: str | None = None
+    value: int | None = Field(default=None, ge=1)
+    min_subtotal_bdt: int | None = Field(default=None, ge=0)
+    max_uses: int | None = Field(default=None, ge=1)
+    expires_at: str | None = None
+    is_active: bool | None = None
+
+
 class ContactIn(BaseModel):
     name: str = ""
     email: str = ""

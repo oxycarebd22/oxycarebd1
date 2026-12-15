@@ -131,3 +131,9 @@ html[data-style="mix"] .side-group h4 { text-transform: none; letter-spacing: 0;
   .panel-top h1 { font-size: 1.15rem; flex: none; }
 }
 @media (max-width: 400px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+/* M1 sections editor */
+.section-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; background: var(--surface); cursor: pointer; }
+.section-row.sel { border-color: var(--brand); background: var(--brand-soft); }
+.section-row .grow { flex: 1; min-width: 140px; }
+.prop-item { border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 8px; }
+.field-label { display: block; font-weight: 600; margin-bottom: 6px; }

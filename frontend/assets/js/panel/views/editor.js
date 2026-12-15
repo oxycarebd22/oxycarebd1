@@ -3,6 +3,7 @@ import { store } from "../store.js";
 import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, confirmDialog, toast, badge } from "../components.js";
 import { lineChart, barChart } from "../charts.js";
 import { navigate } from "../router.js";
+import { createSectionsPanel } from "./sections.js";
 
 const TEMPLATES = ["business", "portfolio", "shop", "landing"];
 
@@ -33,6 +34,9 @@ export async function editor(root, params) {
     return;
   }
   const draft = site.draft && typeof site.draft === "object" && Object.keys(site.draft).length ? site.draft : site;
+  const myRole = site.my_role || (store.me && site.owner_id === store.me.id ? "owner" : "viewer");
+  let contentState = (site.draft && site.draft.content && typeof site.draft.content === "object")
+    ? site.draft.content : (site.content || null);
   const mediaRes = await api.get("/api/media").catch(() => []);
   const mediaList = Array.isArray(mediaRes) ? mediaRes : mediaRes.items || [];
 
@@ -94,6 +98,7 @@ export async function editor(root, params) {
       color: colorText.value || colorI.value,
       hero_image_id: imgI.value ? Number(imgI.value) : null,
       source_lang: langI.value,
+      ...(contentState ? { content: contentState } : {}),
     };
   }
   async function doPreview() {
@@ -130,6 +135,13 @@ export async function editor(root, params) {
     el.addEventListener("input", () => { schedulePreview(); scheduleSave(); });
     el.addEventListener("change", () => { schedulePreview(); scheduleSave(); });
   });
+  // M7 role gating (server enforces too): viewer read-only, content cannot restyle.
+  if (myRole === "viewer") {
+    [titleI, heroI, tplI, colorI, colorText, imgI, langI].forEach((el) => { el.disabled = true; });
+    publishBtn.style.display = "none";
+  } else if (myRole === "content") {
+    tplI.disabled = true; colorI.disabled = true; colorText.disabled = true;
+  }
 
   window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   document.addEventListener("keydown", (e) => {
@@ -156,6 +168,23 @@ export async function editor(root, params) {
         button(t("common.select") || "Select", { size: "sm", onClick: () => { tplI.value = tpl; schedulePreview(); scheduleSave(); } })));
     tplGallery.appendChild(card);
   });
+  // Variant presets (2nd style per category): applies theme + section arrangement.
+  [["business-clinic", "business"], ["portfolio-bold", "portfolio"], ["shop-fashion", "shop"], ["landing-waitlist", "landing"]].forEach(([pid, cat]) => {
+    const key = pid.replace(/-/g, "_");
+    const card = h("figure", { class: "card tpl-card-" + cat },
+      h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + pid + "/preview", title: pid, loading: "lazy", sandbox: "allow-same-origin" }),
+      h("figcaption", { class: "u-flex-gap8" }, h("span", { text: t("templates." + key + "_name") }),
+        button(t("editor.apply_variant"), { size: "sm", kind: "subtle", onClick: async () => {
+          tplI.value = cat;
+          try {
+            const r = await api.post(`/api/sites/${sid}/content/initialize`, { preset: pid });
+            contentState = (r.draft && r.draft.content) || null;
+            schedulePreview(); scheduleSave();
+            toast(t("editor.saved"), "success");
+          } catch (e) { showErr(e); }
+        } })));
+    tplGallery.appendChild(card);
+  });
 
   const editorPane = h("div", { class: "editor-split" },
     h("section", null, form, h("h3", { text: t("editor.templates_gallery") }), tplGallery),
@@ -177,8 +206,98 @@ export async function editor(root, params) {
         try { await api.post(`/api/sites/${sid}/restore`, {}); toast(t("editor.saved"), "success"); } catch (e) { showErr(e); }
       } }) : h("span", null)));
 
+  const sectionsPane = h("div", { hidden: "" });
+  sectionsPane.appendChild(createSectionsPanel({
+    siteId: sid, mediaList,
+    initialContent: contentState,
+    aiEnabled: !!site.ai_enabled,
+    onChange: (content) => { contentState = content; schedulePreview(); scheduleSave(); },
+    onError: showErr,
+  }));
+
+  const membersHost = h("div", null);
+  settingsPane.appendChild(membersHost);
+  const domainsHost = h("div", null);
+  settingsPane.appendChild(domainsHost);
+
+  async function loadDomains() {
+    try {
+      const rows = await api.get(`/api/sites/${sid}/domains`);
+      domainsHost.replaceChildren(h("h3", { text: t("domains.title") }),
+        h("p", { class: "muted", text: t("domains.help") }));
+      rows.forEach((d) => {
+        const row = h("div", { class: "u-flex-gap8 card-gap" },
+          h("span", { text: d.domain }),
+          badge(t("domains.status_" + d.status), d.status === "active" ? "success" : d.status === "failed" ? "danger" : "warning"));
+        if (d.status !== "active") {
+          row.appendChild(h("code", { class: "muted", text: d.verify_host + " TXT " + d.token }));
+        }
+        if (myRole === "owner") {
+          row.appendChild(button(t("domains.verify"), { size: "sm", kind: "subtle", onClick: async () => {
+            try { await api.post(`/api/sites/${sid}/domains/${d.id}/verify`, {}); loadDomains(); } catch (e) { showErr(e); }
+          } }));
+          row.appendChild(button(t("domains.delete"), { size: "sm", kind: "danger", onClick: async () => {
+            if (!(await confirmDialog(t("domains.delete") + " — " + d.domain + "?"))) return;
+            try { await api.del(`/api/sites/${sid}/domains/${d.id}`); loadDomains(); } catch (e) { showErr(e); }
+          } }));
+        }
+        domainsHost.appendChild(row);
+      });
+      if (myRole === "owner") {
+        const domI = textInput({ placeholder: "example.com" });
+        domainsHost.appendChild(h("div", { class: "u-flex-gap8" }, domI,
+          button(t("domains.add"), { size: "sm", onClick: async () => {
+            try { await api.post(`/api/sites/${sid}/domains`, { domain: domI.value.trim() }); loadDomains(); }
+            catch (e) { showErr(e); }
+          } })));
+      }
+    } catch (e) { domainsHost.replaceChildren(); }
+  }
+
+  async function loadMembers() {
+    try {
+      const rows = await api.get(`/api/sites/${sid}/members`);
+      membersHost.replaceChildren(h("h3", { text: t("members.title") }));
+      rows.forEach((m) => {
+        const roleSel = selectInput(["editor", "content", "viewer"].map((r) => ({
+          value: r, label: t("members.role_" + r), selected: m.role === r,
+        })));
+        if (myRole !== "owner") roleSel.disabled = true;
+        roleSel.addEventListener("change", async () => {
+          try { await api.put(`/api/sites/${sid}/members/${m.id}`, { role: roleSel.value }); toast(t("editor.saved"), "success"); }
+          catch (e) { showErr(e); }
+        });
+        const row = h("div", { class: "u-flex-gap8 card-gap" },
+          h("span", { text: m.email }),
+          badge(t("members.status_" + m.status), m.status === "active" ? "success" : "warning"),
+          roleSel);
+        if (myRole === "owner") {
+          row.appendChild(button(t("members.remove"), { size: "sm", kind: "danger", onClick: async () => {
+            if (!(await confirmDialog(t("members.remove") + " — " + m.email + "?"))) return;
+            try { await api.del(`/api/sites/${sid}/members/${m.id}`); loadMembers(); } catch (e) { showErr(e); }
+          } }));
+        }
+        membersHost.appendChild(row);
+      });
+      if (myRole === "owner") {
+        const emailI = textInput({ placeholder: t("members.email"), type: "email" });
+        const roleI = selectInput(["editor", "content", "viewer"].map((r) => ({
+          value: r, label: t("members.role_" + r),
+        })));
+        membersHost.appendChild(h("div", { class: "u-flex-gap8" }, emailI, roleI,
+          button(t("members.invite"), { size: "sm", onClick: async () => {
+            try {
+              await api.post(`/api/sites/${sid}/members`, { email: emailI.value.trim(), role: roleI.value });
+              toast(t("members.invite_sent"), "success");
+              loadMembers();
+            } catch (e) { showErr(e); }
+          } })));
+      }
+    } catch (e) { membersHost.replaceChildren(); }
+  }
+
   const tabs = h("div", { class: "tabs", role: "tablist" });
-  const panes = { editor: editorPane, analytics: analyticsPane, versions: versionsPane, settings: settingsPane };
+  const panes = { editor: editorPane, sections: sectionsPane, analytics: analyticsPane, versions: versionsPane, settings: settingsPane };
   Object.keys(panes).forEach((key) => {
     const b = button(t("editor.tab_" + key), { kind: key === "editor" ? "" : "ghost", size: "sm" });
     b.setAttribute("role", "tab");
@@ -189,6 +308,7 @@ export async function editor(root, params) {
       b.classList.add("active");
       if (key === "analytics") await loadAnalytics();
       if (key === "versions") await loadVersions();
+      if (key === "settings") { loadMembers(); loadDomains(); }
     });
     if (key === "editor") b.classList.add("active");
     tabs.appendChild(b);
@@ -233,8 +353,8 @@ export async function editor(root, params) {
     } catch (e) { showErr(e); }
   }
 
-  wrap.append(errBox, h("div", { class: "u-flex-gap8" }, statusPill(site.status),
-    site.has_unpublished_changes ? badge(t("editor.unpublished_changes"), "warning") : h("span", null)), tabs, editorPane, analyticsPane, versionsPane, settingsPane);
+  wrap.append(errBox, myRole === "viewer" ? h("div", { class: "alert alert-warning", text: t("members.read_only") }) : h("span", null), h("div", { class: "u-flex-gap8" }, statusPill(site.status),
+    site.has_unpublished_changes ? badge(t("editor.unpublished_changes"), "warning") : h("span", null)), tabs, editorPane, sectionsPane, analyticsPane, versionsPane, settingsPane);
   root.appendChild(wrap);
   await doPreview();
 }

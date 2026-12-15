@@ -297,6 +297,18 @@ function bindShell() {
     try {
       await loadMe();
       showPanel();
+      // M7: accepting a site invite (?invite=<token>&site=<id>) right after login.
+      const qp = new URLSearchParams(location.search);
+      const inviteToken = qp.get("invite");
+      const inviteSite = qp.get("site");
+      if (inviteToken && inviteSite) {
+        try {
+          await api.post(`/api/sites/${inviteSite}/members/accept`, { token: inviteToken });
+          toast(t("members.accepted"), "success");
+        } catch (e) { toast(e.message, "error"); }
+        history.replaceState(null, "", location.pathname + location.hash);
+        location.hash = `#/sites/${inviteSite}/editor`;
+      }
       window.addEventListener("hashchange", () => { /* router handles */ });
       startRouter();
       return;
