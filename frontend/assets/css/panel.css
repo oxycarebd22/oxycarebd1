@@ -56,6 +56,8 @@ html[data-style="mix"] .side-group h4 { text-transform: none; letter-spacing: 0;
 .secure-badge-neutral { border-color: var(--border); color: var(--muted); background: var(--surface-2); }
 .rbac-flow { display: grid; grid-template-columns: minmax(150px, 1fr) 28px minmax(150px, 1fr) 28px minmax(150px, 1fr); align-items: center; gap: 8px; }
 .rbac-role { min-width: 0; border: 1px solid var(--border); border-left: 4px solid var(--brand); border-radius: var(--radius-sm); background: var(--surface-2); padding: 12px; }
+.rbac-role { width: 100%; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.rbac-role:hover { border-color: var(--brand); background: var(--brand-soft); }
 .rbac-role-regional { border-left-color: var(--warning); }
 .rbac-role-editor { border-left-color: var(--success); }
 .rbac-role-heading { display: flex; flex-direction: column; gap: 3px; }

@@ -10,11 +10,15 @@ function errHost(root) {
 }
 
 function controlPanel() {
-  const roleCard = (title, scope, kind) => h("article", { class: "rbac-role rbac-role-" + kind },
-    h("div", { class: "rbac-role-heading" },
-      h("strong", { text: title }),
-      h("span", { class: "rbac-scope", text: scope })),
-    h("span", { class: "rbac-status", text: kind === "super" ? "Full access" : kind === "regional" ? "Region scoped" : "Draft access" }));
+  const roleCard = (title, scope, kind, route) => {
+    const card = h("button", { type: "button", class: "rbac-role rbac-role-" + kind },
+      h("div", { class: "rbac-role-heading" },
+        h("strong", { text: title }),
+        h("span", { class: "rbac-scope", text: scope })),
+      h("span", { class: "rbac-status", text: kind === "super" ? "Full access" : kind === "regional" ? "Region scoped" : "Draft access" }));
+    card.addEventListener("click", () => { location.hash = route; });
+    return card;
+  };
 
   const moduleCard = (title, icon, route, items) => {
     const card = h("article", { class: "control-module" },
@@ -32,11 +36,11 @@ function controlPanel() {
         h("h2", { text: "SSO / 2FA Protected Access" })),
       h("span", { class: "secure-badge", text: "MFA Enabled" })),
     h("div", { class: "rbac-flow" },
-      roleCard("Super Admin", "Global HQ", "super"),
+      roleCard("Super Admin", "Global HQ", "super", "#/admin/system"),
       h("span", { class: "rbac-arrow", text: "→", "aria-hidden": "true" }),
-      roleCard("Regional Manager", "Country / Region", "regional"),
+      roleCard("Regional Manager", "Country / Region", "regional", "#/admin/users"),
       h("span", { class: "rbac-arrow", text: "→", "aria-hidden": "true" }),
-      roleCard("Content / SEO Editor", "Draft & Translation", "editor")));
+      roleCard("Content / SEO Editor", "Draft & Translation", "editor", "#/admin/messages")));
 
   const modules = h("section", { class: "control-panel-card" },
     h("div", { class: "control-panel-heading" },

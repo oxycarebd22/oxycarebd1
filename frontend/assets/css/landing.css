@@ -248,7 +248,12 @@ details { padding: var(--space-3); }
   max-width: 620px;
   padding: 14px 16px;
   margin: 0 auto;
+  color: var(--text);
+  text-decoration: none;
 }
+.control-login-card:hover,
+.landing-rbac-role:hover,
+.landing-control-module a:hover { border-color: var(--brand); }
 .control-login-icon {
   width: 46px;
   height: 46px;
@@ -309,6 +314,8 @@ details { padding: var(--space-3); }
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   padding: 12px;
+  color: var(--text);
+  text-decoration: none;
 }
 .landing-rbac-role.role-regional { border-left-color: var(--warning); }
 .landing-rbac-role.role-editor { border-left-color: var(--success); }
@@ -341,10 +348,10 @@ details { padding: var(--space-3); }
   overflow: hidden;
   background: var(--surface-2);
 }
-.landing-control-module button {
+.landing-control-module a {
+  display: block;
   width: 100%;
   min-height: 48px;
-  border: 0;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -352,8 +359,9 @@ details { padding: var(--space-3); }
   font: inherit;
   font-weight: 800;
   padding: 10px 12px;
+  text-decoration: none;
 }
-.landing-control-module button:hover { background: var(--brand-soft); color: var(--brand-dark); }
+.landing-control-module a:hover { background: var(--brand-soft); color: var(--brand-dark); }
 .landing-control-module ul { list-style: none; display: grid; gap: 7px; margin: 0; padding: 12px; color: var(--muted); font-size: .82rem; }
 
 @media (max-width: 820px) {

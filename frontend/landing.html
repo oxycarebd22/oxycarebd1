@@ -347,7 +347,7 @@
       <p class="sub" data-i18n="landing4.sub">Admin Login, role-based access এবং regional operations-এর জন্য একটি পরিষ্কার control-flow।</p>
 
       <div class="admin-flow" aria-label="Multinational admin control flow">
-        <article class="control-login-card reveal">
+        <a class="control-login-card reveal" href="/app">
           <div class="control-login-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
           </div>
@@ -356,33 +356,33 @@
             <strong data-i18n="landing4.login_title">SSO / 2FA Protected Access</strong>
           </div>
           <span class="control-status" data-i18n="landing4.mfa">MFA Enabled</span>
-        </article>
+        </a>
 
         <div class="flow-connector flow-connector-down" aria-hidden="true"></div>
 
         <article class="rbac-flow-card reveal">
           <p class="control-kicker" data-i18n="landing4.rbac_kicker">ROLE-BASED ACCESS CONTROL</p>
           <div class="landing-rbac-grid">
-            <article class="landing-rbac-role role-super">
+            <a class="landing-rbac-role role-super" href="/app#/admin/system">
               <span class="role-icon" aria-hidden="true">HQ</span>
               <strong data-i18n="landing4.super_title">Super Admin</strong>
               <span data-i18n="landing4.super_scope">Global HQ</span>
               <small data-i18n="landing4.super_status">Full System Access</small>
-            </article>
+            </a>
             <span class="landing-flow-arrow" aria-hidden="true">→</span>
-            <article class="landing-rbac-role role-regional">
+            <a class="landing-rbac-role role-regional" href="/app#/admin/users">
               <span class="role-icon" aria-hidden="true">RG</span>
               <strong data-i18n="landing4.regional_title">Regional Manager</strong>
               <span data-i18n="landing4.regional_scope">Country / Region</span>
               <small data-i18n="landing4.regional_status">Regional Access</small>
-            </article>
+            </a>
             <span class="landing-flow-arrow" aria-hidden="true">→</span>
-            <article class="landing-rbac-role role-editor">
+            <a class="landing-rbac-role role-editor" href="/app#/admin/messages">
               <span class="role-icon" aria-hidden="true">SE</span>
               <strong data-i18n="landing4.editor_title">Content / SEO Editor</strong>
               <span data-i18n="landing4.editor_scope">Draft &amp; Translation</span>
               <small data-i18n="landing4.editor_status">Draft Access Only</small>
-            </article>
+            </a>
           </div>
         </article>
 
@@ -395,7 +395,7 @@
           </div>
           <div class="landing-control-grid">
             <article class="landing-control-module">
-              <button type="button" data-i18n="landing4.global_title">◎ Global Setup</button>
+              <a href="/app#/admin/users" data-i18n="landing4.global_title">◎ Global Setup</a>
               <ul>
                 <li data-i18n="landing4.global_domains">Domains &amp; Regions</li>
                 <li data-i18n="landing4.global_language">Language Routing</li>
@@ -403,7 +403,7 @@
               </ul>
             </article>
             <article class="landing-control-module">
-              <button type="button" data-i18n="landing4.content_title">▦ Content &amp; CMS</button>
+              <a href="/app#/admin/messages" data-i18n="landing4.content_title">▦ Content &amp; CMS</a>
               <ul>
                 <li data-i18n="landing4.content_language">Multi-Language</li>
                 <li data-i18n="landing4.content_workflow">Approval Workflow</li>
@@ -411,7 +411,7 @@
               </ul>
             </article>
             <article class="landing-control-module">
-              <button type="button" data-i18n="landing4.finance_title">▰ E-Commerce &amp; Finance</button>
+              <a href="/app#/admin/plans" data-i18n="landing4.finance_title">▰ E-Commerce &amp; Finance</a>
               <ul>
                 <li data-i18n="landing4.finance_currency">Multi-Currency</li>
                 <li data-i18n="landing4.finance_tax">Tax / VAT Rules</li>
@@ -419,7 +419,7 @@
               </ul>
             </article>
             <article class="landing-control-module">
-              <button type="button" data-i18n="landing4.security_title">◉ Security &amp; Analytics</button>
+              <a href="/app#/admin/system" data-i18n="landing4.security_title">◉ Security &amp; Analytics</a>
               <ul>
                 <li data-i18n="landing4.security_laws">GDPR / Data Laws</li>
                 <li data-i18n="landing4.security_audit">Audit Logs</li>
