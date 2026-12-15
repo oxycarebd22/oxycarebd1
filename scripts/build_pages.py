@@ -56,6 +56,7 @@ BANNER = (
 ATTR_RE = re.compile(r'\b(href|src|action|poster)="(/(?!/)[^"]*)"')
 SRCSET_RE = re.compile(r'\bsrcset="([^"]*)"')
 CSS_URL_RE = re.compile(r"url\((['\"]?)(/(?!/)[^'\")]+)\1\)")
+CSS_ASSET_RE = re.compile(r"url\(\s*(['\"]?)([^'\"\)]+)\1\s*\)")
 
 
 def rel_url(target_posix: str, page_dir: str) -> str:
@@ -168,6 +169,24 @@ def self_check(out: Path) -> list[str]:
                 resolved = resolved / "index.html"
             if not resolved.exists():
                 dead.append(f"{html.relative_to(out)} -> {url}")
+
+    # Validate assets referenced from emitted CSS and JavaScript, not just HTML.
+    for asset in sorted(out.rglob("*")):
+        if not asset.is_file() or asset.suffix.lower() not in {".css", ".js", ".webmanifest"}:
+            continue
+        text = asset.read_text(encoding="utf-8", errors="ignore")
+        urls: list[str] = []
+        if asset.suffix.lower() == ".css":
+            urls += [m.group(2).strip() for m in CSS_ASSET_RE.finditer(text)]
+        urls += re.findall(r'["\']([^"\']*/assets/[^"\']*)["\']', text)
+        for url in urls:
+            if url.startswith(("http://", "https://", "//", "data:")):
+                continue
+            checked += 1
+            target = url.split("#", 1)[0].split("?", 1)[0]
+            resolved = (asset.parent / target)
+            if not resolved.exists():
+                dead.append(f"{asset.relative_to(out)} -> {url}")
     return dead if dead else checked  # type: ignore[return-value]
 
 

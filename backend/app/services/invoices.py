@@ -95,6 +95,7 @@ def invoice_out(db, inv: Invoice) -> dict:
         "plan_id": inv.plan_id, "plan_name": plan.name if plan else None,
         "amount": gateway_amount, "amount_minor": inv.amount_minor,
         "currency": inv.currency, "amount_display": money.format(),
+        "period": getattr(inv, "period", "monthly") or "monthly",
         "method": inv.method, "gateway": inv.gateway, "status": inv.status,
         "issued_at": inv.issued_at.isoformat() if inv.issued_at else None,
         "source_type": inv.source_type, "source_id": inv.source_id,
@@ -105,5 +106,6 @@ def invoice_out(db, inv: Invoice) -> dict:
             "company": snap, "plan_name": plan.name if plan else None,
             "amount_display": money.format(), "currency": inv.currency,
             "amount_minor": inv.amount_minor, "status": inv.status,
+            "period": getattr(inv, "period", "monthly") or "monthly",
         },
     }

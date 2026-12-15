@@ -107,7 +107,7 @@
     "pricing_title": "Pricing",
     "pricing_sub": "Prices in BDT and USD. No yearly billing — monthly only.",
     "per_month": "/ month",
-    "pricing_note": "Monthly billing. Your plan stays active for the period you paid for.",
+    "pricing_note": "Monthly or yearly billing (yearly = 2 months free). Your plan stays active for the period you paid for.",
     "cta_title": "Ready to build your website?",
     "cta_text": "Create a free account and publish your first site today.",
     "cta_button": "Get started free",
@@ -311,7 +311,14 @@
     "prop_cta_href": "Button link",
     "seo_title": "SEO title",
     "seo_description": "SEO description",
-    "seo_og_image": "Social image (OG)"
+    "seo_og_image": "Social image (OG)",
+    "site_logo": "Site logo",
+    "no_logo": "No logo",
+    "sections_hero_style": "Hero style",
+    "hero_style_classic": "Classic band",
+    "hero_style_left": "Left aligned",
+    "hero_style_dark": "Dark band",
+    "hero_style_minimal": "Minimal (light)"
   },
   "media": {
     "media_title": "Media",
@@ -383,7 +390,11 @@
     "verify": "Verify",
     "reject": "Reject",
     "reject_reason": "Rejection reason",
-    "payments_queue": "Manual payment queue"
+    "payments_queue": "Manual payment queue",
+    "period_label": "Billing period",
+    "period_monthly": "Monthly",
+    "period_yearly": "Yearly (2 months free)",
+    "yearly_note": "Yearly billing costs 10 months for a full year - 2 months free compared with paying monthly."
   },
   "tickets": {
     "tickets_title": "Support tickets",

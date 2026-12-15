@@ -25,13 +25,14 @@ from ..services.site_logic import _apply_manual_translations, _autofill_translat
 
 router = APIRouter()
 
-DIRECT_FIELDS = ("template", "title", "hero_text", "color", "hero_image_id", "source_lang")
+DIRECT_FIELDS = ("template", "title", "hero_text", "color", "hero_image_id", "logo_image_id", "source_lang")
 
 
 def _live_dict(s: Site) -> dict:
     return {
         "template": s.template, "title": s.title, "hero_text": s.hero_text,
         "color": s.color, "hero_image_id": s.hero_image_id,
+        "logo_image_id": getattr(s, "logo_image_id", None),
         "source_lang": getattr(s, "source_lang", "en") or "en",
         "translations": getattr(s, "translations", None) or "{}",
         "content": getattr(s, "content", None) or "{}",
@@ -61,6 +62,10 @@ def _apply_values(s: Site, values: dict, db, user) -> None:
         m = db.get(Media, values["hero_image_id"])
         if not m or (user.role == "user" and m.owner_id != user.id):
             raise HTTPException(404, "Hero image not found")
+    if values.get("logo_image_id"):
+        m = db.get(Media, values["logo_image_id"])
+        if not m or (user.role == "user" and m.owner_id != user.id):
+            raise HTTPException(404, "Logo image not found")
     data = dict(values)
     if "source_lang" in data and data["source_lang"] is not None:
         sl = _check_source_lang(data["source_lang"])
@@ -110,13 +115,18 @@ def create_site(body: SiteIn, db: Session = Depends(get_db), user: User = Depend
         m = db.get(Media, body.hero_image_id)
         if not m or (user.role == "user" and m.owner_id != user.id):
             raise HTTPException(404, "Hero image not found")
+    if body.logo_image_id:
+        m = db.get(Media, body.logo_image_id)
+        if not m or (user.role == "user" and m.owner_id != user.id):
+            raise HTTPException(404, "Logo image not found")
     sub = slugify(body.subdomain)
     if db.query(Site).filter(Site.subdomain == sub).first():
         raise HTTPException(409, "Subdomain already taken")
     src_lang = _check_source_lang(body.source_lang) or "en"
     s = Site(owner_id=user.id, name=body.name, subdomain=sub, template=body.template,
              title=body.title or body.name, hero_text=body.hero_text, color=body.color,
-             hero_image_id=body.hero_image_id, source_lang=src_lang)
+             hero_image_id=body.hero_image_id, logo_image_id=body.logo_image_id,
+             source_lang=src_lang)
     data = body.model_dump(exclude_unset=True)
     _apply_manual_translations(s, data)
     db.add(s); db.commit(); db.refresh(s)
@@ -222,6 +232,10 @@ def preview_site(site_id: int, values: dict = Body(...), request: Request = None
         m = db.get(Media, transient.hero_image_id)
         if m is not None:
             transient.hero_public_id = getattr(m, "public_id", None) or str(m.id)
+    if getattr(transient, "logo_image_id", None):
+        m = db.get(Media, transient.logo_image_id)
+        if m is not None:
+            transient.logo_public_id = getattr(m, "public_id", None) or str(m.id)
     html = render_site(transient, lang=source_lang_of(transient), db=db)
     import secrets as _secrets
 
@@ -311,6 +325,10 @@ def update_site(site_id: int, body: SiteUpdateIn, db: Session = Depends(get_db),
         m = db.get(Media, data["hero_image_id"])
         if not m or (user.role == "user" and m.owner_id != user.id):
             raise HTTPException(404, "Hero image not found")
+    if data.get("logo_image_id"):
+        m = db.get(Media, data["logo_image_id"])
+        if not m or (user.role == "user" and m.owner_id != user.id):
+            raise HTTPException(404, "Logo image not found")
     if "source_lang" in data:
         sl = _check_source_lang(data["source_lang"])
         if sl:

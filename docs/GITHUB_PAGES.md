@@ -24,7 +24,8 @@ The builder rewrites the app's root-absolute links (`/assets/...`, `/app`,
 `/contact`, …) to relative links so everything resolves under the
 `/oxycarebd1/` project subpath, fills `{{BASE_URL}}`/company placeholders
 from safe defaults (never invented contacts), inlines the Banglish
-dictionary like the server does, and self-checks every emitted link/asset.
+dictionary like the server does, and self-checks every emitted HTML link,
+CSS asset URL, JavaScript asset reference, and source asset.
 
 ## One-time repo setup
 
@@ -32,6 +33,11 @@ Settings → Pages → Source: **GitHub Actions**. After that, every push to
 `main` (or manual *Run workflow*) redeploys automatically. Verify locally
 before pushing: build + serve `_site` under an `oxycarebd1/` subpath and
 crawl it — 0 dead links expected.
+
+The deploy workflow also rechecks the homepage, public pages, panel entry,
+404 page, CSS, and JavaScript after deployment. A scheduled 04:17 UTC smoke
+test verifies the same live routes daily. This catches CDN propagation,
+artifact publication, and missing-file regressions.
 
 ## Real deployment (beyond Pages)
 

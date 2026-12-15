@@ -107,6 +107,10 @@ SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 FONTS = {"inter", "noto"}
 RADII = {"sm", "md", "lg"}
+# Phase 4.5 hero treatments (rendered as CSS in render._theme_css):
+# classic = brand band; left = brand band, left aligned; dark = near-black
+# band with uppercase title; minimal = white band with brand rule.
+HERO_STYLES = {"classic", "left", "dark", "minimal"}
 _HREF_RE = re.compile(r"^(#.{0,39}|https?://\S{1,290}|mailto:\S{1,290}|tel:\S{1,290}|/[a-z0-9-]{1,40})$")
 
 
@@ -312,12 +316,16 @@ def validate_content(data, db=None, user=None) -> dict:
     heading_font = theme_in.get("heading_font") or "inter"
     body_font = theme_in.get("body_font") or "inter"
     radius = theme_in.get("radius") or "md"
+    hero_style = theme_in.get("hero_style") or "classic"
     if heading_font not in FONTS or body_font not in FONTS:
         _bad("theme fonts must be inter or noto")
     if radius not in RADII:
         _bad("theme.radius must be sm, md or lg")
+    if hero_style not in HERO_STYLES:
+        _bad("theme.hero_style must be classic, left, dark or minimal")
     theme = {"brand": brand, "heading_font": heading_font,
-             "body_font": body_font, "radius": radius}
+             "body_font": body_font, "radius": radius, "hero_style": hero_style,
+             "logo_image_id": None}  # filled below (needs the seen-images set)
 
     pages_in = data.get("pages")
     if not isinstance(pages_in, list) or not pages_in:
@@ -325,6 +333,9 @@ def validate_content(data, db=None, user=None) -> dict:
     if len(pages_in) > MAX_PAGES:
         _bad(f"max {MAX_PAGES} pages")
     seen_images: set = set()
+    # Phase 4.6: site logo rides the theme; ownership is checked with the
+    # other section images below.
+    theme["logo_image_id"] = _image_id(theme_in.get("logo_image_id"), "site logo", seen_images)
     pages, slugs = [], set()
     for i, page in enumerate(pages_in):
         if not isinstance(page, dict):
@@ -370,16 +381,22 @@ def validate_content(data, db=None, user=None) -> dict:
 PRESETS = {
     "business-classic": {"category": "business", "theme": {}, "tweak": None},
     "business-clinic": {"category": "business",
-                        "theme": {"brand": "#0284c7", "radius": "sm"}, "tweak": "clinic"},
+                        "theme": {"brand": "#0284c7", "radius": "sm", "hero_style": "left"},
+                        "tweak": "clinic"},
     "portfolio-classic": {"category": "portfolio", "theme": {}, "tweak": None},
     "portfolio-bold": {"category": "portfolio",
-                       "theme": {"radius": "lg", "heading_font": "noto"}, "tweak": "bold"},
+                       "theme": {"brand": "#7c3aed", "radius": "lg", "heading_font": "noto",
+                                 "hero_style": "dark"},
+                       "tweak": "bold"},
     "shop-classic": {"category": "shop", "theme": {}, "tweak": None},
     "shop-fashion": {"category": "shop",
-                     "theme": {"radius": "lg"}, "tweak": "fashion"},
+                     "theme": {"brand": "#be185d", "radius": "lg", "heading_font": "noto",
+                               "body_font": "noto", "hero_style": "minimal"},
+                     "tweak": "fashion"},
     "landing-classic": {"category": "landing", "theme": {}, "tweak": None},
     "landing-waitlist": {"category": "landing",
-                         "theme": {"radius": "sm"}, "tweak": "waitlist"},
+                         "theme": {"brand": "#0f766e", "radius": "sm", "hero_style": "dark"},
+                         "tweak": "waitlist"},
 }
 
 
@@ -491,7 +508,9 @@ def default_content(site, lang: str, preset: str | None = None) -> dict:
         ]
     sections = _apply_tweak(sections, preset_info.get("tweak"))
     theme = {"brand": (site.color if COLOR_RE.match(site.color or "") else "#2563eb"),
-             "heading_font": "inter", "body_font": "inter", "radius": "md"}
+             "heading_font": "inter", "body_font": "inter", "radius": "md",
+             "hero_style": "classic",
+             "logo_image_id": getattr(site, "logo_image_id", None)}  # Phase 4.6
     theme.update(preset_info.get("theme") or {})
     return {"v": 1, "theme": theme,
             "pages": [{"slug": "home", "title": title or "Home",

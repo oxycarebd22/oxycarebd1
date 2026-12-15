@@ -53,6 +53,9 @@ export async function editor(root, params) {
   const colorText = textInput({ id: "ed-color-text", value: draft.color || site.color || "" });
   const imgI = selectInput([{ value: "", label: t("editor.no_hero_image"), selected: !draft.hero_image_id }]
     .concat(mediaList.map((m) => ({ value: String(m.id), label: m.original_name, selected: String(m.id) === String(draft.hero_image_id) }))));
+  const logoDraftId = draft.logo_image_id != null ? draft.logo_image_id : site.logo_image_id;
+  const logoI = selectInput([{ value: "", label: t("editor.no_logo"), selected: !logoDraftId }]
+    .concat(mediaList.map((m) => ({ value: String(m.id), label: m.original_name, selected: String(m.id) === String(logoDraftId) }))));
   const langI = selectInput([
     { value: "en", label: "English", selected: (draft.source_lang || site.source_lang) === "en" },
     { value: "bn-mix", label: "বাংলা (Banglish)", selected: (draft.source_lang || site.source_lang) === "bn-mix" },
@@ -97,6 +100,7 @@ export async function editor(root, params) {
       title: titleI.value, hero_text: heroI.value, template: tplI.value,
       color: colorText.value || colorI.value,
       hero_image_id: imgI.value ? Number(imgI.value) : null,
+      logo_image_id: logoI.value ? Number(logoI.value) : null,
       source_lang: langI.value,
       ...(contentState ? { content: contentState } : {}),
     };
@@ -131,13 +135,13 @@ export async function editor(root, params) {
     } catch (e) { showErr(e); }
   }
 
-  [titleI, heroI, tplI, imgI, langI].forEach((el) => {
+  [titleI, heroI, tplI, imgI, logoI, langI].forEach((el) => {
     el.addEventListener("input", () => { schedulePreview(); scheduleSave(); });
     el.addEventListener("change", () => { schedulePreview(); scheduleSave(); });
   });
   // M7 role gating (server enforces too): viewer read-only, content cannot restyle.
   if (myRole === "viewer") {
-    [titleI, heroI, tplI, colorI, colorText, imgI, langI].forEach((el) => { el.disabled = true; });
+    [titleI, heroI, tplI, colorI, colorText, imgI, logoI, langI].forEach((el) => { el.disabled = true; });
     publishBtn.style.display = "none";
   } else if (myRole === "content") {
     tplI.disabled = true; colorI.disabled = true; colorText.disabled = true;
@@ -153,6 +157,7 @@ export async function editor(root, params) {
     field("hero_text", heroI),
     field(t("editor.templates_gallery"), tplI),
     field(t("editor.hero_image"), imgI),
+    field(t("editor.site_logo"), logoI),
     field(t("settings.language"), langI),
     field("Color", colorI),
     field("Color (hex)", colorText),

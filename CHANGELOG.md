@@ -21,7 +21,19 @@
   converts its CTA band into a signup form; owner Messages inbox with
   kind filter, read/done status, CSV export (editor+ roles, M7-aware) —
   `contact_messages.site_id/kind/phone/preferred_at`, Alembic 0013.
-  Gallery images now render their title as `alt` text (lightbox deferred).
+  Gallery images now render their title as `alt` text.
+- **Phase 4.3 remainder / 4.4 / 4.5 / 4.6**: gallery lightbox (native
+  `<dialog>` + `gallery-lightbox.js`, emitted once per page); yearly billing
+  (`period` on payment orders/sessions/subscriptions/invoices, Alembic
+  0014 — yearly = 10× monthly / 365 days, derived server-side so the
+  BDT/USD currency matrix is preserved; manual + SSLCommerz/Stripe
+  checkout, webhooks, invoice math, billing-page period toggle);
+  distinct preset themes (theme `hero_style` classic/left/dark/minimal +
+  per-preset brand/font/radius — clinic sky-left, bold purple-dark,
+  fashion pink-minimal, waitlist teal-dark; gallery screenshots
+  regenerated); customer-site logo (`sites.logo_image_id` + theme logo,
+  ownership-checked media, rendered above the hero with title alt text on
+  content-model and legacy paths, editor pickers in both editors).
 
 ## Unreleased — Global competitor programme (Phases 0–3 + Shop-1 + M1)
 
