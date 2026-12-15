@@ -10,8 +10,8 @@ https://oxycarebd22.github.io/oxycarebd1/ :
   relative links that resolve at any mount point;
 - {{BASE_URL}} / company placeholders are filled (no invented contacts);
 - the Banglish dictionary is inlined exactly like the server does;
-- pages that need the backend (/app panel, contact form) get a clear banner
-  pointing to the full local server (START_HERE.bat -> 127.0.0.1:8000);
+- backend-dependent routes remain clearly identified by the full app shell,
+  without injecting a banner into the shared static layout;
 - a self-check fails the build if any emitted link/asset is dead.
 
 Stdlib only. Usage: python scripts/build_pages.py [--out _site]
@@ -44,14 +44,6 @@ ROUTE_MAP = {
     "/cookies": "cookies.html",
     "/styleguide": "styleguide.html",
 }
-
-BANNER = (
-    '<div role="note" style="background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;'
-    'padding:10px 16px;font:14px/1.5 system-ui,sans-serif;text-align:center">'
-    "GitHub Pages demo (static preview) — login, publish and payments need the full "
-    "OxyCare BD server. Run <strong>START_HERE.bat</strong> locally, then open "
-    '<a href="http://127.0.0.1:8000/app">http://127.0.0.1:8000/app</a>.</div>'
-)
 
 ATTR_RE = re.compile(r'\b(href|src|action|poster)="(/(?!/)[^"]*)"')
 SRCSET_RE = re.compile(r'\bsrcset="([^"]*)"')
@@ -149,10 +141,6 @@ def inline_i18n(text: str, dictionary: dict) -> str:
     return text
 
 
-def add_banner(text: str) -> str:
-    return re.sub(r"<body[^>]*>", lambda m: m.group(0) + BANNER, text, count=1)
-
-
 def self_check(out: Path) -> list[str]:
     dead: list[str] = []
     checked = 0
@@ -238,16 +226,16 @@ def main() -> int:
     dictionary = json.loads((src_assets / "i18n" / "bn-mix.json").read_text(encoding="utf-8"))
 
     pages = [
-        (FRONTEND / "landing.html", out / "index.html", False),
-        (FRONTEND / "templates.html", out / "templates.html", False),
-        (FRONTEND / "index.html", out / "app" / "index.html", True),
-        (FRONTEND / "index.html", out / "app.html", True),
+        (FRONTEND / "landing.html", out / "index.html"),
+        (FRONTEND / "templates.html", out / "templates.html"),
+        (FRONTEND / "index.html", out / "app" / "index.html"),
+        (FRONTEND / "index.html", out / "app.html"),
     ]
     for name in ("about", "contact", "terms", "privacy", "refund", "cookies"):
-        pages.append((FRONTEND / "pages" / f"{name}.html", out / f"{name}.html", name == "contact"))
-    pages.append((FRONTEND / "pages" / "404.html", out / "404.html", False))
+        pages.append((FRONTEND / "pages" / f"{name}.html", out / f"{name}.html"))
+    pages.append((FRONTEND / "pages" / "404.html", out / "404.html"))
 
-    for src, dst, banner in pages:
+    for src, dst in pages:
         text = src.read_text(encoding="utf-8")
         text = fill_placeholders(text, base)
         text = inline_i18n(text, dictionary)
@@ -255,8 +243,6 @@ def main() -> int:
         if page_dir == ".":
             page_dir = ""
         text = rewrite_html(text, page_dir)
-        if banner:
-            text = add_banner(text)
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(text, encoding="utf-8")
 

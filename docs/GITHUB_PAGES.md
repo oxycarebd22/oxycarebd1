@@ -9,7 +9,8 @@ contact, legal pages, and the panel shell), built by
 
 GitHub Pages cannot run Python, so the FastAPI backend (auth, publishing,
 payments, database) does **not** run there. Pages that need the server
-(`/app` panel, contact form submit) show a banner pointing to the full app:
+(`/app` panel, contact form submit) use the static preview shell and should
+point users to the full app for live operations:
 
 - Run **`START_HERE.bat`** locally → http://127.0.0.1:8000/app (full panel:
   register/login, create site, publish, plans, payments).
