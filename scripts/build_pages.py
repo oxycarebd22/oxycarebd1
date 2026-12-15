@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Build the static GitHub Pages site from frontend/ into _site/.
+
+GitHub Pages cannot run the FastAPI backend, so this exporter produces a
+fully-linked static preview of the public site (landing, templates, about,
+contact, legal pages, panel shell) that works under the project subpath
+https://oxycarebd22.github.io/oxycarebd1/ :
+
+- root-absolute links (/assets/..., /app, /contact, ...) are rewritten to
+  relative links that resolve at any mount point;
+- {{BASE_URL}} / company placeholders are filled (no invented contacts);
+- the Banglish dictionary is inlined exactly like the server does;
+- pages that need the backend (/app panel, contact form) get a clear banner
+  pointing to the full local server (START_HERE.bat -> 127.0.0.1:8000);
+- a self-check fails the build if any emitted link/asset is dead.
+
+Stdlib only. Usage: python scripts/build_pages.py [--out _site]
+    [--base-url https://oxycarebd22.github.io/oxycarebd1]
+"""
+import argparse
+import json
+import os
+import posixpath
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FRONTEND = ROOT / "frontend"
+DEFAULT_BASE = "https://oxycarebd22.github.io/oxycarebd1"
+
+ROUTE_MAP = {
+    "": "index.html",
+    "/": "index.html",
+    "/landing": "index.html",
+    "/app": "app/index.html",
+    "/templates": "templates.html",
+    "/about": "about.html",
+    "/contact": "contact.html",
+    "/terms": "terms.html",
+    "/privacy": "privacy.html",
+    "/refund": "refund.html",
+    "/cookies": "cookies.html",
+    "/styleguide": "styleguide.html",
+}
+
+BANNER = (
+    '<div role="note" style="background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;'
+    'padding:10px 16px;font:14px/1.5 system-ui,sans-serif;text-align:center">'
+    "GitHub Pages demo (static preview) — login, publish and payments need the full "
+    "OxyCare BD server. Run <strong>START_HERE.bat</strong> locally, then open "
+    '<a href="http://127.0.0.1:8000/app">http://127.0.0.1:8000/app</a>.</div>'
+)
+
+ATTR_RE = re.compile(r'\b(href|src|action|poster)="(/(?!/)[^"]*)"')
+SRCSET_RE = re.compile(r'\bsrcset="([^"]*)"')
+CSS_URL_RE = re.compile(r"url\((['\"]?)(/(?!/)[^'\")]+)\1\)")
+
+
+def rel_url(target_posix: str, page_dir: str) -> str:
+    """Relative URL from a page directory (posix, '' = site root) to a site path."""
+    rel = posixpath.relpath(target_posix, page_dir or ".")
+    return rel
+
+
+def map_route(url: str):
+    """Map a root-absolute URL to a _site posix path + preserved ?query/#frag."""
+    frag = ""
+    if "#" in url:
+        url, frag = url.split("#", 1)
+        frag = "#" + frag
+    query = ""
+    if "?" in url:
+        url, query = url.split("?", 1)
+        query = "?" + query
+    if url in ROUTE_MAP:
+        return ROUTE_MAP[url], query + frag
+    path = url.lstrip("/")
+    return path, query + frag
+
+
+def rewrite_html(text: str, page_dir: str) -> str:
+    def sub(m: re.Match) -> str:
+        target, suffix = map_route(m.group(2))
+        return f'{m.group(1)}="{rel_url(target, page_dir)}{suffix}"'
+
+    text = ATTR_RE.sub(sub, text)
+
+    def sub_srcset(m: re.Match) -> str:
+        parts = []
+        for entry in m.group(1).split(","):
+            entry = entry.strip()
+            if entry.startswith("/") and not entry.startswith("//"):
+                bits = entry.split(None, 1)
+                target, suffix = map_route(bits[0])
+                entry = rel_url(target, page_dir) + suffix
+                if len(bits) > 1:
+                    entry += " " + bits[1]
+            parts.append(entry)
+        return 'srcset="' + ", ".join(parts) + '"'
+
+    return SRCSET_RE.sub(sub_srcset, text)
+
+
+def rewrite_asset_text(text: str, file_dir: str) -> str:
+    """Rewrite /assets/... references inside copied CSS/JS relative to the file."""
+    prefix = rel_url("assets", file_dir)  # e.g. ../assets from assets/css
+    text = CSS_URL_RE.sub(lambda m: f"url({m.group(1)}{prefix}/{m.group(2).lstrip('/')}{m.group(1)})", text)
+    text = text.replace('"/assets/', f'"{prefix}/').replace("'/assets/", f"'{prefix}/")
+    return text
+
+
+def fill_placeholders(text: str, base_url: str) -> str:
+    from datetime import date
+
+    text = (
+        text.replace("{{BASE_URL}}", base_url)
+        .replace("{{COMPANY_NAME}}", "OxyCare BD")
+        .replace("{{COMPANY_ADDRESS}}", "")
+        .replace("{{SUPPORT_EMAIL}}", "")
+        .replace("{{SUPPORT_PHONE}}", "")
+        .replace("{{YEAR}}", str(date.today().year))
+    )
+    # Mirror the server: hide anchors/rows whose env value is not configured.
+    for token in ("SOCIAL_FACEBOOK", "SOCIAL_X", "SOCIAL_LINKEDIN", "SOCIAL_YOUTUBE", "SOCIAL_INSTAGRAM"):
+        text = re.sub(r'<a[^>]*href="\{\{' + token + r'\}\}"[^>]*>.*?</a>', "", text, flags=re.DOTALL)
+    for field in ("email", "phone", "address"):
+        text = re.sub(
+            r'<p[^>]*class="[^"]*company-field[^"]*"[^>]*data-field="' + field + r'"[^>]*>.*?</p>',
+            "", text, flags=re.DOTALL)
+    text = re.sub(r'<(span|p)[^>]*class="[^"]*lang-switch[^"]*"[^>]*>.*?</\1>', "", text, flags=re.DOTALL)
+    return text
+
+
+def inline_i18n(text: str, dictionary: dict) -> str:
+    payload = json.dumps(dictionary, ensure_ascii=False).replace("</", "<\\/")
+    script = f'<script id="i18n-data" type="application/json">{payload}</script>'
+    if "<!--I18N_DATA-->" in text:
+        return text.replace("<!--I18N_DATA-->", script, 1)
+    if "</head>" in text:
+        return text.replace("</head>", script + "</head>", 1)
+    return text
+
+
+def add_banner(text: str) -> str:
+    return re.sub(r"<body[^>]*>", lambda m: m.group(0) + BANNER, text, count=1)
+
+
+def self_check(out: Path) -> list[str]:
+    dead: list[str] = []
+    checked = 0
+    for html in sorted(out.rglob("*.html")):
+        text = html.read_text(encoding="utf-8", errors="ignore")
+        urls = [m.group(1) for m in re.finditer(r'\b(?:href|src|action|poster)="([^"]*)"', text)]
+        urls += [e.strip().split()[0] for m in SRCSET_RE.finditer(text)
+                 for e in m.group(1).split(",") if e.strip()]
+        page_dir = html.parent
+        for url in urls:
+            if url.startswith(("http://", "https://", "mailto:", "tel:", "#", "//", "data:")):
+                continue
+            checked += 1
+            target = url.split("#", 1)[0].split("?", 1)[0]
+            if not target:
+                continue
+            resolved = (page_dir / target)
+            if resolved.is_dir():
+                resolved = resolved / "index.html"
+            if not resolved.exists():
+                dead.append(f"{html.relative_to(out)} -> {url}")
+    return dead if dead else checked  # type: ignore[return-value]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(ROOT / "_site"))
+    ap.add_argument("--base-url", default=os.environ.get("PAGES_BASE_URL", DEFAULT_BASE))
+    args = ap.parse_args()
+    out = Path(args.out)
+    base = args.base_url.rstrip("/")
+
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+
+    # Assets (with /assets/ references rewritten per-file).
+    src_assets = FRONTEND / "assets"
+    for src in src_assets.rglob("*"):
+        if src.is_dir():
+            continue
+        dst = out / "assets" / src.relative_to(src_assets)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.suffix.lower() in {".css", ".js", ".webmanifest"}:
+            text = src.read_text(encoding="utf-8", errors="ignore")
+            file_dir = dst.parent.relative_to(out).as_posix()
+            dst.write_text(rewrite_asset_text(text, file_dir), encoding="utf-8")
+        else:
+            shutil.copy2(src, dst)
+
+    dictionary = json.loads((src_assets / "i18n" / "bn-mix.json").read_text(encoding="utf-8"))
+
+    pages = [
+        (FRONTEND / "landing.html", out / "index.html", False),
+        (FRONTEND / "templates.html", out / "templates.html", False),
+        (FRONTEND / "index.html", out / "app" / "index.html", True),
+        (FRONTEND / "index.html", out / "app.html", True),
+    ]
+    for name in ("about", "contact", "terms", "privacy", "refund", "cookies"):
+        pages.append((FRONTEND / "pages" / f"{name}.html", out / f"{name}.html", name == "contact"))
+    pages.append((FRONTEND / "pages" / "404.html", out / "404.html", False))
+
+    for src, dst, banner in pages:
+        text = src.read_text(encoding="utf-8")
+        text = fill_placeholders(text, base)
+        text = inline_i18n(text, dictionary)
+        page_dir = dst.parent.relative_to(out).as_posix()
+        if page_dir == ".":
+            page_dir = ""
+        text = rewrite_html(text, page_dir)
+        if banner:
+            text = add_banner(text)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(text, encoding="utf-8")
+
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+    (out / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nDisallow: /app/\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
+    paths = ["/", "/templates.html", "/about.html", "/contact.html",
+             "/terms.html", "/privacy.html", "/refund.html", "/cookies.html"]
+    (out / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"<url><loc>{base}{p}</loc></url>\n" for p in paths) + "</urlset>\n",
+        encoding="utf-8")
+
+    result = self_check(out)
+    if isinstance(result, list):
+        print(f"PAGES BUILD FAILED: {len(result)} dead link(s)/asset(s):")
+        for d in result:
+            print("  DEAD:", d)
+        return 1
+    total = sum(1 for _ in out.rglob("*") if _.is_file())
+    print(f"Pages build OK: {total} files in {out} "
+          f"(base {base}, {result} local links checked, 0 dead)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

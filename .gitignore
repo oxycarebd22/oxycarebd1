@@ -12,3 +12,6 @@ backups/
 *.bak
 start.log
 _tmp_full.txt
+
+# GitHub Pages build output (scripts/build_pages.py)
+_site/
