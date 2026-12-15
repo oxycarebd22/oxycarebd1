@@ -97,10 +97,26 @@ def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
     assert "content" in {c["name"] for c in inspect(engine).get_columns("sites")}
     assert "logo_image_id" in {c["name"] for c in inspect(engine).get_columns("sites")}
     assert "period" in {c["name"] for c in inspect(engine).get_columns("subscriptions")}
+    ticket_fks = inspect(engine).get_foreign_keys("tickets")
+    assert any(
+        fk["constrained_columns"] == ["assignee_id"]
+        and fk["referred_table"] == "users"
+        and fk["referred_columns"] == ["id"]
+        for fk in ticket_fks
+    )
     downgrade_to(engine, "-1", database_url=url)
     names_after_down = set(inspect(engine).get_table_names())
-    # Head is now 0014_yearly_billing_site_logo: first step down drops the
-    # Phase 4.4 period columns + Phase 4.6 logo column only.
+    # Head is now 0014_yearly_billing_site_logo: the first step down removes
+    # only the ticket-assignee foreign key.
+    assert not any(
+        fk["constrained_columns"] == ["assignee_id"]
+        for fk in inspect(engine).get_foreign_keys("tickets")
+    )
+    assert "logo_image_id" in {c["name"] for c in inspect(engine).get_columns("sites")}
+    assert "period" in {c["name"] for c in inspect(engine).get_columns("subscriptions")}
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
+    # Head is now 0013_lead_messages: this step removes the period and logo columns.
     assert "logo_image_id" not in {c["name"] for c in inspect(engine).get_columns("sites")}
     assert "period" not in {c["name"] for c in inspect(engine).get_columns("subscriptions")}
     assert "period" not in {c["name"] for c in inspect(engine).get_columns("payment_orders")}
