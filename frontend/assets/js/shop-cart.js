@@ -14,11 +14,13 @@
     address: "ঠিকানা", delivery: "Home Delivery", pickup: "দোকান থেকে নিন", place: "Order করুন",
     sending: "পাঠানো হচ্ছে…", failed: "Order পাঠানো যায়নি — আবার চেষ্টা করুন।",
     done: "Order হয়ে গেছে!", code: "আপনার Order Code", total: "সর্বমোট",
+    discount: "Discount code (optional)", discountApplied: "Discount",
   } : {
     cart: "Cart", empty: "Your cart is empty — add a product first.", name: "Your name", phone: "Phone number",
     address: "Address", delivery: "Home delivery", pickup: "Pickup from shop", place: "Place order",
     sending: "Sending…", failed: "Could not place the order — please try again.",
     done: "Order placed!", code: "Your order code", total: "Total",
+    discount: "Discount code (optional)", discountApplied: "Discount",
   };
   var KEY = "oxy_cart_" + SUB;
 
@@ -77,6 +79,7 @@
     var nameI = document.createElement("input"); nameI.required = true; nameI.maxLength = 120; nameI.autocomplete = "name";
     var phoneI = document.createElement("input"); phoneI.required = true; phoneI.maxLength = 25; phoneI.autocomplete = "tel"; phoneI.inputMode = "tel";
     var addrI = document.createElement("textarea"); addrI.rows = 2; addrI.maxLength = 500;
+    var codeI = document.createElement("input"); codeI.maxLength = 40; codeI.autocomplete = "off";
     var typeSel = document.createElement("select");
     [ ["delivery", L.delivery], ["pickup", L.pickup] ].forEach(function (opt) {
       var o = document.createElement("option");
@@ -93,6 +96,7 @@
     form.appendChild(field(L.phone, phoneI));
     form.appendChild(field(L.address, addrI));
     form.appendChild(field(L.delivery + " / " + L.pickup, typeSel));
+    form.appendChild(field(L.discount, codeI));
     form.appendChild(submit);
     form.appendChild(status);
     form.addEventListener("submit", function (e) {
@@ -107,6 +111,7 @@
           customer_phone: phoneI.value.trim(),
           customer_address: addrI.value.trim(),
           delivery_type: typeSel.value,
+          discount_code: codeI.value.trim(),
           items: load(),
         }),
       }).then(function (r) {
@@ -122,6 +127,9 @@
         form.replaceChildren();
         form.appendChild(textEl("p", L.done));
         form.appendChild(textEl("p", L.code + ": " + res.body.public_code));
+        if (res.body.discount_bdt) {
+          form.appendChild(textEl("p", L.discountApplied + ": -৳" + Number(res.body.discount_bdt || 0).toLocaleString()));
+        }
         form.appendChild(textEl("p", L.total + ": ৳" + Number(res.body.total_bdt || 0).toLocaleString()));
       }).catch(function () {
         submit.disabled = false;

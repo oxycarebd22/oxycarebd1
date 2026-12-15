@@ -94,8 +94,11 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `POST /api/payments/webhook/stripe` — Stripe Webhook
 - `GET /api/plans` — List Plans
 - `GET /api/public/sites/{subdomain}/collections` — Public Collections
+- `GET /api/public/sites/{subdomain}/discounts/{code}` — Resolve Public Discount
 - `POST /api/public/sites/{subdomain}/orders` — Public Create Order
 - `GET /api/public/sites/{subdomain}/orders/{code}` — Public Order Lookup
+- `GET /api/public/sites/{subdomain}/posts` — Public Posts
+- `GET /api/public/sites/{subdomain}/posts/{slug}` — Public Post
 - `GET /api/public/sites/{subdomain}/products` — Public Products
 - `GET /api/sites` — My Sites
 - `POST /api/sites` — Create Site
@@ -109,6 +112,10 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `POST /api/sites/{site_id}/collections/{collection_id}/products` — Assign Product
 - `DELETE /api/sites/{site_id}/collections/{collection_id}/products/{product_id}` — Unassign Product
 - `POST /api/sites/{site_id}/content/initialize` — Initialize Site Content
+- `GET /api/sites/{site_id}/discounts` — List Discounts
+- `POST /api/sites/{site_id}/discounts` — Create Discount
+- `DELETE /api/sites/{site_id}/discounts/{discount_id}` — Delete Discount
+- `PUT /api/sites/{site_id}/discounts/{discount_id}` — Update Discount
 - `GET /api/sites/{site_id}/domains` — List Domains
 - `POST /api/sites/{site_id}/domains` — Add Domain
 - `DELETE /api/sites/{site_id}/domains/{domain_id}` — Delete Domain
@@ -122,6 +129,11 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/sites/{site_id}/orders` — List Orders
 - `GET /api/sites/{site_id}/orders/{order_id}` — Get Order
 - `PUT /api/sites/{site_id}/orders/{order_id}/status` — Set Order Status
+- `GET /api/sites/{site_id}/posts` — List Posts
+- `POST /api/sites/{site_id}/posts` — Create Post
+- `DELETE /api/sites/{site_id}/posts/{post_id}` — Delete Post
+- `GET /api/sites/{site_id}/posts/{post_id}` — Get One Post
+- `PUT /api/sites/{site_id}/posts/{post_id}` — Update Post
 - `POST /api/sites/{site_id}/preview` — Preview Site
 - `GET /api/sites/{site_id}/preview/{token}` — Preview Frame
 - `GET /api/sites/{site_id}/products` — List Products

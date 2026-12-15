@@ -320,9 +320,9 @@ def _ld_script(obj) -> str:
     import json as _json
 
     def one(o):
-        return ('<script type="application/ld+json">'
-                + _json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
-                + "</script>")
+        payload = _json.dumps(o, ensure_ascii=False)
+        payload = payload.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+        return '<script type="application/ld+json">' + payload + "</script>"
 
     if isinstance(obj, list):
         return "".join(one(o) for o in obj if o)
