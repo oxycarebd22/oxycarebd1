@@ -1,7 +1,0 @@
-OxyCare BD pre-UI/UX-upgrade backup
-Date: 2026-12-15
-Branch: feature/redesign-bilingual
-HEAD: 091c2b01cf66e5e8e1d56cca44d37971a9fcfe3b
-DB SHA256: b6b90ddd4f6f093631c42093e3393c26b5fc4203ef32f48363761c519084a656
-Contents: frontend/, backend/app/, backend/alembic/, oxycarebd.db, published_sites/
-Restore: copy frontend + backend/app back; replace backend/oxycarebd.db; restart server (app auto-migrates + backs up SQLite on startup).
