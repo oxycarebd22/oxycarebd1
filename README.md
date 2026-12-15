@@ -51,39 +51,58 @@ Key variables (see `.env.example` for all): `DATABASE_URL`, `BASE_DOMAIN`,
 Existing databases are migrated on startup by `backend/app/migrations.py`
 (adds missing columns, backfills plan USD prices: Pro $9.00, Business $25.00).
 
-## What is implemented
+## What is implemented (v2.0.0)
 
-- Auth (register/login/JWT), roles `user | employee | admin | super_admin`
-- Sites: create → edit (title/hero/color/template/hero image) → **publish**
-  (4 distinct templates: Business, Portfolio, Shop, Landing) → served at
-  `/site/<subdomain>/`, in the site's language (Banglish/English versions)
-- Plans: Free ৳0 / Pro ৳499 ($9.00) / Business ৳1,499 ($25.00), monthly
-- Payments: manual (bKash/Nagad/bank, admin verifies) and online —
-  **SSLCommerz = BDT only, Stripe = USD only (enforced server-side)** — plus invoices
-- Media library (images ≤ 5 MB), support tickets with staff replies
-- Admin panel (users, payments queue, contact messages, employees) + staff views
+- Auth with rotating refresh sessions, email verification/reset, TOTP 2FA
+  (required for admins in production), lockout + rate limiting, roles
+  `user | employee | admin | super_admin`, append-only audit log
+- Sites: create → draft editor with **live preview** → publish (4 templates:
+  Business, Portfolio, Shop, Landing), versions + rollback, soft delete +
+  restore, served at `/site/<subdomain>/` (or subdomain routing when flagged)
+  in Banglish/English
+- Plans enforced (site counts + storage quotas): Free ৳0 / Pro ৳499 ($9.00) /
+  Business ৳1,499 ($25.00), monthly; unified invoices (`OXY-YYYY-000001`)
+- Payments: manual (bKash/Nagad/bank, admin verifies/rejects with reason,
+  verify creates subscription + invoice) and online —
+  **SSLCommerz = BDT only, Stripe = USD only (enforced server-side)**
+- Media library: random public URLs, magic-byte validation, Pillow
+  re-encode (EXIF strip), thumbnails, alt text, quotas
+- Support tickets v2 (user replies, internal notes, assignee, canned
+  replies, SLA first-response), notifications, announcements, activity feed
+- Dashboards: user overview, staff queue, admin analytics (MRR/revenue/
+  conversion/churn/funnel per currency), users/plans/payments with
+  reconciliation, audit log, system health — all from real data
 - Public pages: `/about`, `/contact` (working form), `/terms`, `/privacy`,
-  `/refund`, `/cookies` (drafts — lawyer review required before launch)
+  `/refund`, `/cookies` (drafts — lawyer review required before launch),
+  plus `/sitemap.xml` and `/robots.txt`
 - Auto-translation of customer site text with glossary-term protection and caching
   (provider is `none` by default; failures never block publishing)
 
-Honest limits: plan limits are displayed but not enforced, there is no yearly
-billing, no recurring auto-renewal, custom domains, email verification, or
-password reset yet.
+Honest limits: no yearly billing, no recurring auto-renewal at the gateway,
+no custom domains, no refunds/proration — see Upgrade V2 §10.
 
 ## Tests
 
-62 tests: auth/publish flow, payments + currency matrix, migrations/backfill,
-config guard, editor/media, i18n negotiation, Banglish quality gates,
-translation protection/cache/timeouts, template distinctness, and the
-zero-dead-controls frontend audit. Screenshots (360/768/1280 px, Banglish/English,
-light/dark) are in `docs/screenshots/`.
+116 tests (`pytest backend/tests -q`): the original 62 (auth/publish flow,
+payments + currency matrix, migrations/backfill, config guard, editor/media,
+i18n negotiation, Banglish gates, translation protection, templates,
+zero-dead-controls audit) plus Waves 1–6 coverage (app factory/Alembic,
+Security Lab regressions, invoices/scheduler/analytics/drafts, UI/perf/
+contrast, permission matrix, subdomain routing, Playwright e2e).
+Screenshots (360/768/1280 px, Banglish/English, light/dark) are in
+`docs/screenshots/v2/`. Quality gates per wave: pytest ×2 (shuffled +
+fixed), `ruff check`, `scripts/check_banglish.py`, `scripts/check_links.py`,
+`scripts/check_contrast.py`. See `docs/UPGRADE_PROGRESS.md`.
 
 ## Layout
 
-- `backend/app/` — `main.py` (API + serving), `config.py`, `models.py`,
-  `migrations.py`, `render.py` (4 templates), `i18n.py`, `translate.py`, `security.py`
-- `frontend/` — `landing.html` (homepage), `index.html` (panel), `pages/`,
-  `assets/css|js|i18n|fonts` (fonts are bundled locally, no Google Fonts)
-- `scripts/` — `check_banglish.py`, `check_links.py`
+- `backend/app/` — `main.py` (app factory), `routers/`, `services/`,
+  `config.py`, `models.py`, `render.py` (4 templates), `i18n.py`,
+  `translate.py`, `security.py`; Alembic in `backend/alembic/`
+- `frontend/` — `landing.html` (homepage), `index.html` (panel shell),
+  `pages/`, `assets/js/panel/` (ES modules + `routes.json`),
+  `assets/css|i18n|fonts` (fonts are bundled locally, no Google Fonts)
+- `scripts/` — quality gates, `seed_demo.py`, `load_smoke.py`, `dev.ps1`
 - `_archive/` — retired files (old root database)
+- Docs: `docs/ARCHITECTURE.md`, `API.md`, `SECURITY.md`, `SECURITY_LAB.md`,
+  `RUNBOOK.md`, `ERROR_CODES.md`, `API_CHANGELOG.md`, `DECISIONS.md`

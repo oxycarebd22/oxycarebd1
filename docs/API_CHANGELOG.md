@@ -37,6 +37,25 @@
   (`new|read|replied|archived`); new messages notify admins.
 - **Analytics:** `GET /api/sites/{id}/stats?range=7d|30d|90d`.
 
+## Wave 4–6 (UI v2 + dashboards + release)
+- Panel frontend is now ES modules with a `routes.json`-driven hash router
+  (no API changes to existing endpoints except the additions below).
+- `PUT /api/media/{id}` (alt text), `GET /api/payments/manual-orders/{id}`.
+- Site preview: `POST /api/sites/{id}/preview` also returns `preview_url`
+  (tokenised frame render for the editor iframe).
+- Admin: `GET /api/admin/analytics/overview`, user filters (`q/role/status/
+  plan_id/sort/order`) + envelope pagination, `GET /api/admin/users/{id}`,
+  `POST .../force-password-reset`, admin session list/revoke,
+  `PUT /api/admin/plans/{id}`, `POST .../archive`,
+  `GET /api/admin/reconciliation` (+ `POST .../note`),
+  `GET /api/admin/system`, `POST /api/admin/system/test-email`,
+  `GET /api/admin/exports/users.csv|invoices.csv`.
+- Public: `GET /templates/{template}/preview`, `GET /sitemap.xml`,
+  `GET /robots.txt`, dev-only `GET /api/dev/outbox` (404 in production).
+- `SITE_ROUTING=subdomain` (feature-flagged): `{sub}.{BASE_DOMAIN}` serving
+  + subdomain `site.url` values.
+- Production: `/docs`, `/redoc`, `/openapi.json` disabled.
+
 ## Wave 2 (security — includes intentional breaking changes)
 - **Sessions (D4):** login/register now return a 15-minute access token in
   `token` (same field) and set an HttpOnly `oxy_rt` refresh cookie

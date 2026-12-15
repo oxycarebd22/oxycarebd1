@@ -27,6 +27,7 @@ PUBLIC = {
     ("get", "/site/{subdomain}/"), ("get", "/site/{subdomain}"),
     ("get", "/media/{public_id}"), ("get", "/templates/{template}/preview"),
     ("get", "/sitemap.xml"), ("get", "/robots.txt"),
+    ("get", "/api/dev/outbox"),  # dev-only test hook; 404 in production (asserted below)
 }
 
 ADMIN_PREFIXES = ("/api/admin/", "/api/employee/")
@@ -101,6 +102,7 @@ def test_production_hides_api_docs(make_client, isolated_settings):
     client, _app = make_client(prod)
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+    assert client.get("/api/dev/outbox").status_code == 404
 
 
 def test_seed_demo_populates_and_is_idempotent(make_client):

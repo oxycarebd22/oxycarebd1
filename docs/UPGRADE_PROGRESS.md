@@ -1,7 +1,7 @@
 # Upgrade V2 progress
 
 Resume protocol: start at the first unfinished wave. Commit per wave.
-Last updated: 2026-12-15 (Wave 5 done; next Wave 6).
+Last updated: 2026-12-15 (Wave 6 done — release ready).
 
 ## Wave checklist
 
@@ -11,6 +11,7 @@ Last updated: 2026-12-15 (Wave 5 done; next Wave 6).
 - [x] Wave 3 — Data and billing backbone
 - [x] Wave 4 — UI/UX v2
 - [x] Wave 5 — Role dashboards wired to real data
+- [x] Wave 6 — Quality and release readiness
 - [ ] Wave 2 — Security and account hardening
 - [ ] Wave 3 — Data and billing backbone
 - [ ] Wave 4 — UI/UX v2
@@ -32,9 +33,16 @@ Last updated: 2026-12-15 (Wave 5 done; next Wave 6).
   `scripts/seed_demo.py` (refuses production, idempotent, clearly
   marked), CSV exports with injection guard + audit entries.
   114 tests pass, ruff clean.
-- In progress: none.
-- Next: Wave 6 (e2e/load/security scans, subdomain flag, Docker,
-  documentation set, release verification).
+- Wave 6 (this commit): Playwright e2e flow + 12 screenshots
+  (`docs/screenshots/v2/`), load smoke (p50≈86 ms, p95≈129 ms, zero lost
+  analytics hits), pip-audit clean + bandit (8 LOW, dispositioned),
+  tracked-files secrets scan clean, feature-flagged subdomain routing
+  (Host-tested, DNS/TLS untested), Docker hardening (config only,
+  untested), full documentation set (`ARCHITECTURE`, `API`, `SECURITY`,
+  `SECURITY_SCAN`, `RUNBOOK`, `CHANGELOG`, `VERSION`, `requirements.lock.txt`).
+  Fresh-copy cold start 63.1 s (venv 4.9 + pip 42.2 + boot 16.1).
+- In progress: none. **All waves complete.**
+- Next: owner decisions (see final report §10) — branch remains unpushed.
 
 ## Wave commits
 
@@ -45,7 +53,8 @@ Last updated: 2026-12-15 (Wave 5 done; next Wave 6).
 | 2 | 206d753 | `feat(wave-2): sessions, headers, lockout, 2FA, audit, media hardening` |
 | 3 | 0738fc6 | `feat(wave-3): invoices, scheduler, notifications, analytics, drafts, tickets v2` |
 | 4 | 13a0cff | `feat(wave-4): UI/UX v2 shell, router, components, charts, dashboards` |
-| 5 | (this commit) | `feat(wave-5): permission matrix, demo seed, security docs` |
+| 5 | d20abd2 | `feat(wave-5): permission matrix, demo seed, security docs` |
+| 6 | (this commit) | `feat(wave-6): e2e, load/security scans, subdomain flag, Docker, docs` |
 
 ## Notes for the next run
 

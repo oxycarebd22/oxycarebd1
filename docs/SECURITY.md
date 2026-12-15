@@ -57,5 +57,6 @@ Public by design (no token):
 | `GET /site/<sub>/`, `GET /media/<public_id>`, `GET /templates/<tpl>/preview` | Published/customer content addressed by unguessable public ids |
 | `GET /sitemap.xml`, `/robots.txt`, `/assets/*` | Static public assets |
 | `/docs`, `/redoc`, `/openapi.json` | Development only (disabled in production) |
+| `GET /api/dev/outbox` | Development/e2e test hook only; returns 404 when `APP_ENV=production` |
 
 Everything else returns `401` without a token and `403` for the wrong role.

@@ -12,8 +12,11 @@ def user_out(u: User):
 
 
 def site_out(s: Site):
-    # The URL the server actually serves (no unimplemented subdomain routing).
-    url = f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/site/{s.subdomain}/"
+    # Wave 6.4: subdomain routing is feature-flagged (SITE_ROUTING=subdomain).
+    if getattr(config, "SITE_ROUTING", "path") == "subdomain":
+        url = f"{config.PUBLIC_SCHEME}://{s.subdomain}.{config.BASE_DOMAIN}/"
+    else:
+        url = f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/site/{s.subdomain}/"
     import json as _json
 
     try:

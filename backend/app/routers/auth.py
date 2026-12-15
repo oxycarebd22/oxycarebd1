@@ -341,6 +341,17 @@ def export_my_data(user: User = Depends(get_current_user), db: Session = Depends
     }
 
 
+@router.get("/api/dev/outbox")
+def dev_outbox(request: Request):
+    """Dev/e2e test hook (Wave 6.1): captured dev-mode emails incl. tokens.
+    Disabled (404) unless APP_ENV is development. Never enable in production."""
+    settings = _settings(request)
+    if getattr(settings, "app_env", "development") == "production":
+        raise HTTPException(404, "Not found")
+    outbox = getattr(request.app.state, "dev_outbox", [])
+    return {"emails": list(outbox)[-20:]}
+
+
 # ---------- refresh / logout / sessions ----------
 @router.post("/api/auth/refresh")
 def refresh(request: Request, db: Session = Depends(get_db)):

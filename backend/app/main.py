@@ -17,7 +17,7 @@ from .database import make_engine, make_session_factory
 from .deps import enforce_token_policy
 from .errors import envelope
 from .models import Plan, User, utcnow  # noqa: F401  (utcnow re-exported for tests)
-from .security_headers import SecurityMiddleware
+from .security_headers import SecurityMiddleware, SubdomainMiddleware
 from .services.billing import format_amount  # noqa: F401  (re-exported for tests)
 from .services.security_ops import RateLimiter
 
@@ -89,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application.add_middleware(_RequestIdMiddleware)
     application.add_middleware(SecurityMiddleware)
+    application.add_middleware(SubdomainMiddleware)
 
     @application.exception_handler(StarletteHTTPException)
     async def _http_handler(request: Request, exc: StarletteHTTPException):

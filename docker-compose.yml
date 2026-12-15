@@ -1,27 +1,37 @@
-# Production skeleton — NOT yet tested (no Docker in dev sandbox).
-# Usage on server: cp .env.example .env  (fill secrets)  &&  docker compose up -d --build
+# Production skeleton — config only, UNTESTED here (no Docker in dev sandbox).
+# Usage on server: cp .env.example .env  (fill secrets, set POSTGRES_PASSWORD)
+#                  &&  docker compose up -d --build
+# AUTO_MIGRATE=true lets the app run Alembic migrations on startup (default
+# for SQLite; set explicitly for Postgres, see docs/RUNBOOK.md).
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: oxycarebd
       POSTGRES_USER: oxycarebd
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-strong}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
     volumes:
       - db_data:/var/lib/postgresql/data
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oxycarebd -d oxycarebd"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   app:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://oxycarebd:${POSTGRES_PASSWORD:-change-me-strong}@db:5432/oxycarebd
+      DATABASE_URL: postgresql+psycopg://oxycarebd:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@db:5432/oxycarebd
       PUBLISH_DIR: /app/published_sites
+      AUTO_MIGRATE: "true"
     volumes:
       - published_sites:/app/published_sites
     restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   caddy:
     image: caddy:2-alpine

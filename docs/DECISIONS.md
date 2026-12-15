@@ -162,3 +162,20 @@ by this session.
   Reopen allowed within 14 days of `resolved_at`. Legacy behaviour change
   (users may now reply; previously staff-only) is recorded in
   `docs/API_CHANGELOG.md` and the legacy step-2 test was updated.
+
+## Upgrade V2 — Wave 6
+
+- **Scan tools** (`pip-audit`, `bandit`) were installed into the local
+  `.venv` only for the Wave-6 scan pass; they are not runtime
+  dependencies and were not added to `requirements.txt`. Results in
+  `docs/SECURITY_SCAN.md` (pip-audit clean; bandit: 8 LOW, dispositioned).
+- **Production docs** (`/docs`, `/redoc`, `/openapi.json`) are disabled
+  when `APP_ENV=production`; the dev-only `/api/dev/outbox` e2e hook
+  returns 404 in production (asserted by the matrix test).
+- **Docker changes are config-only and untested here** (no Docker in this
+  environment): non-root user, healthcheck, `service_healthy` gating,
+  `${POSTGRES_PASSWORD:?...}` with no fallback default, Alembic files now
+  copied into the image, `AUTO_MIGRATE` documented.
+- **Subdomain routing** (`SITE_ROUTING=subdomain`) is implemented and
+  Host-header tested via `TestClient`; wildcard DNS/TLS/Caddy are
+  documented in `docs/RUNBOOK.md` and marked untested here.

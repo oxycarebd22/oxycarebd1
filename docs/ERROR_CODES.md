@@ -33,3 +33,24 @@ fall back to the English `detail`. Source of truth: `backend/app/errors.py`
 | `bad_gateway` | 502 | Upstream payment gateway failed |
 | `gateway_not_configured` | 503 | Gateway keys not configured |
 | `not_configured` | 503 | Stripe webhook secret not configured |
+
+## Wave 2–3 codes (added with the security/data waves)
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `weak_password` | 422 | Password policy failure (common, too short, contains email name) |
+| `invalid_mfa_code` / `invalid_mfa_challenge` | 401 | Bad/expired second-factor step |
+| `mfa_not_enrolled` / `mfa_enroll_only` | 400/403 | 2FA must be enrolled before this route |
+| `fresh_auth_required` | 403 | Sensitive admin action needs auth within 10 minutes |
+| `password_change_required` | 403 | Bootstrap default password must be changed first |
+| `cannot_suspend_self` / `cannot_demote_self` | 403 | Admins cannot suspend/demote themselves |
+| `last_super_admin` | 400 | The last active super admin cannot be removed/suspended |
+| `email_not_verified` | 403 | Verify email before publishing or paying |
+| `plan_limit_sites` / `plan_limit_storage` | 403 | Plan quota reached (params: limit, used, plan) |
+| `invalid_image` / `image_too_large` | 422 | Upload failed magic-byte/Pillow validation |
+| `invalid_origin` | 403 | Refresh/logout Origin check failed |
+| `txn_required` / `duplicate_txn` | 422/409 | Manual-payment transaction id missing/duplicate |
+| `reason_required` / `already_verified` | 422/409 | Reject reason missing / order already verified |
+| `ticket_closed` / `ticket_not_resolved` / `reopen_expired` | 409/409/403 | Ticket state guards |
+| `invalid_assignee` / `unknown_category` / `unknown_priority` | 422 | Ticket field validation |
+| `restore_expired` / `not_deleted` | 410/400 | Soft-delete restore guards |

@@ -95,3 +95,14 @@ gzip, but it was a single blocking script with no lazy views; the Wave-4
 shell loads only the 12.9 KB gzip core up front and lazy-loads each view
 module on navigation. Fonts are preloaded for critical weights via
 `fonts.css` with `font-display: swap` (bundled woff2, unchanged).
+
+## Wave 6 measurements
+
+- **Fresh-copy cold start** (clean temp copy, launcher steps timed):
+  venv creation 4.9 s + `pip install -r backend/requirements.txt` 42.2 s +
+  boot-to-healthy (`/api/health` 200) 16.1 s = **63.1 s total**
+  (Wave 0 baseline report: 126.7 s unsplit).
+- **Load smoke** (`scripts/load_smoke.py`, re-run at Wave 6): 50 concurrent
+  in-process requests over `/`, `/app`, `/api/health`, `/site/<sub>/`,
+  `/api/plans` → 50×200, p50 ≈ 86 ms, p95 ≈ 129 ms; analytics flush lost
+  0 of 10 site hits; no SQLite lock failures.

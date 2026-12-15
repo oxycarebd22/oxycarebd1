@@ -244,6 +244,7 @@ class Settings:
         mod.PADDLE_API_KEY = self.paddle_api_key
         mod.PADDLE_WEBHOOK_SECRET = self.paddle_webhook_secret
         mod.PADDLE_SANDBOX = self.paddle_sandbox
+        mod.SITE_ROUTING = self.site_routing
 
     def ensure_dirs(self) -> None:
         Path(self.publish_dir).mkdir(parents=True, exist_ok=True)

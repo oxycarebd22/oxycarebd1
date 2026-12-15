@@ -1,3 +1,8 @@
+[tool.pytest.ini_options]
+markers = [
+    "e2e: end-to-end browser tests (skipped when Playwright/browser unavailable)",
+]
+
 [tool.ruff]
 line-length = 120
 target-version = "py312"

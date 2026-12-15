@@ -15,6 +15,26 @@ GENERATED_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' d
 API_CSP = "default-src 'none'; frame-ancestors 'none'"
 
 
+class SubdomainMiddleware(BaseHTTPMiddleware):
+    """Wave 6.4 (feature-flagged): serve {sub}.{BASE_DOMAIN} from the same
+    publish store. Untested with real DNS/TLS here (see docs/RUNBOOK.md)."""
+
+    async def dispatch(self, request: Request, call_next):
+        settings = getattr(request.app.state, "settings", None)
+        if settings is not None and getattr(settings, "site_routing", "path") == "subdomain":
+            host = (request.headers.get("host") or "").split(":")[0]
+            domain = (settings.base_domain or "").split(":")[0]
+            suffix = "." + domain
+            if domain and host.endswith(suffix):
+                sub = host[: -len(suffix)]
+                if sub and "." not in sub:
+                    path = request.url.path or "/"
+                    new_path = f"/site/{sub}" + (path if path.startswith("/") else "/" + path)
+                    request.scope["path"] = new_path
+                    request.scope["raw_path"] = new_path.encode()
+        return await call_next(request)
+
+
 class SecurityMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         settings = getattr(request.app.state, "settings", None)

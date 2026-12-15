@@ -63,6 +63,7 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/canned-replies` — List Canned
 - `POST /api/contact` — Public Contact
 - `GET /api/debug/connections` — Debug Connections
+- `GET /api/dev/outbox` — Dev Outbox
 - `GET /api/employee/dashboard` — Employee Dashboard
 - `GET /api/employee/users` — Employee Users
 - `GET /api/health` — Health
