@@ -44,7 +44,8 @@ services:
       - caddy_data:/data
     restart: unless-stopped
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 
 volumes:
   db_data:

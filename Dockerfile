@@ -1,5 +1,5 @@
 # OxyCare BD — app image (see docker-compose.yml for the full stack).
-FROM python:3-slim
+FROM python:3.12-slim
 
 EXPOSE 8000
 
@@ -16,8 +16,13 @@ RUN python -m pip install --no-cache-dir -r backend/requirements.txt gunicorn==2
 COPY . /app
 
 # Creates a non-root user with an explicit UID and adds permission to access the /app folder
-RUN adduser -u 5678 --disabled-password --gecos "" appuser && chown -R appuser /app
+RUN adduser -u 5678 --disabled-password --gecos "" appuser \
+    && mkdir -p /app/published_sites \
+    && chown -R appuser /app
 USER appuser
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD python -c "import json,urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3))['database']=='ok'"
 
 # Real entrypoint (scripts.gen_api_docs:app only regenerates docs at import)
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "-k", "uvicorn.workers.UvicornWorker", "app.main:app"]

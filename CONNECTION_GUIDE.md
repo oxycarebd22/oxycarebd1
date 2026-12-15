@@ -14,7 +14,9 @@ Caddy/Nginx (SSL auto) ──► FastAPI backend (this repo)
                               ├──► published_sites storage            ← publish engine writes HTML here
                               ├──► SMTP email service                 ← verification, receipts, expiry
                               └──► Payment gateway (Phase 2)          ← SSLCommerz (BDT) / Stripe (USD)
-GitHub ──► (push code) ──► Server pulls + deploys (Docker)
+GitHub ──► (push code) ──► GitHub Actions (CI + Pages + container image)
+                                      │
+                                      └── operator deploys Docker on VPS
 Domain DNS ──► *.yourdomain.com ──► server IP (published user sites)
 ```
 
@@ -39,10 +41,10 @@ Domain DNS ──► *.yourdomain.com ──► server IP (published user sites)
 
 ## Step-by-step: connect each thing (in this order)
 
-### Step 1 — GitHub (code connection) — YOU do, 5 min
-1. github.com → New repository → name it `oxycarebd` → **Create (empty, no README)**.
-2. Tell me the repo URL (e.g. `https://github.com/yourname/oxycarebd.git`). Do **not** send any token/password.
-3. I add it as remote, push the skeleton, and from then every build step is pushed + versioned.
+### Step 1 — GitHub (code connection) — already set up
+1. The repository is `oxycarebd22/oxycarebd1`; its GitHub Pages preview is live at `https://oxycarebd22.github.io/oxycarebd1/`.
+2. Pushes to `main` run CI, publish the static Pages preview, and build/publish the container image. They do **not** automatically deploy the full app to a VPS.
+3. Keep access tokens and passwords out of chat and source control. Configure production secrets only on the server.
 
 ### Step 2 — Domain (your brand)
 1. Buy domain at any registrar (e.g. Porkbun/Cloudflare/Namecheap) — e.g. `oxycarebd.com`.
@@ -54,7 +56,10 @@ Domain DNS ──► *.yourdomain.com ──► server IP (published user sites)
 3. `docker compose up -d` starts: app + PostgreSQL + Caddy (auto SSL).
 
 ### Step 4 — Server `.env` (all secrets, typed by YOU on server)
-Copy `.env.example` → `.env`, set: strong `JWT_SECRET`, `DATABASE_URL` (compose fills this), your admin email/password, `BASE_DOMAIN=yourdomain.com`, SMTP keys (Step 5).
+Copy `.env.example` → `.env`, set: strong `JWT_SECRET`, required
+`POSTGRES_PASSWORD` (long random URL-safe value; Compose builds `DATABASE_URL`),
+your admin email/password, `BASE_DOMAIN=yourdomain.com`, and SMTP keys
+(Step 5).
 
 ### Step 5 — Email (SMTP)
 Provider options: Resend, Amazon SES, or your domain mailbox SMTP. Create account → get SMTP host/user/pass → put in server `.env` → restart. Until then app runs in dev mode (no mails sent, nothing breaks).

@@ -1,7 +1,7 @@
 # OxyCare BD — Master Project Report
 
 **Assessment date:** 2026-12-16  
-**Repository snapshot assessed:** `main` at `9f78c43` (`docs: update GITHUB_PAGES.md with project path and static preview details`)  
+**Baseline repository snapshot assessed:** `main` at `9f78c43` (`docs: update GITHUB_PAGES.md with project path and static preview details`); follow-up fixes and validation are recorded below.
 **Scope:** Current source, manifests, migrations, deployment files, selected architecture/status documentation, local database schema metadata, and local lint/test/Pages/PostgreSQL checks.
 **Purpose:** Explain what the project is, how its parts connect, what is implemented, what is proven, and what remains uncertain or incomplete.
 
