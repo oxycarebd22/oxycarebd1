@@ -78,9 +78,17 @@ The app rewrites `{sub}.example.com/...` to `/site/{sub}/...` internally
 and `site_out` URLs use the subdomain form. Wildcard TLS certificates
 (e.g. DNS-01 via your provider) are the operator's responsibility.
 
-## Docker (config only — untested in this environment)
+## Docker
+
+The app image is build- and run-tested (bare `docker run` with
+`JWT_SECRET`/`BOOTSTRAP_ADMIN_PASSWORD`/`DATABASE_URL` env boots healthy,
+serves `/`, `/app`, and admin login; the image `HEALTHCHECK` reports
+healthy). The full compose stack (Postgres + Caddy) is config-only and
+has not been run here:
 
 `docker compose up -d --build` after setting `POSTGRES_PASSWORD` in
 `.env` (compose refuses to start without it). The app image runs as
 `appuser`, healthchecks `/api/health`, and waits for a healthy Postgres
 (`service_healthy`). `AUTO_MIGRATE=true` is set for the app service.
+The Dockerfile pins `PUBLISH_DIR=/app/published_sites` so a bare
+`docker run` (no compose env) also works.

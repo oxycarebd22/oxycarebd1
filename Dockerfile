@@ -9,6 +9,9 @@ COPY frontend ./frontend
 # published_sites is a mounted volume in production (see docker-compose.yml)
 RUN mkdir -p published_sites && useradd --create-home --uid 10001 appuser \
     && chown -R appuser:appuser /app
+# Bare `docker run` has no compose env: without this the default
+# ../published_sites resolves to /published_sites (unwritable for appuser).
+ENV PUBLISH_DIR=/app/published_sites
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

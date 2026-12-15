@@ -1,4 +1,5 @@
-# Production skeleton — config only, UNTESTED here (no Docker in dev sandbox).
+# Production skeleton — app image is build/run-tested; this full compose
+# stack (Postgres + Caddy) is config only and not yet run end-to-end.
 # Usage on server: cp .env.example .env  (fill secrets, set POSTGRES_PASSWORD)
 #                  &&  docker compose up -d --build
 # AUTO_MIGRATE=true lets the app run Alembic migrations on startup (default

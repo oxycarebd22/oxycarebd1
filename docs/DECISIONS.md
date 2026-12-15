@@ -176,6 +176,32 @@ by this session.
   environment): non-root user, healthcheck, `service_healthy` gating,
   `${POSTGRES_PASSWORD:?...}` with no fallback default, Alembic files now
   copied into the image, `AUTO_MIGRATE` documented.
+  _(Superseded in part by the post-release audit below: the image itself
+  has since been built and run successfully; the full compose stack with
+  Postgres/Caddy remains untested.)_
+
+## Post-release audit fixes (2026-12-15)
+
+Full-project audit found five defects, all fixed minimally:
+
+- **Docker crash (real bug):** bare `docker run` crashed on startup with
+  `PermissionError: '/published_sites'` — the default `PUBLISH_DIR`
+  resolves outside `/app` in the image layout and the non-root user
+  cannot create it (compose masked this via its env var). Fixed by
+  setting `ENV PUBLISH_DIR=/app/published_sites` in the Dockerfile;
+  verified by rebuild + bare run (health, home, login with cookie,
+  Docker `HEALTHCHECK` → healthy).
+- **E2E flake:** the screenshot loop reloaded the page per theme, racing
+  the refresh boot (`.kpi` timeouts; `browser.close()` errors masked the
+  root cause). Now themes flip via the real toggle button with a guarded
+  close; two consecutive full e2e runs pass and light/dark screenshots
+  verifiably differ.
+- **Alembic deprecation:** added `path_separator = os` to
+  `backend/alembic.ini` (warning gone from every test run).
+- **`scripts/dev.ps1`:** removed a bogus first `Split-Path $ParentPath`
+  line that errored on every invocation.
+- **Favicon 404:** added `frontend/assets/favicon.svg` and icon links on
+  all public/panel pages (console error eliminated).
 - **Subdomain routing** (`SITE_ROUTING=subdomain`) is implemented and
   Host-header tested via `TestClient`; wildcard DNS/TLS/Caddy are
   documented in `docs/RUNBOOK.md` and marked untested here.

@@ -201,19 +201,27 @@ def test_e2e_full_flow_and_screenshots(live_server):
                 headers={"Authorization": f"Bearer {admin_token}", "Content-Type": "application/json"}).ok
             page.goto(base + "/app#/billing")
             page.wait_for_selector("text=OXY-", timeout=15000)
-            # Screenshots: overview at widths x langs x themes.
+            # Screenshots: overview at widths x langs x themes. Load once per
+            # language (full navigation), then flip theme via the real toggle
+            # button — no reload, so no refresh-race on the KPI wait.
             for width, height in ((360, 740), (768, 1024), (1280, 800)):
                 page.set_viewport_size({"width": width, "height": height})
                 for lang in ("bn-mix", "en"):
+                    page.goto(base + f"/app?lang={'en' if lang == 'en' else 'bn-mix'}#/overview")
+                    page.wait_for_selector(".kpi", timeout=30000)
                     for theme in ("light", "dark"):
-                        page.evaluate(f"localStorage.setItem('oxy_theme', '{theme}')")
-                        page.goto(base + f"/app?lang={'en' if lang == 'en' else 'bn-mix'}#/overview")
-                        page.reload()  # same-URL goto would not re-apply the theme/boot
+                        current = page.evaluate(
+                            "() => document.documentElement.getAttribute('data-theme')")
+                        if current != theme:
+                            page.click("#theme-toggle")
                         page.wait_for_function(
                             f"() => document.documentElement.getAttribute('data-theme') === '{theme}'",
                             timeout=15000)
-                        page.wait_for_selector(".kpi", timeout=15000)
+                        page.wait_for_selector(".kpi", timeout=30000)
                         page.wait_for_timeout(400)
                         page.screenshot(path=os.path.join(shots, f"overview-{width}-{lang}-{theme}.png"))
         finally:
-            browser.close()
+            try:
+                browser.close()
+            except Exception:
+                pass  # browser may already be gone after a failure; don't mask it

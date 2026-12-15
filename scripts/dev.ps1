@@ -1,5 +1,4 @@
 param([Parameter(Mandatory=$true)][ValidateSet("test","lint","run")][string]$Task)
-$Root = Split-Path $ParentPath -Parent 2>$null
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Py = Join-Path $Root ".venv\Scripts\python.exe"
 if (-not (Test-Path $Py)) { $Py = "python" }
