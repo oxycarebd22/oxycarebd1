@@ -14,7 +14,7 @@ import uuid
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 PUBLIC = {
-    ("get", "/"), ("get", "/landing"), ("get", "/app"), ("get", "/about"),
+    ("get", "/"), ("get", "/landing"), ("get", "/templates"), ("get", "/app"), ("get", "/about"),
     ("get", "/contact"), ("get", "/terms"), ("get", "/privacy"), ("get", "/refund"),
     ("get", "/cookies"), ("get", "/_styleguide"), ("get", "/api/health"),
     ("get", "/api/plans"), ("get", "/api/announcements/active"),
@@ -25,6 +25,7 @@ PUBLIC = {
     ("post", "/api/auth/refresh"), ("post", "/api/auth/logout"),
     ("post", "/api/payments/webhook/sslcommerz"), ("post", "/api/payments/webhook/stripe"),
     ("get", "/site/{subdomain}/"), ("get", "/site/{subdomain}"),
+    ("get", "/api/public/sites/{subdomain}/products"),
     ("get", "/media/{public_id}"), ("get", "/templates/{template}/preview"),
     ("get", "/sitemap.xml"), ("get", "/robots.txt"),
     ("get", "/api/dev/outbox"),  # dev-only test hook; 404 in production (asserted below)

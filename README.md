@@ -22,15 +22,17 @@ Stop the server with **`STOP_SERVER.bat`**.
 - Home: `http://127.0.0.1:8000/` · Panel: `http://127.0.0.1:8000/app` ·
   Sign up: `/app?mode=register` or `/app#signup` · API docs: `/docs`
 
-Manual (any platform):
+Manual (any platform) — always run from the project venv, never the system
+Python (system Python has none of the dependencies; `START_HERE.bat` creates
+`.venv` and installs `backend/requirements.txt` for you, or do it once with
+`py -3 -m venv .venv` and `.venv\Scripts\python -m pip install -r backend\requirements.txt`):
 
 ```bash
-cd backend
-pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-python -m pytest tests/ -q
-python ../scripts/check_banglish.py   # Banglish quality gates
-python ../scripts/check_links.py      # live zero-dead-controls audit (server must be up)
+# Windows PowerShell (from the project root)
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --app-dir backend
+.venv\Scripts\python.exe -m pytest backend/tests -q
+.venv\Scripts\python.exe scripts/check_banglish.py   # Banglish quality gates
+.venv\Scripts\python.exe scripts/check_links.py      # live zero-dead-controls audit (server must be up)
 ```
 
 ## Configuration

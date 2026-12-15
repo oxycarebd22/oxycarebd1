@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OxyCare BD — Client Project Presentation</title>
+<style>
+:root{--ink:#12233a;--mut:#5a6b82;--blue:#2563eb;--teal:#0e9f8a;--amber:#f59e0b;--red:#dc2626;--bg:#eef2f7;--card:#fff;--line:#d8e2ef}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.slide{max-width:1080px;margin:28px auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:36px 42px;box-shadow:0 6px 24px #12233a14}
+h1{font-size:42px;margin:.1em 0}h2{font-size:28px;margin:.1em 0 .4em;color:var(--blue)}h3{margin:.8em 0 .3em}
+p,li{line-height:1.55;color:#26364d}.muted{color:var(--mut)}.kicker{letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:700;font-size:12px}
+.tag{display:inline-block;background:#e8effc;color:var(--blue);border-radius:999px;padding:4px 12px;margin:3px;font-weight:600;font-size:13px}
+.tag.g{background:#e2f5f0;color:#0b6e5f}.tag.a{background:#fef3d8;color:#8a5a00}.tag.r{background:#fde3e3;color:#991b1b}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#f0f4fa}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fbfdff}.big{font-size:34px;font-weight:800;color:var(--blue)}
+.bar{height:22px;background:#e6edf6;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.bar.teal i{background:var(--teal)}.bar.amber i{background:var(--amber)}
+.lbl{display:flex;justify-content:space-between;font-size:13px;margin:10px 0 4px}
+.callout{border-left:5px solid var(--amber);background:#fff8e6;padding:12px 16px;border-radius:8px}
+.ok{border-left-color:var(--teal);background:#eafaf6}
+svg{max-width:100%;height:auto} .foot{font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px;margin-top:18px}
+@media print{.slide{break-inside:avoid;box-shadow:none;margin:10px auto}body{background:#fff}}
+@media(max-width:760px){.grid,.grid3{grid-template-columns:1fr}.slide{padding:22px}}
+</style></head><body>
+
+<section class="slide"><div class="kicker">Client Presentation · Verified 15 Dec 2026</div>
+<h1>OxyCare BD</h1><h2 style="color:var(--teal)">A Website Publisher Platform for Bangladesh</h2>
+<p style="font-size:19px"><b>In one sentence:</b> a customer signs up → creates a website in a control panel → publishes it live → pays monthly (bKash/Nagad manually, or SSLCommerz/Stripe online) → our staff support them. The owner controls everything from an Admin Panel.</p>
+<p><span class="tag">SaaS subscription</span><span class="tag g">Banglish by default — আপনার Website এখন Live!</span><span class="tag">Free / Pro ৳499 / Business ৳1,499 per month</span></p>
+<div class="grid3">
+<div class="card"><div class="big">121</div>live routes (pages + API)</div>
+<div class="card"><div class="big">26</div>database tables</div>
+<div class="card"><div class="big">116 ✓</div>automated tests passing</div></div>
+<p class="foot">Evidence: full test run 2026-12-15 — <b>116 passed, 3 warnings, 51.69s</b> · git branch <code>feature/redesign-bilingual</code> HEAD <code>091c2b0</code> · live DB inspected read-only. This file is self-contained (no internet needed) and prints cleanly.</p></section>
+
+<section class="slide"><div class="kicker">Slide 2 · The business</div><h2>What problem does it solve? Who pays?</h2>
+<div class="grid">
+<div class="card"><h3>🛒 Local businesses (BD)</h3><p>Shops, clinics, coaching, freelancers who need a website but cannot hire a developer or host one themselves. They pick a template, type their text, publish.</p></div>
+<div class="card"><h3>💳 How we earn</h3><p>Monthly subscription. Free plan proves the product; Pro/Business unlock more sites + storage. Manual bKash/Nagad/bank works today; online gateway is code-ready and needs merchant keys.</p></div>
+<div class="card"><h3>👥 Who uses it</h3><p><b>Visitor</b> views a published site · <b>User</b> builds &amp; pays · <b>Employee</b> answers support tickets · <b>Admin / Super Admin</b> runs the business.</p></div>
+<div class="card"><h3>🌐 Language identity</h3><p>Default voice is <b>Banglish</b> (Bengali script + English tech words) for everyone — no language button needed. Plain English with <code>?lang=en</code> or cookie. Customer sites can hold both <code>bn</code> + <code>en</code> versions, optionally auto-translated.</p></div></div>
+<div class="callout"><b>Client promise to check:</b> “A stranger publishes a website alone, pays at night online, and gets support next morning — without the owner touching code.” Today every step except real gateway keys / live domain is built and tested.</div></section>
+
+<section class="slide"><div class="kicker">Slide 3 · What the customer sees</div><h2>Pages &amp; screens</h2>
+<table><tr><th>Area</th><th>Address</th><th>What happens there</th></tr>
+<tr><td>Homepage (marketing)</td><td><code>/</code> · <code>/landing</code></td><td>Features, templates, pricing, sign-up call-to-action</td></tr>
+<tr><td>Public pages</td><td><code>/about /contact /terms /privacy /refund /cookies</code></td><td>Company info, working contact form, legal drafts (lawyer review before launch)</td></tr>
+<tr><td>Control Panel (“the app”)</td><td><code>/app</code></td><td>Login/register → Overview, My Sites, Editor, Media, Billing, Invoices, Support, Notifications, Settings, Security</td></tr>
+<tr><td>Staff Panel</td><td><code>/app#/staff</code></td><td>Ticket queue, users list, dashboard counts</td></tr>
+<tr><td>Admin Panel</td><td><code>/app#/admin…</code></td><td>Users, plans, payments (verify/reject), analytics, audit log, announcements, contact inbox, system health</td></tr>
+<tr><td>Customer's own website</td><td><code>/site/&lt;subdomain&gt;/</code> (or <code>&lt;sub&gt;.domain</code> when subdomain routing is switched on)</td><td>The published site visitors see</td></tr>
+<tr><td>Template previews</td><td><code>/templates/{business|portfolio|shop|landing}/preview</code></td><td>Try a design before creating a site</td></tr>
+<tr><td>SEO files</td><td><code>/sitemap.xml</code> · <code>/robots.txt</code></td><td>Generated for search engines</td></tr></table>
+<p class="muted">Panel has 20 routed screens (<code>frontend/assets/js/panel/routes.json</code>): 11 user screens + staff + 7 admin screens. One SPA shell, screens lazy-load per route.</p></section>
+
+<section class="slide"><div class="kicker">Slide 4 · Architecture</div><h2>How the system is built (one server, simple parts)</h2>
+<svg viewBox="0 0 960 330" role="img" aria-label="Architecture diagram">
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2563eb"/></marker></defs>
+<g font-family="system-ui" font-size="14" fill="#12233a">
+<rect x="10" y="40" width="170" height="70" rx="12" fill="#e8effc" stroke="#2563eb"/><text x="30" y="68">👤 Browser / Phone</text><text x="30" y="92" font-size="12">Landing + Panel + Sites</text>
+<rect x="10" y="170" width="170" height="70" rx="12" fill="#fef3d8" stroke="#f59e0b"/><text x="30" y="198">💳 Payment Gateways</text><text x="30" y="222" font-size="12">SSLCommerz (BDT) · Stripe (USD)</text>
+<rect x="300" y="70" width="360" height="170" rx="14" fill="#12233a"/><text x="330" y="100" fill="#fff" font-weight="bold" font-size="17">FastAPI Backend (Python) — one process</text>
+<text x="330" y="128" fill="#bcd2f5" font-size="13">9 routers (auth · sites · billing · media · tickets · admin · inbox · public · pages)</text>
+<text x="330" y="150" fill="#bcd2f5" font-size="13">13 services (publish · billing · security · jobs/scheduler · analytics · invoices…)</text>
+<text x="330" y="172" fill="#bcd2f5" font-size="13">Security middleware: headers/CSP · rate limit · request-id</text>
+<rect x="330" y="192" width="150" height="34" rx="8" fill="#2563eb"/><text x="345" y="214" fill="#fff" font-size="12">JWT + rotating refresh</text>
+<rect x="495" y="192" width="150" height="34" rx="8" fill="#0e9f8a"/><text x="512" y="214" fill="#fff" font-size="12">TOTP 2FA for admins</text>
+<line x1="180" y1="75" x2="295" y2="110" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+<line x1="180" y1="205" x2="295" y2="180" stroke="#f59e0b" stroke-width="3" marker-end="url(#a)"/>
+<rect x="700" y="30" width="240" height="64" rx="12" fill="#e2f5f0" stroke="#0e9f8a"/><text x="720" y="58">🗄️ Database (SQLAlchemy)</text><text x="720" y="80" font-size="12">SQLite locally → PostgreSQL live</text>
+<rect x="700" y="115" width="240" height="64" rx="12" fill="#e2f5f0" stroke="#0e9f8a"/><text x="720" y="143">📁 published_sites/ on disk</text><text x="720" y="165" font-size="12">Real HTML files + media images</text>
+<rect x="700" y="200" width="240" height="64" rx="12" fill="#fde3e3" stroke="#dc2626"/><text x="720" y="228">🌍 Caddy + Docker (production)</text><text x="720" y="250" font-size="12">HTTPS · Postgres · app container</text>
+<line x1="660" y1="110" x2="695" y2="70" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+<line x1="660" y1="150" x2="695" y2="148" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+<line x1="660" y1="200" x2="695" y2="232" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+<text x="10" y="310" font-size="13" fill="#5a6b82">Frontend = vanilla JS (no React/build step). Backend = FastAPI. DB migrations = Alembic 0001→0003 with automatic SQLite backup before upgrade. Email = SMTP (dev mode logs mail instead of sending).</text>
+</g></svg>
+<div class="lbl"><span>Python (backend + tests + scripts)</span><b>10,304 lines</b></div><div class="bar"><i style="width:100%"></i></div>
+<div class="lbl"><span>Markdown docs</span><b>3,486</b></div><div class="bar"><i style="width:34%"></i></div>
+<div class="lbl"><span>JavaScript (panel)</span><b>2,945</b></div><div class="bar teal"><i style="width:29%"></i></div>
+<div class="lbl"><span>HTML</span><b>1,030</b></div><div class="bar teal"><i style="width:10%"></i></div>
+<div class="lbl"><span>CSS</span><b>498</b></div><div class="bar amber"><i style="width:5%"></i></div>
+<p class="muted">Counted 15 Dec 2026 over 200 project files, excluding .venv / caches / binaries. Backend dominates — most business logic, security and payments live there, by design.</p></section>
+
+<section class="slide"><div class="kicker">Slide 5 · Flowchart — publish</div><h2>How a website goes live</h2>
+<svg viewBox="0 0 940 250" role="img" aria-label="Publish flowchart"><g font-family="system-ui" font-size="14" fill="#12233a">
+<g text-anchor="middle">
+<rect x="5" y="90" width="130" height="64" rx="12" fill="#e8effc" stroke="#2563eb"/><text x="70" y="118">Sign up /</text><text x="70" y="138">Log in</text>
+<rect x="165" y="90" width="140" height="64" rx="12" fill="#e8effc" stroke="#2563eb"/><text x="235" y="118">Create site</text><text x="235" y="138" font-size="12">name · subdomain · template</text>
+<rect x="335" y="90" width="140" height="64" rx="12" fill="#fef3d8" stroke="#f59e0b"/><text x="405" y="118">Draft edit +</text><text x="405" y="138" font-size="12">live preview · media upload</text>
+<rect x="505" y="90" width="120" height="64" rx="12" fill="#2563eb"/><text x="565" y="118" fill="#fff">PUBLISH</text><text x="565" y="138" fill="#fff" font-size="12">plan-limit check</text>
+<rect x="655" y="90" width="140" height="64" rx="12" fill="#e2f5f0" stroke="#0e9f8a"/><text x="725" y="118">Server renders</text><text x="725" y="138" font-size="12">title · hero · colour · image</text>
+<rect x="815" y="90" width="120" height="64" rx="12" fill="#0e9f8a"/><text x="875" y="118" fill="#fff">LIVE ✓</text><text x="875" y="138" fill="#fff" font-size="12">/site/&lt;sub&gt;/</text></g>
+<g stroke="#2563eb" stroke-width="3"><line x1="135" y1="122" x2="160" y2="122"/><line x1="305" y1="122" x2="330" y2="122"/><line x1="475" y1="122" x2="500" y2="122"/><line x1="625" y1="122" x2="650" y2="122"/><line x1="795" y1="122" x2="810" y2="122"/></g>
+<text x="5" y="200" font-size="13" fill="#5a6b82">Edit after publish → preview → Publish again (new version saved, rollback in 1 click) · Delete = soft-delete + restore · Unpublish/suspend hides the site instantly (404 for visitors).</text>
+<rect x="5" y="215" width="930" height="0" fill="none"/><text x="5" y="232" font-size="13" fill="#5a6b82">Templates: business · portfolio · shop · landing — same safe renderer (all text HTML-escaped, hero image via /media/&lt;public-id&gt;). Visitor view is counted daily (cookieless analytics) for the owner dashboard.</text>
+</g></svg></section>
+
+<section class="slide"><div class="kicker">Slide 6 · Flowchart — payment (the money path)</div><h2>How paying works — manually and online</h2>
+<div class="grid">
+<div class="card"><h3>Manual (works today, no gateway account)</h3><p>1) User picks Pro/Business → sends money by <b>bKash/Nagad/bank</b> → submits Txn ID &nbsp; 2) Admin sees pending order in Panel → <b>Verify</b> (creates subscription + invoice <code>OXY-YYYY-000001</code>) or <b>Reject with reason</b> &nbsp; 3) Plan upgrades immediately.</p></div>
+<div class="card"><h3>Online (code-ready, needs merchant keys)</h3><p>1) Checkout → gateway page &nbsp; 2) Customer pays &nbsp; 3) Gateway sends signed <b>webhook</b> back &nbsp; 4) Server verifies → marks paid (duplicate webhooks are ignored — idempotent) → upgrades plan + invoice automatically.</p></div></div>
+<table><tr><th>Gateway</th><th>Currency (enforced server-side)</th><th>Amount stored</th><th>Plans</th></tr>
+<tr><td><b>SSLCommerz</b> (BD: bKash/cards)</td><td>BDT only — ৳</td><td>major units (499)</td><td>Pro ৳499 · Business ৳1,499</td></tr>
+<tr><td><b>Stripe</b> (international cards)</td><td>USD only — $</td><td>cents (900 = $9.00)</td><td>Pro $9.00 · Business $25.00</td></tr>
+<tr><td>Manual</td><td>BDT</td><td>major units</td><td>same BDT prices</td></tr>
+<tr><td>Paddle</td><td colspan="3">Stub only (returns 501) — not offered to customers. Do not sell Paddle until built.</td></tr></table>
+<div class="callout ok"><b>Expiry safety:</b> scheduler checks subscriptions daily → expired users drop to Free, existing published sites keep working, creating/publishing new ones beyond the new limit is blocked with a clear message. Warnings are sent 7d/1d before expiry.</div>
+<p class="muted">Honest limits: no yearly billing, no automatic recurring charge at the gateway, no refunds/proration yet — renewals are a fresh 30-day period per payment.</p></section>
+
+<section class="slide"><div class="kicker">Slide 7 · Database deep dive</div><h2>The database — 26 tables, grouped by purpose</h2>
+<svg viewBox="0 0 940 300" role="img" aria-label="Database ERD simplified"><g font-family="system-ui" font-size="13" fill="#12233a">
+<rect x="350" y="105" width="240" height="80" rx="12" fill="#12233a"/><text x="470" y="135" fill="#fff" text-anchor="middle" font-weight="bold">USERS</text><text x="470" y="158" fill="#bcd2f5" text-anchor="middle" font-size="12">role · status · plan_id · 2FA · lockout</text>
+<rect x="40" y="20" width="210" height="62" rx="10" fill="#e8effc" stroke="#2563eb"/><text x="145" y="46" text-anchor="middle"><tspan font-weight="bold">PLANS</tspan>  Free/Pro/Business</text><text x="145" y="66" text-anchor="middle" font-size="12">৳ + $ price · sites · storage</text>
+<rect x="40" y="115" width="210" height="62" rx="10" fill="#e8effc" stroke="#2563eb"/><text x="145" y="141" text-anchor="middle"><tspan font-weight="bold">SITES</tspan> (owner → user)</text><text x="145" y="161" text-anchor="middle" font-size="12">draft/published · versions · translations</text>
+<rect x="40" y="210" width="210" height="62" rx="10" fill="#e8effc" stroke="#2563eb"/><text x="145" y="236" text-anchor="middle"><tspan font-weight="bold">MEDIA</tspan> images</text><text x="145" y="256" text-anchor="middle" font-size="12">public_id · thumb · alt text</text>
+<rect x="690" y="20" width="220" height="62" rx="10" fill="#fef3d8" stroke="#f59e0b"/><text x="800" y="46" text-anchor="middle"><tspan font-weight="bold">PAYMENTS</tspan></text><text x="800" y="66" text-anchor="middle" font-size="12">orders · sessions · webhooks · invoices</text>
+<rect x="690" y="115" width="220" height="62" rx="10" fill="#fef3d8" stroke="#f59e0b"/><text x="800" y="141" text-anchor="middle"><tspan font-weight="bold">SUBSCRIPTIONS</tspan></text><text x="800" y="161" text-anchor="middle" font-size="12">1 per user · 30-day period</text>
+<rect x="690" y="210" width="220" height="62" rx="10" fill="#e2f5f0" stroke="#0e9f8a"/><text x="800" y="236" text-anchor="middle"><tspan font-weight="bold">SUPPORT + ACTIVITY</tspan></text><text x="800" y="256" text-anchor="middle" font-size="12">tickets · replies · notifications · stats</text>
+<g stroke="#2563eb" stroke-width="2"><line x1="250" y1="51" x2="350" y2="120"/><line x1="250" y1="146" x2="350" y2="145"/><line x1="250" y1="241" x2="350" y2="170"/><line x1="590" y1="130" x2="690" y2="55"/><line x1="590" y1="150" x2="690" y2="146"/><line x1="590" y1="165" x2="690" y2="235"/></g>
+<text x="470" y="295" text-anchor="middle" font-size="12" fill="#5a6b82">Every row: primary key, UTC timestamps, foreign keys to owner/plan. Security tables (refresh_sessions, auth_tokens, audit_logs, security_events) guard every login.</text>
+</g></svg>
+<table><tr><th>Group</th><th>Tables (26)</th><th>Live rows today*</th></tr>
+<tr><td><b>Core</b> (12)</td><td>plans, users, sites, media, payment_orders, payment_sessions, webhook_events, subscriptions, translations, contact_messages, tickets, ticket_replies</td><td>plans 3 · users 4 · sites 3 · rest 0</td></tr>
+<tr><td><b>Security</b> (4)</td><td>refresh_sessions, auth_tokens, audit_logs, security_events</td><td>2 · 0 · 2 · 2</td></tr>
+<tr><td><b>Data backbone</b> (10)</td><td>invoices, notifications, site_stats_daily, visitor_hashes, site_versions, job_runs, job_locks, activity_events, announcements, canned_replies</td><td>all 0 (ready, unused)</td></tr></table>
+<p class="muted">*Real local DB <code>backend/oxycarebd.db</code> (299 KB, SQLite locally; PostgreSQL in production via same models). Plus Alembic's <code>alembic_version</code> = 27th table. <b>No real customer/revenue data yet</b> — users/sites are test/demo accounts. Migrations: 0001 baseline → 0002 security → 0003 data; old DBs upgrade automatically after a backup copy.</p></section>
+
+<section class="slide"><div class="kicker">Slide 8 · Backend map</div><h2>Backend — 9 routers, 13 services, 121 routes</h2>
+<table><tr><th>Router file</th><th>Its job</th><th>Example routes</th></tr>
+<tr><td><code>auth.py</code> (570 lines)</td><td>Register/login/refresh/logout, email verify/reset, TOTP 2FA, sessions, lockout</td><td><code>POST /api/auth/register|login|refresh</code></td></tr>
+<tr><td><code>admin.py</code> (568)</td><td>Dashboards, users, sites suspend, employees, audit export, analytics, reconciliation, CSV exports</td><td><code>GET /api/admin/dashboard</code></td></tr>
+<tr><td><code>billing.py</code> (367)</td><td>Plans, manual orders verify/reject, checkout, SSLCommerz/Stripe webhooks, invoices</td><td><code>POST /api/payments/checkout</code></td></tr>
+<tr><td><code>sites.py</code> (356)</td><td>Create, draft vs live, preview token, publish/unpublish, versions+rollback, soft-delete/restore, stats</td><td><code>POST /api/sites/{id}/publish</code></td></tr>
+<tr><td><code>tickets.py</code> · <code>inbox.py</code></td><td>Support v2 (assign, internal notes, canned replies, SLA) · notifications, announcements, activity</td><td><code>POST /api/tickets/{id}/replies</code></td></tr>
+<tr><td><code>media.py</code> · <code>public.py</code> · <code>pages.py</code></td><td>Upload (magic-byte check, Pillow re-encode, EXIF strip, thumbnails, quotas) · serve published sites + contact · static pages/SEO</td><td><code>GET /site/{subdomain}/</code></td></tr></table>
+<p><b>Services</b> (<code>backend/app/services/</code>): publish (atomic file write), billing, plans (limit enforcement), security_ops (sessions/tokens/rate-limit/audit), invoices, notify, analytics (30s buffered flush), jobs (scheduler + DB locks), dashboard, email, bootstrap (seed plans/admin), site_logic, out (presenters). <b>Shared:</b> <code>money.py</code> canonical <code>Money(amount_minor, currency)</code>, <code>render.py</code> 4-template renderer, <code>translate.py</code> cached auto-translation (provider <code>none</code> by default — failures never block publishing), <code>errors.py</code> one error envelope with codes.</p></section>
+
+<section class="slide"><div class="kicker">Slide 9 · Frontend + security + quality</div><h2>Frontend, security &amp; proof it works</h2>
+<div class="grid"><div class="card"><h3>Frontend (no build step)</h3><p>Vanilla JS ES-modules: <code>app · router · store · api · components · charts</code> + 11 views. Fonts bundled locally (Inter + Noto Sans Bengali woff2 — no Google Fonts, works offline). i18n dictionaries <code>bn-mix.json</code> + <code>en.json</code> with parity gates. Responsive 360/768/1280px, light/dark themes, hand-written SVG charts in the panel.</p></div>
+<div class="card"><h3>Security (Wave 2)</h3><p>PBKDF2-SHA256 (600k) passwords · short JWT + <b>rotating refresh</b> with theft-detection families · login lockout + rate limiting · TOTP 2FA required for admins in production · append-only audit log · CSP/security headers · 6 MB body limit · production refuses default secrets.</p></div></div>
+<div class="lbl"><span>Security Lab tests</span><b>18</b></div><div class="bar"><i style="width:100%"></i></div>
+<div class="lbl"><span>UI / UX wave-4 tests</span><b>11</b></div><div class="bar"><i style="width:61%"></i></div>
+<div class="lbl"><span>Payments + wave-3 data (×2)</span><b>10 + 10</b></div><div class="bar teal"><i style="width:56%"></i></div>
+<div class="lbl"><span>Banglish + foundation + i18n (×3)</span><b>8 + 8 + 7</b></div><div class="bar teal"><i style="width:44%"></i></div>
+<div class="lbl"><span>Currency matrix · translate · flow/step2/templates/e2e…</span><b>rest of 116</b></div><div class="bar amber"><i style="width:28%"></i></div>
+<p><b>116 tests pass</b> (17 files). Quality gates per release: pytest ×2 · <code>ruff</code> lint · <code>check_banglish.py</code> · live <code>check_links.py</code> (zero dead controls) · <code>check_contrast.py</code> (WCAG). Screenshots for every size/language/theme are in <code>docs/screenshots/v2/</code>.</p></section>
+
+<section class="slide"><div class="kicker">Slide 10 · Pricing</div><h2>Plans &amp; limits (enforced in code, not just displayed)</h2>
+<svg viewBox="0 0 900 240" role="img" aria-label="Pricing chart"><g font-family="system-ui" font-size="14">
+<text x="180" y="30" text-anchor="middle" font-weight="bold">Free</text><rect x="90" y="45" width="180" height="20" fill="#94a3b8"/><text x="180" y="85" text-anchor="middle">৳0 / $0 · 1 site · 100 MB</text>
+<text x="450" y="30" text-anchor="middle" font-weight="bold">Pro</text><rect x="360" y="45" width="180" height="110" fill="#2563eb"/><text x="450" y="100" text-anchor="middle" fill="#fff">৳499/mo</text><text x="450" y="120" text-anchor="middle" fill="#fff">$9.00/mo</text><text x="450" y="175" text-anchor="middle">5 sites · 5 GB</text>
+<text x="720" y="30" text-anchor="middle" font-weight="bold">Business</text><rect x="630" y="45" width="180" height="165" fill="#0e9f8a"/><text x="720" y="100" text-anchor="middle" fill="#fff">৳1,499/mo</text><text x="720" y="120" text-anchor="middle" fill="#fff">$25.00/mo</text><text x="720" y="230" text-anchor="middle">25 sites · 25 GB</text>
+</g></svg>
+<table><tr><th></th><th>Free</th><th>Pro</th><th>Business</th></tr>
+<tr><td>Price BDT / USD</td><td>৳0 / $0</td><td>৳499 / $9.00</td><td>৳1,499 / $25.00</td></tr>
+<tr><td>Max sites</td><td>1</td><td>5</td><td>25</td></tr>
+<tr><td>Storage</td><td>100 MB</td><td>5 GB (5,120 MB)</td><td>25 GB (25,600 MB)</td></tr>
+<tr><td>Custom domain field</td><td>no</td><td>yes*</td><td>yes*</td></tr></table>
+<p class="muted">*Field exists on the plan; real custom-domain DNS/TLS routing is a launch step (see next slide). Over-limit after downgrade: live sites stay up; creating/publishing new ones is blocked with a clear Banglish message. Invoices: unified numbering <code>OXY-YYYY-000001</code>, correct per-currency formatting (BDT major · USD cents normalized via Money).</p></section>
+
+<section class="slide"><div class="kicker">Slide 11 · Honest status</div><h2>Ready today vs. needed before public launch</h2>
+<div class="lbl"><span>Core product (signup → publish → support)</span><b>Built &amp; tested</b></div><div class="bar teal"><i style="width:92%"></i></div>
+<div class="lbl"><span>Security hardening (2FA, audit, lockout)</span><b>Built &amp; tested</b></div><div class="bar teal"><i style="width:88%"></i></div>
+<div class="lbl"><span>Manual payments (bKash/Nagad/bank)</span><b>Works today</b></div><div class="bar"><i style="width:85%"></i></div>
+<div class="lbl"><span>Online gateway (SSLCommerz/Stripe)</span><b>Code-ready · needs merchant keys</b></div><div class="bar amber"><i style="width:55%"></i></div>
+<div class="lbl"><span>Live domain + HTTPS + subdomain sites</span><b>Config-ready · needs domain/server</b></div><div class="bar amber"><i style="width:40%"></i></div>
+<div class="lbl"><span>Full Docker stack (Postgres+Caddy) e2e</span><b>App image tested · stack config-only</b></div><div class="bar"><i style="width:50%"></i></div>
+<p class="muted">Bars = presenter assessment on 15 Dec 2026, not a measurement. The honest gaps below are features the product does <b>not</b> claim yet.</p>
+<div class="grid"><div class="card"><h3 style="color:var(--teal)">✅ Can demo to client today</h3><p>Register → publish a real site · edit/draft/preview/rollback · upload images · manual payment verify → plan upgrade → invoice · tickets with staff replies · admin analytics (MRR/revenue/churn/funnel per currency) · audit export · Banglish + English · dark/light.</p></div>
+<div class="card"><h3 style="color:var(--red)">⚠️ Not yet / needs your input</h3><p>Gateway merchant accounts (trade licence/bank for SSLCommerz; Stripe verification) → keys go in server <code>.env</code> only · domain + VPS + wildcard DNS/TLS · real SMTP for mail · lawyer review of legal pages · yearly billing, auto-renewal, refunds, Paddle, real custom domains, drag-builder/AI/shop (only after paying users ask).</p></div></div></section>
+
+<section class="slide"><div class="kicker">Slide 12 · Roadmap &amp; launch checklist</div><h2>From demo to first paying users</h2>
+<svg viewBox="0 0 940 170" role="img" aria-label="Roadmap"><g font-family="system-ui" font-size="13">
+<line x1="30" y1="80" x2="910" y2="80" stroke="#2563eb" stroke-width="4"/>
+<g text-anchor="middle"><circle cx="90" cy="80" r="12" fill="#0e9f8a"/><text x="90" y="45"><tspan font-weight="bold">1 · Demo ✓</tspan></text><text x="90" y="125" font-size="12">Publish + manual pay</text>
+<circle cx="290" cy="80" r="12" fill="#2563eb"/><text x="290" y="45"><tspan font-weight="bold">2 · Keys &amp; domain</tspan></text><text x="290" y="125" font-size="12">SSLCommerz/Stripe · SMTP · VPS</text>
+<circle cx="490" cy="80" r="12" fill="#f59e0b"/><text x="490" y="45"><tspan font-weight="bold">3 · Sandbox proof</tspan></text><text x="490" y="125" font-size="12">Real test payment → auto-upgrade</text>
+<circle cx="690" cy="80" r="12" fill="#94a3b8"/><text x="690" y="45"><tspan font-weight="bold">4 · Soft launch</tspan></text><text x="690" y="125" font-size="12">10 free users → 3 paid</text>
+<circle cx="880" cy="80" r="12" fill="#94a3b8"/><text x="880" y="45"><tspan font-weight="bold">5 · Scale</tspan></text><text x="880" y="125" font-size="12">Only what users ask for</text></g></g></svg>
+<table><tr><th>Step</th><th>Owner provides</th><th>Proof it's done</th><th>Approx. cost*</th></tr>
+<tr><td>Gateway keys</td><td>SSLCommerz trade licence/bank/TIN (to provider only); Stripe ID+bank</td><td>Sandbox payment upgrades plan with no admin click; duplicate webhook doesn't double-extend</td><td>% per transaction</td></tr>
+<tr><td>Go live</td><td>Domain (oxycarebd.com/.com.bd) + VPS 1–2 GB + DNS A / A* records</td><td><code>https://…/api/health</code> public; user publishes on real subdomain over HTTPS</td><td>~$10–20/yr domain · ~$6–24/mo VPS</td></tr>
+<tr><td>Email</td><td>SMTP account keys into server .env (never in chat)</td><td>Signup receives real verification mail</td><td>Free tier exists</td></tr>
+<tr><td>Legal</td><td>Legal name/address/support contacts</td><td>Terms/Privacy/Refund pages lawyer-approved</td><td>—</td></tr>
+<tr><td>Launch</td><td>Confirm prices (৳0/499/1,499) + support hours + first customer type</td><td>First 10 paying users; revenue visible in Admin Panel</td><td>Starting budget ~$20–40</td></tr></table>
+<p class="muted">*Provider prices — check when buying. <b>Golden rule:</b> never share passwords/API keys/card numbers in chat — secrets live only in the server <code>.env</code>, typed by the owner.</p>
+<p><b>Run it now:</b> double-click <code>START_HERE.bat</code> → homepage <code>http://127.0.0.1:8000/</code> · panel <code>/app</code> · admin <code>admin@oxycarebd.local</code> (change password on first login — production refuses the default). Stop with <code>STOP_SERVER.bat</code>.</p></section>
+
+<section class="slide"><div class="kicker">Appendix · File map (for the technical Q&amp;A)</div><h2>Where everything lives</h2>
+<table><tr><th>Path</th><th>What it is</th></tr>
+<tr><td><code>backend/app/main.py</code> (142)</td><td>App factory <code>create_app(Settings)</code>, middleware, lifespan (migrate + scheduler + analytics flush)</td></tr>
+<tr><td><code>backend/app/config.py</code> (321)</td><td><code>Settings</code> from <code>.env</code> (loaded explicitly from project root), production secret guard</td></tr>
+<tr><td><code>backend/app/models.py</code> (369)</td><td>26 SQLAlchemy tables (above)</td></tr>
+<tr><td><code>backend/app/{routers,services}/</code></td><td>9 routers + 13 services (tables on Slide 8)</td></tr>
+<tr><td><code>backend/alembic/versions/0001–0003</code></td><td>Database migrations; SQLite auto-backup (keep 5) before upgrade</td></tr>
+<tr><td><code>backend/tests/</code> — 17 files, 116 tests</td><td>flow · payments · currency matrix · security lab (18) · waves 1/3/4/5/6 · i18n · Banglish · translate · templates · migrations</td></tr>
+<tr><td><code>frontend/</code></td><td><code>landing.html</code>, <code>index.html</code> (panel shell), <code>pages/*.html</code> (7 public pages), <code>assets/js/panel/</code> (ES modules + <code>routes.json</code>), css/fonts/i18n bundled</td></tr>
+<tr><td><code>scripts/</code></td><td>Quality gates <code>check_banglish / check_links / check_contrast</code>, <code>seed_demo</code>, <code>load_smoke</code>, <code>dev.ps1</code></td></tr>
+<tr><td><code>docs/</code></td><td><code>ARCHITECTURE · API · ROUTES (121) · SECURITY · RUNBOOK · DECISIONS · ERROR_CODES</code> + screenshots v2</td></tr>
+<tr><td><code>Dockerfile · docker-compose.yml · Caddyfile</code></td><td>Production: app (non-root, healthcheck) + Postgres 16 + Caddy HTTPS. Compose requires <code>POSTGRES_PASSWORD</code>; full stack not yet run end-to-end.</td></tr>
+<tr><td><code>published_sites/</code> · <code>backend/oxycarebd.db</code></td><td>Generated customer HTML + media · current SQLite database (back up both together)</td></tr></table>
+<p class="foot">Client report generated from live code analysis 15 Dec 2026. Supersedes the stale root <code>PROJECT_ANALYSIS_REPORT.md</code> (that described the pre-v2 prototype: 18 tests / 10 tables). Numbers above were re-verified: <code>pytest backend/tests -q → 116 passed</code>.</p></section>
+
+</body></html>

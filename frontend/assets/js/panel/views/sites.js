@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, emptyState, confirmDialog, toast } from "../components.js";
+import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, emptyState, confirmDialog, toast, badge } from "../components.js";
 import { navigate } from "../router.js";
 
 const TEMPLATES = ["business", "portfolio", "shop", "landing"];
@@ -18,8 +18,10 @@ export async function sites(root) {
 
   const nameI = textInput({ id: "cs-name", required: "", autocomplete: "off" });
   const subI = textInput({ id: "cs-subdomain", required: "" });
-  const tplI = selectInput(TEMPLATES.map((x) => ({ value: x, label: x })));
+  const tplI = selectInput(TEMPLATES.map((x) => ({ value: x, label: t("templates." + x + "_name") })));
   tplI.id = "cs-template";
+  const tplPreview = h("iframe", { class: "preview-frame tpl-thumb card-gap", src: "/templates/business/preview", title: t("editor.preview"), loading: "lazy", sandbox: "allow-same-origin" });
+  tplI.addEventListener("change", () => { tplPreview.setAttribute("src", "/templates/" + tplI.value + "/preview"); });
   const titleI = textInput({ id: "cs-title" });
   const heroI = textInput({ id: "cs-hero" });
   const colorI = textInput({ id: "cs-color", type: "color", value: "#2563eb" });
@@ -34,6 +36,7 @@ export async function sites(root) {
     field(t("auth.name_label"), nameI),
     field(t("editor.title"), subI),
     field(t("editor.templates_gallery"), tplI),
+    tplPreview,
     field(t("editor.title"), titleI),
     field(t("editor.tab_editor") + " — hero_text", heroI),
     field(t("editor.hero_image"), imgI),
@@ -53,6 +56,7 @@ export async function sites(root) {
       });
       toast(t("editor.saved"), "success");
       form.reset();
+      tplPreview.setAttribute("src", "/templates/" + tplI.value + "/preview");
       colorI.value = "#2563eb";
       loadList();
     } catch (err) { errEl.hidden = false; errEl.textContent = err.message; }
@@ -109,11 +113,12 @@ export async function sites(root) {
       if (!(await confirmDialog(t("editor.delete_site") + "? " + s.subdomain))) return;
       try { await api.del(`/api/sites/${s.id}`); loadList(); } catch (err) { showErr(err); }
     } }));
-    return h("article", { class: "card site-card" },
+    return h("article", { class: "card site-card", dataset: { tpl: s.template || "business" } },
       h("div", { class: "row" },
         h("div", { class: "grow" },
           h("h3", { class: "u-m0b4", text: s.name }),
           h("p", { class: "muted" }, s.subdomain + " · " + (s.title || ""))),
+        badge(t("templates." + (s.template || "business") + "_name")),
         statusPill(s.status)),
       actions);
   }

@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-ROUTES = ["/", "/landing", "/app", "/app?mode=register",
+ROUTES = ["/", "/landing", "/templates", "/app", "/app?mode=register",
           "/about", "/contact", "/terms", "/privacy", "/refund", "/cookies"]
 FORBIDDEN_CLAIMS = ["ai-powered", "10+ templates", "99.9%", "500+", "50+ users"]
 

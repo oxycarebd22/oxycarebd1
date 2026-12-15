@@ -207,3 +207,35 @@ table.tbl th { color: var(--muted); font-weight: 600; }
 .checklist .done { color: var(--success); font-weight: 600; }
 .qr-svg { width: 180px; height: 180px; background: #fff; border-radius: var(--radius-sm); }
 .recovery-list { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-4); overflow-x: auto; }
+
+/* UI/UX upgrade: template-category accents + pressed toggle state (additive). */
+:root {
+  --cat-business: #2563eb; --cat-portfolio: #7c3aed;
+  --cat-shop: #059669; --cat-landing: #ea580c;
+  --hero-grad: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #0ea5e9 130%);
+}
+.btn[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+/* Compact scale (v4): denser UI — smaller type/padding everywhere, fluid containers. */
+html { font-size: 15px; }
+body { font-size: 15px; }
+.btn { padding: 8px 14px; min-height: 40px; gap: 6px; }
+.btn-sm { padding: 5px 10px; min-height: 32px; font-size: .86rem; }
+.input, select.input, textarea.input { padding: 8px 10px; min-height: 40px; }
+input[type="color"].input { height: 40px; }
+textarea.input { min-height: 80px; }
+.field { margin-bottom: var(--space-3); }
+.card { padding: var(--space-4); border-radius: var(--radius-sm); }
+table.tbl { font-size: .9rem; }
+table.tbl th, table.tbl td { padding: 7px 10px; }
+.badge { padding: 1px 8px; font-size: .78rem; }
+.alert { padding: 9px 12px; }
+.toast { padding: 9px 12px; }
+.modal { padding: var(--space-4); max-width: 440px; }
+.empty { padding: var(--space-5) var(--space-3); }
+.site-header .container { min-height: 54px; }
+.logo { font-size: 1.05rem; }
+.footer-bottom { padding: 10px 16px; font-size: .85rem; }
+.qr-svg { width: 148px; height: 148px; }
+.skeleton-row { height: 38px; }
+@media (max-width: 520px) { .container { padding: 0 12px; } }

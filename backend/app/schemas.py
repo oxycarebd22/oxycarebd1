@@ -101,6 +101,30 @@ class InvoiceOut(BaseModel):
     paid_at: str | None = None
 
 
+class ProductIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    slug: str | None = Field(default=None, max_length=200)
+    description: str = ""
+    price_bdt: int = Field(default=0, ge=0)
+    compare_at_bdt: int | None = Field(default=None, ge=0)
+    stock_qty: int | None = Field(default=None, ge=0)
+    status: str = "draft"  # draft|active|archived
+    image_media_id: int | None = None
+    sort_order: int = 0
+
+
+class ProductUpdateIn(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    slug: str | None = Field(default=None, max_length=200)
+    description: str | None = None
+    price_bdt: int | None = Field(default=None, ge=0)
+    compare_at_bdt: int | None = Field(default=None, ge=0)
+    stock_qty: int | None = Field(default=None, ge=0)
+    status: str | None = None
+    image_media_id: int | None = None
+    sort_order: int | None = None
+
+
 class ContactIn(BaseModel):
     name: str = ""
     email: str = ""

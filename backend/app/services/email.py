@@ -10,7 +10,10 @@ def send_email(to: str, subject: str, body: str, outbox=None):
     if not config.SMTP_HOST:
         if outbox is not None:
             outbox.append({"to": to, "subject": subject, "body": body})
-        print(f"[DEV EMAIL] To: {to} | Subject: {subject}")
+        # Print the full body (incl. the verify/reset link): with no SMTP the
+        # server console is the only place a local user can reach the link,
+        # and publish/checkout stay blocked until the address is verified.
+        print(f"[DEV EMAIL] To: {to} | Subject: {subject}\n{body}", flush=True)
         return True
     try:
         import smtplib

@@ -45,7 +45,7 @@ Public by design (no token):
 
 | Route | Why |
 |---|---|
-| `GET /`, `/landing`, `/app`, `/about`, `/contact`, `/terms`, `/privacy`, `/refund`, `/cookies`, `/_styleguide` (dev only) | HTML pages (auth screen is interactive but data requires tokens) |
+| `GET /`, `/landing`, `/templates`, `/app`, `/about`, `/contact`, `/terms`, `/privacy`, `/refund`, `/cookies`, `/_styleguide` (dev only) | HTML pages (auth screen is interactive but data requires tokens) |
 | `GET /api/health` | Liveness probe; returns only `{status, database}` |
 | `GET /api/plans`, `GET /api/announcements/active` | Marketing/public data |
 | `POST /api/contact` | Public contact form (honeypot + rate-limited) |
@@ -55,6 +55,7 @@ Public by design (no token):
 | `POST /api/auth/logout` | Idempotent revoke-if-present; clears the cookie either way |
 | `POST /api/payments/webhook/sslcommerz|stripe` | Gateway callbacks, authenticated by signature/validation server, idempotent by event id |
 | `GET /site/<sub>/`, `GET /media/<public_id>`, `GET /templates/<tpl>/preview` | Published/customer content addressed by unguessable public ids |
+| `GET /api/public/sites/<sub>/products` | Shop-1: active products only, and only for a published shop site (404 otherwise) |
 | `GET /sitemap.xml`, `/robots.txt`, `/assets/*` | Static public assets |
 | `/docs`, `/redoc`, `/openapi.json` | Development only (disabled in production) |
 | `GET /api/dev/outbox` | Development/e2e test hook only; returns 404 when `APP_ENV=production` |

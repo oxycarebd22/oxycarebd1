@@ -117,9 +117,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         request_id=getattr(request.state, "request_id", None), code="internal_error")
         return JSONResponse(body, status_code=500)
 
-    from .routers import admin, auth, billing, inbox, media, pages, public, sites, tickets
+    from .routers import admin, auth, billing, inbox, media, pages, products, public, sites, tickets
 
-    for module in (public, auth, billing, sites, media, tickets, inbox, admin, pages):
+    for module in (public, auth, billing, sites, media, tickets, inbox, admin, products, pages):
         application.include_router(module.router)
 
     assets = pages.frontend_dir() / "assets"

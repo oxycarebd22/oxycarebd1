@@ -91,14 +91,18 @@ def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
     url = f"sqlite:///{(tmp_path / 'empty.db').as_posix()}"
     engine = create_engine(url)
     run_migrations(engine, database_url=url)
-    assert {"users", "plans", "sites", "alembic_version"} <= set(inspect(engine).get_table_names())
+    assert {"users", "plans", "sites", "products", "alembic_version"} <= set(inspect(engine).get_table_names())
     downgrade_to(engine, "-1", database_url=url)
     names_after_down = set(inspect(engine).get_table_names())
-    # Head is now 0003_data: downgrading one step drops its tables, keeps earlier ones.
-    assert "invoices" not in names_after_down
+    # Head is now 0004_shop: downgrading one step drops products, keeps 0003 tables.
+    assert "products" not in names_after_down
+    assert "invoices" in names_after_down
     assert "plans" in names_after_down and "refresh_sessions" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    assert "invoices" not in set(inspect(engine).get_table_names())
     run_migrations(engine, database_url=url)
     assert "invoices" in set(inspect(engine).get_table_names())
+    assert "products" in set(inspect(engine).get_table_names())
 
 
 def test_alembic_upgrade_legacy_archive_db(tmp_path):

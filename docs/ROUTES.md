@@ -121,5 +121,6 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /site/{subdomain}` — Serve Site
 - `GET /site/{subdomain}/` — Serve Site
 - `GET /sitemap.xml` — Sitemap Xml
+- `GET /templates` — Templates Page
 - `GET /templates/{template}/preview` — Template Preview
 - `GET /terms` —  Page Route

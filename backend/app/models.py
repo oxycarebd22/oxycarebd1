@@ -73,6 +73,29 @@ class Site(Base):
     owner = relationship("User", back_populates="sites")
 
 
+class Product(Base):
+    """Shop-1 product catalog row (merchant-owned, scoped to a shop site).
+
+    Prices are BDT major units (same convention as Plan.price_bdt).
+    stock_qty=None means untracked/unlimited; status: draft|active|archived.
+    """
+    __tablename__ = "products"
+    __table_args__ = (UniqueConstraint("site_id", "slug", name="uq_product_site_slug"),)
+    id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    slug = Column(String(200), nullable=False, default="")
+    description = Column(Text, default="")
+    price_bdt = Column(Integer, nullable=False, default=0)
+    compare_at_bdt = Column(Integer, nullable=True)
+    stock_qty = Column(Integer, nullable=True)
+    status = Column(String(20), default="draft", nullable=False)
+    image_media_id = Column(Integer, ForeignKey("media.id"), nullable=True)
+    sort_order = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class PaymentOrder(Base):
     __tablename__ = "payment_orders"
     id = Column(Integer, primary_key=True)

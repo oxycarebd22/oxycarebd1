@@ -29,6 +29,10 @@
     </nav>
     <div class="header-actions">
       <a class="btn btn-ghost" href="/app" data-i18n="nav.login">Login করুন</a>
+      <button type="button" class="btn btn-ghost btn-sm" id="theme-toggle" data-i18n-aria-label="settings.theme" aria-label="Theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span class="sr-only" data-i18n="settings.theme">Theme</span>
+      </button>
       <a class="btn" href="/app?mode=register" data-i18n="nav.get_started">শুরু করুন</a>
     </div>
   </div>
@@ -38,22 +42,34 @@
   <section class="hero">
     <div class="container hero-grid">
       <div>
+        <p class="hero-badge" data-i18n="landing.hero_badge">কঠিন অংশ ছাড়াই আপনার Website</p>
         <h1 data-i18n="landing.hero_title">মিনিটের মধ্যে আপনার Website বানান আর Publish করুন</h1>
         <p class="lead" data-i18n="landing.hero_sub">Template বেছে নিন, লেখা Edit করুন, তারপর Live করে দিন — কোনো coding লাগবে না।</p>
         <div class="hero-ctas">
           <a class="btn" href="/app?mode=register" data-i18n="landing.hero_primary">Free-তে শুরু করুন</a>
-          <a class="btn btn-ghost" href="/app" data-i18n="landing.hero_secondary">Login করুন</a>
+          <a class="btn btn-ghost" href="/templates" data-i18n="landing.hero_templates">Template দেখুন</a>
         </div>
         <p class="hero-note" data-i18n="landing.hero_note">Free Plan — Card লাগবে না</p>
+        <ul class="trust-row">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="landing.trust_nocode">কোনো Coding লাগবে না।</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="landing.trust_publish">মিনিটের মধ্যে Publish করুন।</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="landing.trust_secure">নিরাপদ Login ব্যবস্থা।</span></li>
+        </ul>
       </div>
-      <div class="mockup reveal" aria-hidden="true">
-        <div class="mockup-bar"><i></i><i></i><i></i></div>
-        <div class="mockup-body">
-          <h2>My Shop</h2>
-          <p>Best products, delivered with care.</p>
-          <div class="mini-img">Hero image</div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="device-browser">
+          <div class="device-bar"><i></i><i></i><i></i><span class="device-url">/site/your-business/</span></div>
+          <iframe class="hero-frame" src="/templates/business/preview" title="" loading="lazy" tabindex="-1" sandbox="allow-same-origin"></iframe>
         </div>
-        <p class="mockup-cap" data-i18n="landing.mock_caption">এটাই Publish হয় — আপনার নিজের Title আর লেখা।</p>
+        <div class="dash-mini">
+          <h3>Dashboard</h3>
+          <p class="dash-live">Live</p>
+          <div class="dash-row"><span>Views</span><span class="dash-bar"><i class="dash-fill dash-fill-w72"></i></span></div>
+          <div class="dash-row"><span>Visitors</span><span class="dash-bar"><i class="dash-fill alt dash-fill-w48"></i></span></div>
+        </div>
+        <div class="device-phone">
+          <iframe src="/templates/portfolio/preview" title="" loading="lazy" tabindex="-1" sandbox="allow-same-origin"></iframe>
+        </div>
       </div>
     </div>
   </section>
@@ -61,10 +77,13 @@
   <section class="section alt" id="how">
     <div class="container">
       <h2 data-i18n="landing.how_title">কীভাবে কাজ করে</h2>
-      <div class="steps">
-        <article class="card reveal"><div class="step-num">1</div><h3 data-i18n="landing.step1_title">আপনার Site তৈরি করুন</h3><p data-i18n="landing.step1_text">Register করুন, একটা নাম বেছে নিন, আর নিজের web address পেয়ে যান।</p></article>
-        <article class="card reveal"><div class="step-num">2</div><h3 data-i18n="landing.step2_title">নিজের মতো করে সাজান</h3><p data-i18n="landing.step2_text">Title, Hero text, Color আর Image Edit করুন। 4টি Template থেকে একটা বেছে নিন।</p></article>
-        <article class="card reveal"><div class="step-num">3</div><h3 data-i18n="landing.step3_title">Publish করে শেয়ার করুন</h3><p data-i18n="landing.step3_text">এক click-এ Publish করুন আর আপনার Link সবাইকে পাঠিয়ে দিন।</p></article>
+      <div class="steps steps-6">
+        <article class="card reveal"><div class="step-num">1</div><h3 data-i18n="landing.step1_title">একটি Category বেছে নিন</h3><p data-i18n="landing.step1_text">Business, Portfolio, Shop বা Landing — আপনার প্রয়োজনের সাথে মিলিয়ে বেছে নিন।</p></article>
+        <article class="card reveal"><div class="step-num">2</div><h3 data-i18n="landing.step2_title">Template নির্বাচন করুন</h3><p data-i18n="landing.step2_text">Live Preview দেখুন, Category অনুযায়ী Filter করুন আর Layout বেছে নিন।</p></article>
+        <article class="card reveal"><div class="step-num">3</div><h3 data-i18n="landing.step3_title">আপনার লেখা সাজান</h3><p data-i18n="landing.step3_text">Title, Hero Text, Color আর Image Edit করুন — কোনো Coding লাগবে না।</p></article>
+        <article class="card reveal"><div class="step-num">4</div><h3 data-i18n="landing.step4_title">সব Device-এ Preview দেখুন</h3><p data-i18n="landing.step4_text">Live হওয়ার আগে Desktop, Tablet আর Mobile Layout যাচাই করুন।</p></article>
+        <article class="card reveal"><div class="step-num">5</div><h3 data-i18n="landing.step5_title">আপনার Website Publish করুন</h3><p data-i18n="landing.step5_text">এক Click-এ Publish করুন আর আপনার Link যেকোনো জায়গায় শেয়ার করুন।</p></article>
+        <article class="card reveal"><div class="step-num">6</div><h3 data-i18n="landing.step6_title">Dashboard থেকে পরিচালনা করুন</h3><p data-i18n="landing.step6_text">যেকোনো সময় Dashboard থেকে Edit, আবার Publish বা Rollback করুন।</p></article>
       </div>
     </div>
   </section>
@@ -74,14 +93,38 @@
       <h2 data-i18n="landing.features_title">শুরু করতে যা যা লাগবে</h2>
       <p class="sub" data-i18n="landing.features_sub">সত্যিকারের কাজ করা Features — যা নেই, তার কোনো promise এখানে নেই।</p>
       <div class="features-grid">
-        <article class="card reveal"><h3 data-i18n="landing.f1_title">নিজের address</h3><p data-i18n="landing.f1_text">প্রতিটা Site-এর নিজের web address থাকে OxyCare BD-এর অধীনে।</p></article>
-        <article class="card reveal"><h3 data-i18n="landing.f2_title">সহজ Editor</h3><p data-i18n="landing.f2_text">Title, Hero text, Color, Template আর Hero Image যেকোনো সময় বদলাতে পারবেন।</p></article>
-        <article class="card reveal"><h3 data-i18n="landing.f3_title">4টি তৈরি Template</h3><p data-i18n="landing.f3_text">Business, Portfolio, Shop আর Landing — চারটাই আসলেই কাজ করে।</p></article>
-        <article class="card reveal"><h3 data-i18n="landing.f4_title">Image Upload করুন</h3><p data-i18n="landing.f4_text">আপনার device থেকে Site-এর জন্য Hero Image Upload করুন।</p></article>
-        <article class="card reveal"><h3 data-i18n="landing.f5_title">এক click-এ Publish</h3><p data-i18n="landing.f5_text">সাথে সাথে Publish করুন; Live Site-এর Edit সাথে সাথে update হয়ে যায়।</p></article>
-        <article class="card reveal"><h3 data-i18n="landing.f6_title">সহজ Plan</h3><p data-i18n="landing.f6_text">Free থেকে শুরু করুন। বেশি দরকার হলে Pro বা Business-এ যান।</p></article>
-        <article class="card reveal"><h3 data-i18n="landing.f7_title">Payment</h3><p data-i18n="landing.f7_text">Manual-এ (bKash, Nagad, bank) বা Online-এ SSLCommerz (BDT) আর Stripe (USD) দিয়ে Payment করুন।</p></article>
-        <article class="card reveal"><h3 data-i18n="landing.f8_title">Invoice আর Support</h3><p data-i18n="landing.f8_text">Invoice দেখে রাখুন আর Support Ticket খুলে আমাদের সাথে কথা বলুন।</p></article>
+        <article class="card reveal">
+          <div class="icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <h3 data-i18n="landing.f1_title">নিজের address</h3><p data-i18n="landing.f1_text">প্রতিটা Site-এর নিজের web address থাকে OxyCare BD-এর অধীনে।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></div>
+          <h3 data-i18n="landing.f2_title">সহজ Editor</h3><p data-i18n="landing.f2_text">Title, Hero text, Color, Template আর Hero Image যেকোনো সময় বদলাতে পারবেন।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge ic-violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></div>
+          <h3 data-i18n="landing.f3_title">4টি তৈরি Template</h3><p data-i18n="landing.f3_text">Business, Portfolio, Shop আর Landing — চারটাই আসলেই কাজ করে।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge ic-emerald" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <h3 data-i18n="landing.f4_title">Image Upload করুন</h3><p data-i18n="landing.f4_text">আপনার device থেকে Site-এর জন্য Hero Image Upload করুন।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 12l-4-4-4 4"/><path d="M12 16V8"/></svg></div>
+          <h3 data-i18n="landing.f5_title">এক click-এ Publish</h3><p data-i18n="landing.f5_text">সাথে সাথে Publish করুন; Live Site-এর Edit সাথে সাথে update হয়ে যায়।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge ic-orange" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.4" fill="currentColor" stroke="none"/></svg></div>
+          <h3 data-i18n="landing.f6_title">সহজ Plan</h3><p data-i18n="landing.f6_text">Free থেকে শুরু করুন। বেশি দরকার হলে Pro বা Business-এ যান।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge ic-emerald" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
+          <h3 data-i18n="landing.f7_title">Payment</h3><p data-i18n="landing.f7_text">Manual-এ (bKash, Nagad, bank) বা Online-এ SSLCommerz (BDT) আর Stripe (USD) দিয়ে Payment করুন।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+          <h3 data-i18n="landing.f8_title">Invoice আর Support</h3><p data-i18n="landing.f8_text">Invoice দেখে রাখুন আর Support Ticket খুলে আমাদের সাথে কথা বলুন।</p>
+        </article>
       </div>
     </div>
   </section>
@@ -90,27 +133,80 @@
     <div class="container">
       <h2 data-i18n="landing.templates_title">Templates</h2>
       <p class="sub" data-i18n="landing.templates_sub">চারটা layout, চার রকম look — Editor-এ যেকোনো সময় বদলাতে পারবেন।</p>
-      <div class="tpl-grid">
-        <article class="card reveal">
+      <div class="tpl-tools">
+        <div role="group" aria-label="Template category">
+          <button type="button" class="chip is-active" data-filter="all" aria-pressed="true" data-i18n="common.all">সব</button>
+          <button type="button" class="chip" data-filter="business" aria-pressed="false" data-i18n="templates.business_name">Business</button>
+          <button type="button" class="chip" data-filter="portfolio" aria-pressed="false" data-i18n="templates.portfolio_name">Portfolio</button>
+          <button type="button" class="chip" data-filter="shop" aria-pressed="false" data-i18n="templates.shop_name">Shop</button>
+          <button type="button" class="chip" data-filter="landing" aria-pressed="false" data-i18n="templates.landing_name">Landing</button>
+        </div>
+        <div class="tpl-search">
+          <label class="sr-only" for="tpl-search" data-i18n="landing.search_templates">Template খুঁজুন</label>
+          <input class="input" type="search" id="tpl-search" data-i18n-placeholder="landing.search_templates" placeholder="Template খুঁজুন">
+        </div>
+      </div>
+      <p class="sub" id="tpl-count">4 templates in total — one template in each category</p>
+      <div class="tpl-grid" id="tpl-grid">
+        <article class="card tpl-card reveal" data-category="business" data-search="business company services agency consultant local">
+          <div class="tpl-stripe stripe-business" aria-hidden="true"></div>
           <iframe class="tpl-frame" src="/templates/business/preview" title="Business template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
-          <h3 data-i18n="templates.business_name">Business</h3><p data-i18n="templates.business_desc">Hero, সেবা, আমাদের সম্পর্কে আর যোগাযোগ — ছোট business-এর জন্য একদম ঠিক।</p>
-          <p><a class="btn btn-ghost btn-sm" href="/app?mode=register" data-i18n="pricing.free_cta">Free-তে শুরু করুন</a></p>
+          <div class="tpl-card-body">
+            <span class="badge badge-cat-business" data-i18n="templates.business_name">Business</span>
+            <h3 data-i18n="templates.business_name">Business</h3>
+            <p data-i18n="templates.business_desc">Hero, সেবা, আমাদের সম্পর্কে আর যোগাযোগ — ছোট business-এর জন্য একদম ঠিক।</p>
+            <p class="tpl-meta" data-i18n="landing.tpl_meta">Responsive · Light আর Dark Mode-এ চলে।</p>
+            <div class="tpl-actions">
+              <button type="button" class="btn btn-ghost btn-sm" data-tpl="business" data-i18n="editor.preview">Preview</button>
+              <a class="btn btn-sm" href="/app?mode=register" data-i18n="landing.use_template">এই Template ব্যবহার করুন</a>
+            </div>
+          </div>
         </article>
-        <article class="card reveal">
+        <article class="card tpl-card reveal" data-category="portfolio" data-search="portfolio developer designer freelancer photographer creator personal">
+          <div class="tpl-stripe stripe-portfolio" aria-hidden="true"></div>
           <iframe class="tpl-frame" src="/templates/portfolio/preview" title="Portfolio template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
-          <h3 data-i18n="templates.portfolio_name">Portfolio</h3><p data-i18n="templates.portfolio_desc">শুরুতেই আপনার নাম, তারপর কাজের grid আর আমাদের সম্পর্কে section।</p>
-          <p><a class="btn btn-ghost btn-sm" href="/app?mode=register" data-i18n="pricing.free_cta">Free-তে শুরু করুন</a></p>
+          <div class="tpl-card-body">
+            <span class="badge badge-cat-portfolio" data-i18n="templates.portfolio_name">Portfolio</span>
+            <h3 data-i18n="templates.portfolio_name">Portfolio</h3>
+            <p data-i18n="templates.portfolio_desc">শুরুতেই আপনার নাম, তারপর কাজের grid আর আমাদের সম্পর্কে section।</p>
+            <p class="tpl-meta" data-i18n="landing.tpl_meta">Responsive · Light আর Dark Mode-এ চলে।</p>
+            <div class="tpl-actions">
+              <button type="button" class="btn btn-ghost btn-sm" data-tpl="portfolio" data-i18n="editor.preview">Preview</button>
+              <a class="btn btn-sm" href="/app?mode=register" data-i18n="landing.use_template">এই Template ব্যবহার করুন</a>
+            </div>
+          </div>
         </article>
-        <article class="card reveal">
+        <article class="card tpl-card reveal" data-category="shop" data-search="shop store products retail selling ecommerce">
+          <div class="tpl-stripe stripe-shop" aria-hidden="true"></div>
           <iframe class="tpl-frame" src="/templates/shop/preview" title="Shop template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
-          <h3 data-i18n="templates.shop_name">Shop</h3><p data-i18n="templates.shop_desc">Hero, তিনটা feature card, আর শেষে শক্তিশালী call-to-action band।</p>
-          <p><a class="btn btn-ghost btn-sm" href="/app?mode=register" data-i18n="pricing.free_cta">Free-তে শুরু করুন</a></p>
+          <div class="tpl-card-body">
+            <span class="badge badge-cat-shop" data-i18n="templates.shop_name">Shop</span>
+            <h3 data-i18n="templates.shop_name">Shop</h3>
+            <p data-i18n="templates.shop_desc">Hero, তিনটা feature card, আর শেষে শক্তিশালী call-to-action band।</p>
+            <p class="tpl-meta" data-i18n="landing.tpl_meta">Responsive · Light আর Dark Mode-এ চলে।</p>
+            <div class="tpl-actions">
+              <button type="button" class="btn btn-ghost btn-sm" data-tpl="shop" data-i18n="editor.preview">Preview</button>
+              <a class="btn btn-sm" href="/app?mode=register" data-i18n="landing.use_template">এই Template ব্যবহার করুন</a>
+            </div>
+          </div>
         </article>
-        <article class="card reveal">
+        <article class="card tpl-card reveal" data-category="landing" data-search="landing product launch campaign lead signup saas app promotion">
+          <div class="tpl-stripe stripe-landing" aria-hidden="true"></div>
           <iframe class="tpl-frame" src="/templates/landing/preview" title="Landing template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
-          <h3 data-i18n="templates.landing_name">Landing</h3><p data-i18n="templates.landing_desc">একটাই focused hero, একটাই পরিষ্কার call to action।</p>
-          <p><a class="btn btn-ghost btn-sm" href="/app?mode=register" data-i18n="pricing.free_cta">Free-তে শুরু করুন</a></p>
+          <div class="tpl-card-body">
+            <span class="badge badge-cat-landing" data-i18n="templates.landing_name">Landing</span>
+            <h3 data-i18n="templates.landing_name">Landing</h3>
+            <p data-i18n="templates.landing_desc">একটাই focused hero, একটাই পরিষ্কার call to action।</p>
+            <p class="tpl-meta" data-i18n="landing.tpl_meta">Responsive · Light আর Dark Mode-এ চলে।</p>
+            <div class="tpl-actions">
+              <button type="button" class="btn btn-ghost btn-sm" data-tpl="landing" data-i18n="editor.preview">Preview</button>
+              <a class="btn btn-sm" href="/app?mode=register" data-i18n="landing.use_template">এই Template ব্যবহার করুন</a>
+            </div>
+          </div>
         </article>
+      </div>
+      <div class="empty" id="tpl-empty" hidden>
+        <h3 data-i18n="landing.tpl_empty">কোনো Template মিলছে না। অন্য খোঁজ বা Category চেষ্টা করুন।</h3>
       </div>
     </div>
   </section>
@@ -127,6 +223,7 @@
           <a class="btn btn-block" href="/app?mode=register">Start for free</a>
         </article>
         <article class="card plan-card plan-featured">
+          <span class="popular-badge" data-i18n="pricing.popular">Most popular</span>
           <h3>Pro</h3>
           <p class="price">৳499 <span class="per">/ month</span></p>
           <p class="per">$9.00 / month</p>
@@ -152,13 +249,40 @@
     </div>
   </section>
 
-  <section class="section alt" id="faq">
+  <section class="section alt" id="security">
+    <div class="container">
+      <h2 data-i18n="landing3.sec_title">নিরাপত্তার কথা ভেবে তৈরি।</h2>
+      <p class="sub" data-i18n="landing3.sec_sub">এগুলো এখনই চালু আছে — ভবিষ্যতের প্রতিশ্রুতি নয়।</p>
+      <div class="features-grid">
+        <article class="card reveal">
+          <div class="icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <h3 data-i18n="landing3.sec1_title">নিরাপদ Account</h3><p data-i18n="landing3.sec1_text">Password Hash করা হয়, Session নিজে নিজে বদলায় আর বারবার ভুল Login ধীর করে দেওয়া হয়।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge ic-violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <h3 data-i18n="landing3.sec2_title">Admin-দের জন্য দ্বিতীয় ধাপ</h3><p data-i18n="landing3.sec2_text">Admin Account-এ ঢোকার আগে দ্বিতীয় Verification Code লাগতে পারে।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge ic-emerald" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          <h3 data-i18n="landing3.sec3_title">নিরাপদ Image Upload</h3><p data-i18n="landing3.sec3_text">Upload করা Image যাচাই করে আবার তৈরি করা হয় আর ব্যক্তিগত Metadata সরিয়ে দেওয়া হয়।</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-badge ic-orange" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg></div>
+          <h3 data-i18n="landing3.sec4_title">Backup আর Audit Record</h3><p data-i18n="landing3.sec4_text">Update-এর আগে Database Backup নেওয়া হয় আর Admin-এর গুরুত্বপূর্ণ কাজ Record থাকে।</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
     <div class="container">
       <h2 data-i18n="landing2.faq_title">সাধারণ প্রশ্ন</h2>
       <details><summary data-i18n="landing2.faq_q1">প্রশ্ন</summary><p data-i18n="landing2.faq_a1">উত্তর</p></details>
       <details><summary data-i18n="landing2.faq_q2">প্রশ্ন</summary><p data-i18n="landing2.faq_a2">উত্তর</p></details>
       <details><summary data-i18n="landing2.faq_q3">প্রশ্ন</summary><p data-i18n="landing2.faq_a3">উত্তর</p></details>
       <details><summary data-i18n="landing2.faq_q4">প্রশ্ন</summary><p data-i18n="landing2.faq_a4">উত্তর</p></details>
+      <details><summary data-i18n="landing2.faq_q5">প্রশ্ন</summary><p data-i18n="landing2.faq_a5">উত্তর</p></details>
+      <details><summary data-i18n="landing2.faq_q6">প্রশ্ন</summary><p data-i18n="landing2.faq_a6">উত্তর</p></details>
     </div>
   </section>
 
@@ -177,6 +301,27 @@
     </div>
   </section>
 </main>
+
+<div class="modal-backdrop" id="tpl-modal">
+  <div class="modal tpl-modal-box" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title">
+    <div class="tpl-modal-head">
+      <h2 id="tpl-modal-title">Template</h2>
+      <div class="u-flex-gap8" role="group" aria-label="Preview size">
+        <button type="button" class="btn btn-subtle btn-sm is-active" data-dev="wide" aria-pressed="true" data-i18n="editor.desktop">Desktop</button>
+        <button type="button" class="btn btn-subtle btn-sm" data-dev="tablet" aria-pressed="false" data-i18n="editor.tablet">Tablet</button>
+        <button type="button" class="btn btn-subtle btn-sm" data-dev="mobile" aria-pressed="false" data-i18n="editor.mobile">Mobile</button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="tpl-modal-close" data-i18n="common.close">বন্ধ করুন</button>
+    </div>
+    <div class="tpl-device-wide" id="tpl-device-wrap">
+      <iframe class="preview-frame" id="tpl-modal-frame" title="Template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+    </div>
+    <div class="modal-actions">
+      <a class="btn" href="/templates" data-i18n="landing.hero_templates">Template দেখুন</a>
+      <a class="btn" href="/app?mode=register" data-i18n="landing.use_template">এই Template ব্যবহার করুন</a>
+    </div>
+  </div>
+</div>
 
 <footer class="site-footer">
   <div class="container">

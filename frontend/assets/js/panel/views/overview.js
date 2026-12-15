@@ -51,7 +51,7 @@ export async function overview(root) {
   const me = store.me || (store.me = await api.get("/api/auth/me"));
   const wrap = h("div", null);
   wrap.appendChild(pageHeader("dash.overview"));
-  const heading = h("p", { class: "muted", text: t("panel.welcome_back") + ", " + (me.name || "") });
+  const heading = h("p", { class: "muted", text: t("panel.welcome_back", { name: me.name || "" }) });
   wrap.appendChild(heading);
   const statsHost = h("div", null);
   const panels = h("div", { class: "grid-2 u-mt8" },
@@ -101,12 +101,13 @@ export async function overview(root) {
       kpiCard("dash.uniques_30d", totals.uniques, { spark: spark2, definitionKey: "charts.uniques" }),
       kpiCard("dash.published_sites", (sites || []).filter((s) => s.status === "published").length),
       kpiCard("dash.sites_used", `${usage ? usage.sites.used : sites.length} / ${usage ? usage.sites.limit : "—"}`),
-      kpiCard("dash.storage_used", `${usage ? usage.storage_mb.used : 0} / ${usage ? usage.storage_mb.limit : "—"} MB`),
       kpiCard("dash.current_plan", usage ? usage.plan : (me.plan_name || "—")));
     const storageCard = h("div", null);
     if (usage) storageCard.appendChild(meterBar(usage.storage_mb.used, usage.storage_mb.limit));
+    const storageMeta = [`${usage ? usage.storage_mb.used : 0} / ${usage ? usage.storage_mb.limit : "—"} MB`,
+      ...(usage && usage.renews_at ? [t("dash.renews_in", { days: Math.max(0, Math.ceil((new Date(usage.renews_at) - Date.now()) / 86400000)) })] : [])].join(" · ");
     grid.appendChild(h("article", { class: "card" }, h("h3", { text: t("dash.storage_used") }), storageCard,
-      h("p", { class: "muted" }, usage && usage.renews_at ? t("dash.renews_in", { days: Math.max(0, Math.ceil((new Date(usage.renews_at) - Date.now()) / 86400000)) }) : "")));
+      h("p", { class: "muted" }, storageMeta)));
     statsHost.appendChild(grid);
     const topHost = wrap.querySelector("#ov-top");
     if (topHost) {

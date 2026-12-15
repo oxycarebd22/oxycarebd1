@@ -51,8 +51,17 @@ def template_preview(template: str):
 
     if template not in ("business", "portfolio", "shop", "landing"):
         raise HTTPException(404, "Template not found")
+    # Category-appropriate starter content so each preview thumbnail shows its
+    # own identity (real renderer output, just distinct dummy copy).
+    _dummy_copy = {
+        "business": ("Your Business Name", "আপনার ব্যবসার সেরা সেবা — এখানে আপনার পরিচিতি লিখুন।"),
+        "portfolio": ("Your Name", "আমি একজন সৃজনশীল পেশাদার — এখানে আপনার পরিচিতি লিখুন।"),
+        "shop": ("Your Shop Name", "আপনার পণ্যের সেরা সংগ্রহ — এখানে আপনার দোকানের পরিচিতি লিখুন।"),
+        "landing": ("Introducing Your Product", "আপনার Product-এর মূল সুবিধা — এখানে সংক্ষেপে লিখুন।"),
+    }
+    _title, _hero = _dummy_copy[template]
     dummy = _Site(id=0, owner_id=0, name="Preview", subdomain="preview", template=template,
-                  title="Your Business Name", hero_text="আপনার ব্যবসার সেরা সেবা — এখানে আপনার পরিচিতি লিখুন।",
+                  title=_title, hero_text=_hero,
                   color="#2563eb", source_lang="bn-mix", translations="{}", status="draft")
     return _HR(_render(dummy, lang="bn-mix"))
 

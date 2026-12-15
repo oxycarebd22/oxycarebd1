@@ -77,12 +77,12 @@
     "hero_secondary": "Login করুন",
     "hero_note": "Free Plan — Card লাগবে না",
     "how_title": "কীভাবে কাজ করে",
-    "step1_title": "আপনার Site তৈরি করুন",
-    "step1_text": "Register করুন, একটা নাম বেছে নিন, আর নিজের web address পেয়ে যান।",
-    "step2_title": "নিজের মতো করে সাজান",
-    "step2_text": "Title, Hero text, Color আর Image Edit করুন। 4টি Template থেকে একটা বেছে নিন।",
-    "step3_title": "Publish করে শেয়ার করুন",
-    "step3_text": "এক click-এ Publish করুন আর আপনার Link সবাইকে পাঠিয়ে দিন।",
+    "step1_title": "একটি Category বেছে নিন",
+    "step1_text": "Business, Portfolio, Shop বা Landing — আপনার প্রয়োজনের সাথে মিলিয়ে বেছে নিন।",
+    "step2_title": "Template নির্বাচন করুন",
+    "step2_text": "Live Preview দেখুন, Category অনুযায়ী Filter করুন আর Layout বেছে নিন।",
+    "step3_title": "আপনার লেখা সাজান",
+    "step3_text": "Title, Hero Text, Color আর Image Edit করুন — কোনো Coding লাগবে না।",
     "features_title": "শুরু করতে যা যা লাগবে",
     "features_sub": "সত্যিকারের কাজ করা Features — যা নেই, তার কোনো promise এখানে নেই।",
     "f1_title": "নিজের address",
@@ -112,7 +112,23 @@
     "cta_button": "Free-তে শুরু করুন",
     "support_title": "প্রশ্ন আছে? আমাদের সাথে কথা বলুন",
     "support_text": "Dashboard থেকে Support Ticket খুলুন, অথবা Contact page ব্যবহার করুন।",
-    "mock_caption": "এটাই Publish হয় — আপনার নিজের Title আর লেখা।"
+    "mock_caption": "এটাই Publish হয় — আপনার নিজের Title আর লেখা।",
+    "step4_title": "সব Device-এ Preview দেখুন",
+    "step4_text": "Live হওয়ার আগে Desktop, Tablet আর Mobile Layout যাচাই করুন।",
+    "step5_title": "আপনার Website Publish করুন",
+    "step5_text": "এক Click-এ Publish করুন আর আপনার Link যেকোনো জায়গায় শেয়ার করুন।",
+    "step6_title": "Dashboard থেকে পরিচালনা করুন",
+    "step6_text": "যেকোনো সময় Dashboard থেকে Edit, আবার Publish বা Rollback করুন।",
+    "hero_badge": "কঠিন অংশ ছাড়াই আপনার Website",
+    "hero_templates": "Template দেখুন",
+    "trust_nocode": "কোনো Coding লাগবে না।",
+    "trust_publish": "মিনিটের মধ্যে Publish করুন।",
+    "trust_secure": "নিরাপদ Login ব্যবস্থা।",
+    "tpl_count": "{count}টি Template মোট — প্রতি Category-তে 1টি করে।",
+    "tpl_meta": "Responsive · Light আর Dark Mode-এ চলে।",
+    "search_templates": "Template খুঁজুন",
+    "use_template": "এই Template ব্যবহার করুন",
+    "tpl_empty": "কোনো Template মিলছে না। অন্য খোঁজ বা Category চেষ্টা করুন।"
   },
   "pricing": {
     "free_cta": "Free-তে শুরু করুন",
@@ -121,7 +137,8 @@
     "login_to_buy": "কিনতে Login করুন",
     "sites_limit": "{count}টি Site",
     "storage_limit": "{size} Storage",
-    "per_month": "/ মাস"
+    "per_month": "/ মাস",
+    "popular": "সবচেয়ে জনপ্রিয়"
   },
   "templates": {
     "business_name": "Business",
@@ -648,6 +665,28 @@
     "faq_q4": "আমার Data কি নিরাপদ?",
     "faq_a4": "Customer Site-এর Analytics cookie-less আর privacy-preserving; ঠিক কী সংগ্রহ করা হয় তা আমাদের Privacy page-এ দেখুন।",
     "plans_live": "বর্তমান Plan আর দাম",
-    "template_preview": "Live Template Preview"
+    "template_preview": "Live Template Preview",
+    "faq_q5": "আমি কি নিজের Domain Name ব্যবহার করতে পারব?",
+    "faq_a5": "এখন Site আপনার OxyCare BD Address-এ থাকে, যেমন /site/আপনার-নাম/। Custom Domain Routing চালুর পর Paid Plan-এর জন্য আসবে বলে পরিকল্পনা আছে। এখনো Live নয়, তাই আমরা এটাকে তৈরি Feature হিসেবে বিক্রি করি না।",
+    "faq_q6": "পরে কি Template বদলাতে পারব?",
+    "faq_a6": "হ্যাঁ। Editor খুলে Gallery থেকে অন্য Template বেছে নিন, Preview দেখুন আর আবার Publish করুন। আগের Published Version Rollback-এর জন্য থেকেই যায়।"
+  },
+  "landing3": {
+    "sec_title": "নিরাপত্তার কথা ভেবে তৈরি।",
+    "sec_sub": "এগুলো এখনই চালু আছে — ভবিষ্যতের প্রতিশ্রুতি নয়।",
+    "sec1_title": "নিরাপদ Account",
+    "sec1_text": "Password Hash করা হয়, Session নিজে নিজে বদলায় আর বারবার ভুল Login ধীর করে দেওয়া হয়।",
+    "sec2_title": "Admin-দের জন্য দ্বিতীয় ধাপ",
+    "sec2_text": "Admin Account-এ ঢোকার আগে দ্বিতীয় Verification Code লাগতে পারে।",
+    "sec3_title": "নিরাপদ Image Upload",
+    "sec3_text": "Upload করা Image যাচাই করে আবার তৈরি করা হয় আর ব্যক্তিগত Metadata সরিয়ে দেওয়া হয়।",
+    "sec4_title": "Backup আর Audit Record",
+    "sec4_text": "Update-এর আগে Database Backup নেওয়া হয় আর Admin-এর গুরুত্বপূর্ণ কাজ Record থাকে।"
+  },
+  "tplpage": {
+    "title": "আমাদের Template Gallery",
+    "sub": "চারটি আসল Template — Desktop, Tablet আর Mobile-এ প্রতিটির Preview দেখুন আর পছন্দের Layout দিয়ে শুরু করুন।",
+    "back_templates": "Template-এ ফিরে যান",
+    "pick_note": "প্রতি Category-তে 1টি করে Template — Preview-তে আসল Layout দেখা যাবে।"
   }
 }

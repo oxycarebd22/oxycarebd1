@@ -44,7 +44,7 @@ export async function editor(root, params) {
   const titleI = textInput({ id: "ed-title", value: draft.title || site.title || "" });
   const heroI = textInput({ id: "ed-hero", value: draft.hero_text || site.hero_text || "" });
   const nameI = textInput({ id: "ed-name", value: site.name || "" });
-  const tplI = selectInput(TEMPLATES.map((x) => ({ value: x, label: x, selected: x === (draft.template || site.template) })));
+  const tplI = selectInput(TEMPLATES.map((x) => ({ value: x, label: t("templates." + x + "_name"), selected: x === (draft.template || site.template) })));
   const colorI = textInput({ id: "ed-color", type: "color", value: draft.color || site.color || "#2563eb" });
   const colorText = textInput({ id: "ed-color-text", value: draft.color || site.color || "" });
   const imgI = selectInput([{ value: "", label: t("editor.no_hero_image"), selected: !draft.hero_image_id }]
@@ -67,8 +67,20 @@ export async function editor(root, params) {
   iframe.setAttribute("loading", "lazy");
   const deviceRow = h("div", { class: "u-flex-gap8" });
   const pvWrap = h("div", { class: "preview-wide" }, iframe);
+  const devBtns = [];
   [["mobile", "preview-mobile"], ["tablet", "preview-tablet"], ["desktop", "preview-wide"]].forEach(([label, cls]) => {
-    deviceRow.appendChild(button(t("editor." + label), { size: "sm", kind: "subtle", onClick: () => { pvWrap.className = cls; } }));
+    const b = button(t("editor." + label), { size: "sm", kind: "subtle", onClick: () => {
+      pvWrap.className = cls;
+      devBtns.forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("is-active", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    } });
+    if (label === "desktop") { b.classList.add("is-active"); b.setAttribute("aria-pressed", "true"); }
+    else b.setAttribute("aria-pressed", "false");
+    devBtns.push(b);
+    deviceRow.appendChild(b);
   });
 
   const saveIndicator = h("span", { class: "muted", "aria-live": "polite", text: site.has_unpublished_changes ? t("editor.unpublished_changes") : "" });
@@ -138,9 +150,9 @@ export async function editor(root, params) {
 
   const tplGallery = h("div", { class: "tpl-gallery" });
   TEMPLATES.forEach((tpl) => {
-    const card = h("figure", { class: "card" },
+    const card = h("figure", { class: "card tpl-card-" + tpl },
       h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + tpl + "/preview", title: tpl, loading: "lazy", sandbox: "allow-same-origin" }),
-      h("figcaption", { class: "u-flex-gap8" }, h("span", { text: tpl }),
+      h("figcaption", { class: "u-flex-gap8" }, h("span", { text: t("templates." + tpl + "_name") }),
         button(t("common.select") || "Select", { size: "sm", onClick: () => { tplI.value = tpl; schedulePreview(); scheduleSave(); } })));
     tplGallery.appendChild(card);
   });

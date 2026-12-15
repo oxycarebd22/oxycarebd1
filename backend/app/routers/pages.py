@@ -89,6 +89,11 @@ def landing_page_alias(request: Request):
     return landing_page(request)
 
 
+@router.get("/templates")
+def templates_page(request: Request):
+    return _html_page(request, "templates.html")
+
+
 @router.get("/app")
 def app_page(request: Request):
     return _html_page(request, "index.html")
@@ -99,7 +104,7 @@ def sitemap_xml(request: Request):
     from fastapi.responses import PlainTextResponse
 
     base = f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}"
-    paths = ["/", "/landing", "/about", "/contact", "/terms", "/privacy", "/refund", "/cookies"]
+    paths = ["/", "/landing", "/templates", "/about", "/contact", "/terms", "/privacy", "/refund", "/cookies"]
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             + "".join(f"<url><loc>{base}{p}</loc></url>\n" for p in paths)

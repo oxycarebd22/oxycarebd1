@@ -1,0 +1,64 @@
+# OxyCare BD — Feature Status Matrix
+
+> Phase 1 deliverable. Status is **code-verified 15 Dec 2026** (audit:
+> `EXISTING_SYSTEM_AUDIT.md`; tests: 116 passed re-run same day).
+>
+> ✅ Implemented & verified · ◐ Implemented, needs improvement · ◑ Partial ·
+> ○ UI prototype only · — Not implemented · ⛔ Blocked by external dependency
+
+| # | Feature | Status | Evidence (file) | Next step (gap ref) |
+|---|---|---|---|---|
+| 1 | Public landing page | ◐ | `frontend/landing.html`, sections how/features/templates/pricing/security/faq | Polish on in-flight UI work; testimonials only when real |
+| 2 | Public pages (about/contact/legal/404) | ✅* | `frontend/pages/*.html`; `*drafts — lawyer review` ⛔ | Owner/legal step |
+| 3 | Registration/login/refresh/logout | ✅ | `routers/auth.py`, rotating families | — |
+| 4 | Email verify/reset/change-password | ✅ | `routers/auth.py`, `auth_tokens` table | Real SMTP ⛔ |
+| 5 | TOTP 2FA + recovery codes | ✅ | `routers/auth.py:518-570`, `security_ops.py` | — |
+| 6 | Sessions list/revoke, lockout, rate limits | ✅ | `routers/auth.py`, `security_ops.py` | — |
+| 7 | Roles user/employee/admin/super_admin | ✅ | `models.py:19`, `deps.py:require_role`, matrix tests | Per-site roles = #22 |
+| 8 | Customer dashboard (overview/sites/billing/etc.) | ✅ | `panel/views/*`, `routes.json` (20 routes) | Shop/products view (#26) |
+| 9 | Staff dashboard + ticket queue | ✅ | `routers/admin.py:62-73`, `views/staff.js` | — |
+| 10 | Admin: users/plans/payments/audit/analytics/health | ✅ | `routers/admin.py` (28 routes) | — |
+| 11 | Site create (name/subdomain/template) | ✅ | `routers/sites.py`, `services/site_logic.py` | Wizard → category-first (M1) |
+| 12 | Draft editor: title/hero/color/image/lang | ◐ | `views/editor.js:44-55` — 6 fields only | **M1 sections editor** |
+| 13 | Live preview + device toggle (mobile/tablet/desktop) | ✅ | `editor.js:68-84`, preview tokens | Per-breakpoint editing later |
+| 14 | Autosave draft + unpublished indicator | ✅ | `editor.js:105-116`, `sites.draft/has_unpublished_changes` | — |
+| 15 | Templates: business/portfolio/shop/landing | ◐ | `render.py` 4 layouts; shop presentation-only `:263` | Variants ×2–3/category (M1) |
+| 16 | Template gallery/preview pages | ✅ | `/templates`, `/templates/{t}/preview`, `templates.html` | Theme presets |
+| 17 | Publish (atomic) + live serving `/site/<sub>/` | ✅ | `services/publish.py`, `routers/public.py` | Multi-page serving (M1) |
+| 18 | Versions + rollback + soft-delete/restore | ✅ | `site_versions`, `routers/sites.py` | Extend to pages (M1) |
+| 19 | Subdomain routing | ◑ | `SubdomainMiddleware`, `SITE_ROUTING` flag | Real DNS/TLS proof ⛔ |
+| 20 | Custom domains | — | flag only `models.py:48` | **M3** |
+| 21 | Media library (safe upload/quotas/thumbs/alt) | ✅ | `routers/media.py`, `views/media.js` | — |
+| 22 | Site members / per-site roles / invites | — | (no table) | **M7 (P2)** |
+| 23 | Multi-page sites / sections / CMS collections | — | (no tables; `Site` single-page `models.py:52-71`) | **M1 (P1)** |
+| 24 | Blog | — | — | Post-M1 collections item type |
+| 25 | Per-page SEO fields + site sitemap | ◐ | OG tags in `render.py`; platform sitemap `pages.py:102` | **M2** |
+| 26 | Shop: products (Shop-1) | ◐ | `products` table (Alembic 0004), owner CRUD + public active list (`routers/products.py`), 4 tests | Panel UI + storefront render; variants/collections = Shop-2 |
+| 26b | Shop: variants/collections | — | — | **M5 Shop-2** |
+| 27 | Shop: cart/checkout/orders/returns | — | — | **M6 Shop-3** |
+| 28 | Plans (Free/Pro/Business) + limits | ✅ | `bootstrap.py:16-18`, `services/plans.py` | Custom-domain gate (M3) |
+| 29| Manual payments (bKash/Nagad/bank verify/reject) | ✅ | `routers/billing.py:68-155` | — |
+| 30 | Online payments SSLCommerz/Stripe + webhooks | ✅ code / ⛔ keys | `routers/billing.py:157-340`, `money.py` | Merchant keys (owner) |
+| 31 | Paddle | — | 501 stub `services/billing.py:202` | Skip unless demanded |
+| 32 | Invoices (unified numbering) | ✅ | `services/invoices.py`, `models.py:259` | — |
+| 33 | Subscription expiry + warnings (scheduler) | ✅ | `services/jobs.py` (DB locks, `job_runs`) | — |
+| 34 | Visitor analytics per site (cookieless) | ✅ | `services/analytics.py`, editor tab | Per-page later |
+| 35 | Platform analytics (MRR/churn/funnel) | ✅ | `services/dashboard.py`, admin overview | — |
+| 36 | Notifications inbox + announcements | ✅ | `routers/inbox.py`, `services/notify.py` | Shop order events (M6) |
+| 37 | Support tickets v2 (notes/assign/SLA/canned) | ✅ | `routers/tickets.py` | — |
+| 38 | Contact form → admin inbox | ✅ | `routers/public.py`, `contact_messages` | — |
+| 39 | Audit log (append-only) + CSV | ✅ | `audit_logs`, `routers/admin.py:206-246` | — |
+| 40 | Activity feed / data export | ✅ | `activity_events`, `/api/me/export` | — |
+| 41 | Banglish default + English + auto-translate | ✅ | `i18n.py`, `translate.py`, gates | — |
+| 42 | Visual builder (drag-drop canvas) | — | form editor only | **M1 (sections UI)** |
+| 43 | AI site/copy generation | — | `TRANSLATE_PROVIDER=none` default | M8 flag-gated assist |
+| 44 | Public API keys / outbound webhooks | — | internal REST only | M8 (P2) |
+| 45 | Docker + Caddy production | ◐ | `Dockerfile`, `docker-compose.yml`, `Caddyfile` | Full-stack smoke ⛔ (ops) |
+| 46 | Responsive + dark/light + reduced motion | ✅ | `theme.css`, screenshot/gates | — |
+| 47 | Tests & quality gates | ✅ | 116 tests; banglish/links/contrast scripts | Keep per-milestone |
+
+## Summary counts
+✅ 27 · ◐ 9 · ◑ 1 · — 8 · ⛔-gated items: #4 (SMTP), #19 (DNS), #30 (keys), #45 (ops).
+*(Updated after Shop-1 landed: 120 tests passing.)*
+The "—" rows (#20, #22–24, #26–27, #31, #42–44) are exactly the P1/P2 build
+order in `OXYCARE_COMPETITIVE_GAP_ANALYSIS.md` — nothing already-built needs replacing.
