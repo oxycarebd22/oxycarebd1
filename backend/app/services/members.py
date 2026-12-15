@@ -27,9 +27,9 @@ def site_role_for(db: Session, site: Site, user: User) -> str | None:
         return "owner"
     if user.role == "super_admin":
         return "owner"
-    if user.role == "admin":
+    if user.role in {"admin", "regional_manager"}:
         return "owner"
-    if user.role == "employee":
+    if user.role in {"employee", "content_editor"}:
         return "editor"
     row = (db.query(SiteMember)
            .filter(SiteMember.site_id == site.id, SiteMember.user_id == user.id,

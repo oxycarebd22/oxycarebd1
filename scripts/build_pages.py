@@ -105,10 +105,15 @@ def rewrite_html(text: str, page_dir: str) -> str:
 
 
 def rewrite_asset_text(text: str, file_dir: str) -> str:
-    """Rewrite /assets/... references inside copied CSS/JS relative to the file."""
-    prefix = rel_url("assets", file_dir)  # e.g. ../assets from assets/css
-    text = CSS_URL_RE.sub(lambda m: f"url({m.group(1)}{prefix}/{m.group(2).lstrip('/')}{m.group(1)})", text)
-    text = text.replace('"/assets/', f'"{prefix}/').replace("'/assets/", f"'{prefix}/")
+    """Rewrite root-absolute asset URLs inside copied CSS relative to that file."""
+    def sub(m: re.Match) -> str:
+        target = m.group(2).strip()
+        if target.startswith(("http://", "https://", "//", "data:")):
+            return m.group(0)
+        target = target.lstrip("/")
+        return f"url({m.group(1)}{rel_url(target, file_dir)}{m.group(1)})"
+
+    text = CSS_ASSET_RE.sub(sub, text)
     return text
 
 
@@ -178,7 +183,11 @@ def self_check(out: Path) -> list[str]:
         urls: list[str] = []
         if asset.suffix.lower() == ".css":
             urls += [m.group(2).strip() for m in CSS_ASSET_RE.finditer(text)]
-        urls += re.findall(r'["\']([^"\']*/assets/[^"\']*)["\']', text)
+        if asset.suffix.lower() == ".webmanifest":
+            manifest = json.loads(text)
+            if manifest.get("start_url"):
+                urls.append(manifest["start_url"])
+            urls += [icon["src"] for icon in manifest.get("icons", []) if icon.get("src")]
         for url in urls:
             if url.startswith(("http://", "https://", "//", "data:")):
                 continue
@@ -212,7 +221,17 @@ def main() -> int:
         if src.suffix.lower() in {".css", ".js", ".webmanifest"}:
             text = src.read_text(encoding="utf-8", errors="ignore")
             file_dir = dst.parent.relative_to(out).as_posix()
-            dst.write_text(rewrite_asset_text(text, file_dir), encoding="utf-8")
+            if src.suffix.lower() == ".webmanifest":
+                manifest = json.loads(text)
+                manifest["start_url"] = rel_url("app/index.html", file_dir)
+                manifest["scope"] = "../"
+                manifest["icons"] = [
+                    dict(icon, src=rel_url(f"assets/{icon['src'].removeprefix('/assets/')}", file_dir))
+                    for icon in manifest.get("icons", [])
+                ]
+                dst.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            else:
+                dst.write_text(rewrite_asset_text(text, file_dir), encoding="utf-8")
         else:
             shutil.copy2(src, dst)
 

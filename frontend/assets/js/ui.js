@@ -114,11 +114,17 @@
     }
   }
 
+  function assetUrl(path) {
+    var clean = String(path || "").replace(/^\/+/, "");
+    return new URL(clean, document.baseURI).href;
+  }
+
   window.UI = {
     h: h,
     toast: toast,
     confirm: confirmModal,
     setLoading: setLoading,
-    skeletonInto: skeletonInto
+    skeletonInto: skeletonInto,
+    assetUrl: assetUrl
   };
 })();

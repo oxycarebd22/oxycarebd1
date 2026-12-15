@@ -34,7 +34,7 @@ def notify(db, user_id, ntype, params=None, dedupe_key=None, settings=None, outb
 
 def notify_admins(db, ntype, params=None, dedupe_key=None, outbox=None):
     made = []
-    for admin in db.query(User).filter(User.role.in_(["admin", "super_admin"])).all():
+    for admin in db.query(User).filter(User.role.in_(["regional_manager", "admin", "super_admin"])).all():
         key = f"{dedupe_key}:{admin.id}" if dedupe_key else None
         made.append(notify(db, admin.id, ntype, params, dedupe_key=key, outbox=outbox))
     return made

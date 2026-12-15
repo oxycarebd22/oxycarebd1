@@ -167,7 +167,7 @@ export async function editor(root, params) {
 
   const tplGallery = h("div", { class: "tpl-gallery" });
   TEMPLATES.forEach((tpl) => {
-    const thumb = h("img", { class: "preview-frame tpl-thumb tpl-thumb-poster", src: "/assets/img/templates/" + tpl + "-desktop.webp", alt: t("templates." + tpl + "_name"), loading: "lazy", decoding: "async" });
+    const thumb = h("img", { class: "preview-frame tpl-thumb tpl-thumb-poster", src: window.UI.assetUrl("assets/img/templates/" + tpl + "-desktop.webp"), alt: t("templates." + tpl + "_name"), loading: "lazy", decoding: "async" });
     thumb.addEventListener("click", () => { thumb.replaceWith(h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + tpl + "/preview", title: tpl, loading: "lazy", sandbox: "allow-same-origin" })); });
     const card = h("figure", { class: "card tpl-card-" + tpl },
       thumb,
@@ -178,7 +178,7 @@ export async function editor(root, params) {
   // Variant presets (2nd style per category): applies theme + section arrangement.
   [["business-clinic", "business"], ["portfolio-bold", "portfolio"], ["shop-fashion", "shop"], ["landing-waitlist", "landing"]].forEach(([pid, cat]) => {
     const key = pid.replace(/-/g, "_");
-    const thumb = h("img", { class: "preview-frame tpl-thumb tpl-thumb-poster", src: "/assets/img/templates/" + pid + "-desktop.webp", alt: t("templates." + key + "_name"), loading: "lazy", decoding: "async" });
+    const thumb = h("img", { class: "preview-frame tpl-thumb tpl-thumb-poster", src: window.UI.assetUrl("assets/img/templates/" + pid + "-desktop.webp"), alt: t("templates." + key + "_name"), loading: "lazy", decoding: "async" });
     thumb.addEventListener("click", () => { thumb.replaceWith(h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + pid + "/preview", title: pid, loading: "lazy", sandbox: "allow-same-origin" })); });
     const card = h("figure", { class: "card tpl-card-" + cat },
       thumb,

@@ -13,6 +13,8 @@ import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from app.models import User
+
 PUBLIC = {
     ("get", "/"), ("get", "/landing"), ("get", "/templates"), ("get", "/app"), ("get", "/about"),
     ("get", "/contact"), ("get", "/terms"), ("get", "/privacy"), ("get", "/refund"),
@@ -130,6 +132,45 @@ def test_seed_demo_populates_and_is_idempotent(make_client):
     ov = client.get("/api/admin/analytics/overview?range=7d", headers=ah).json()
     assert ov["revenue"]["BDT"]["value_minor"] > 0
     assert ov["mrr"]["BDT"]["value"] >= 499
+
+
+def test_redesign_role_connections(make_client):
+    client, application = make_client()
+    db = application.state.session_factory()
+    try:
+        regional = db.query(User).filter(User.email == "admin@oxycarebd.local").first()
+        regional.role = "regional_manager"
+        db.commit()
+
+        regional_login = client.post("/api/auth/login", json={
+            "email": "admin@oxycarebd.local",
+            "password": "AdminPass123!",
+        })
+        assert regional_login.status_code == 200, regional_login.text
+        rh = {"Authorization": f"Bearer {regional_login.json()['token']}"}
+        assert client.get("/api/admin/dashboard", headers=rh).status_code == 200
+        assert client.get("/api/admin/payments", headers=rh).status_code == 200
+        assert client.get("/api/admin/audit", headers=rh).status_code == 200
+
+        registered = client.post("/api/auth/register", json={
+            "name": "Content Editor",
+            "email": "content@example.com",
+            "password": "Password123!",
+        })
+        assert registered.status_code == 200, registered.text
+        editor = db.query(User).filter(User.email == "content@example.com").first()
+        editor.role = "content_editor"
+        db.commit()
+        editor_login = client.post("/api/auth/login", json={
+            "email": "content@example.com",
+            "password": "Password123!",
+        })
+        assert editor_login.status_code == 200, editor_login.text
+        eh = {"Authorization": f"Bearer {editor_login.json()['token']}"}
+        assert client.get("/api/admin/contact-messages", headers=eh).status_code == 200
+        assert client.get("/api/admin/dashboard", headers=eh).status_code == 403
+    finally:
+        db.close()
 
 
 def test_csv_exports_guarded_and_audited(make_client):

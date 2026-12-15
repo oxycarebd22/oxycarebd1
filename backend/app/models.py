@@ -16,7 +16,7 @@ class User(Base):
     name = Column(String(120), nullable=False)
     email = Column(String(255), unique=True, index=True, nullable=False)
     hashed_password = Column(String(512), nullable=False)
-    role = Column(String(30), default="user", nullable=False)  # super_admin|admin|employee|user
+    role = Column(String(30), default="user", nullable=False)  # super_admin|admin|regional_manager|content_editor|employee|user
     status = Column(String(30), default="active", nullable=False)  # active|suspended
     plan_id = Column(Integer, ForeignKey("plans.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow)

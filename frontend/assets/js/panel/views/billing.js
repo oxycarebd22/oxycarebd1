@@ -151,7 +151,7 @@ export async function invoiceDetail(root, params) {
     const inv = await api.get(`/api/invoices/${params.id}`);
     const company = inv.company || {};
     const sheet = h("article", { class: "card invoice-sheet" },
-      h("p", { class: "u-center" }, h("img", { src: "/assets/brand/logo-light.svg", alt: "OxyCare BD", width: "160", height: "40", style: "max-width:160px;height:auto" })),
+      h("p", { class: "u-center" }, h("img", { src: window.UI.assetUrl("assets/brand/logo-light.svg"), alt: "OxyCare BD", width: "160", height: "40", style: "max-width:160px;height:auto" })),
       h("h2", { text: company.name || "OxyCare BD" }),
       company.address ? h("p", { text: company.address }) : h("span", null),
       h("p", null, h("strong", { text: inv.number }), document.createTextNode(" · " + (inv.issued_at ? window.I18N.formatDate(inv.issued_at) : ""))),

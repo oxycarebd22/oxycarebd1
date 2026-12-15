@@ -21,6 +21,6 @@ export const store = {
     this.density = this.density === "compact" ? "comfortable" : "compact";
     this.applyPrefs();
   },
-  isStaff() { return !!this.me && ["employee", "admin", "super_admin"].includes(this.me.role); },
-  isAdmin() { return !!this.me && ["admin", "super_admin"].includes(this.me.role); },
+  isStaff() { return !!this.me && ["employee", "regional_manager", "admin", "super_admin"].includes(this.me.role); },
+  isAdmin() { return !!this.me && ["regional_manager", "admin", "super_admin"].includes(this.me.role); },
 };

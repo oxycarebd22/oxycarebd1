@@ -9,9 +9,58 @@ function errHost(root) {
   return (e) => { errBox.hidden = false; errBox.textContent = e.message || String(e); };
 }
 
+function controlPanel() {
+  const roleCard = (title, scope, kind) => h("article", { class: "rbac-role rbac-role-" + kind },
+    h("div", { class: "rbac-role-heading" },
+      h("strong", { text: title }),
+      h("span", { class: "rbac-scope", text: scope })),
+    h("span", { class: "rbac-status", text: kind === "super" ? "Full access" : kind === "regional" ? "Region scoped" : "Draft access" }));
+
+  const moduleCard = (title, icon, route, items) => {
+    const card = h("article", { class: "control-module" },
+      h("button", { type: "button", class: "control-module-head", text: icon + "  " + title }),
+      h("div", { class: "control-module-list" },
+        ...items.map((item) => h("span", { text: "• " + item }))));
+    card.querySelector("button").addEventListener("click", () => { location.hash = route; });
+    return card;
+  };
+
+  const rbac = h("section", { class: "control-panel-card rbac-card" },
+    h("div", { class: "control-panel-heading" },
+      h("div", null,
+        h("p", { class: "control-kicker", text: "ADMIN LOGIN" }),
+        h("h2", { text: "SSO / 2FA Protected Access" })),
+      h("span", { class: "secure-badge", text: "MFA Enabled" })),
+    h("div", { class: "rbac-flow" },
+      roleCard("Super Admin", "Global HQ", "super"),
+      h("span", { class: "rbac-arrow", text: "→", "aria-hidden": "true" }),
+      roleCard("Regional Manager", "Country / Region", "regional"),
+      h("span", { class: "rbac-arrow", text: "→", "aria-hidden": "true" }),
+      roleCard("Content / SEO Editor", "Draft & Translation", "editor")));
+
+  const modules = h("section", { class: "control-panel-card" },
+    h("div", { class: "control-panel-heading" },
+      h("div", null,
+        h("p", { class: "control-kicker", text: "MAIN CONTROL PANEL" }),
+        h("h2", { text: "Global Operations" })),
+      h("span", { class: "secure-badge secure-badge-neutral", text: "RBAC Active" })),
+    h("div", { class: "control-modules" },
+      moduleCard("Global Setup", "◎", "#/admin/users",
+        ["Domains & Regions", "Language Routing", "CDN & Caching"]),
+      moduleCard("Content & CMS", "▦", "#/admin/messages",
+        ["Multi-Language", "Approval Workflow", "Digital Assets"]),
+      moduleCard("E-Commerce & Finance", "▰", "#/admin/plans",
+        ["Multi-Currency", "Tax / VAT Rules", "Regional Gateways"]),
+      moduleCard("Security & Analytics", "◉", "#/admin/system",
+        ["GDPR / Data Laws", "Audit Logs", "Global Traffic"])));
+
+  return h("div", { class: "control-panel" }, rbac, h("div", { class: "control-connector", "aria-hidden": "true" }), modules);
+}
+
 export async function adminOverview(root) {
   const wrap = h("div", null, pageHeader("dash.admin_overview"));
   const showErr = errHost(wrap);
+  wrap.appendChild(controlPanel());
   const rangeSel = selectInput([{ value: "7d", label: t("dash.range_7d") },
     { value: "30d", label: t("dash.range_30d"), selected: true }, { value: "90d", label: t("dash.range_90d") }]);
   const host = h("div", null);
@@ -56,7 +105,7 @@ export async function adminUsers(root) {
   const showErr = errHost(wrap);
   const qI = textInput({ placeholder: t("admin.search_users"), "aria-label": t("admin.search_users") });
   const roleSel = selectInput([{ value: "", label: t("common.all") || "All" }]
-    .concat(["user", "employee", "admin", "super_admin"].map((r) => ({ value: r, label: r }))));
+    .concat(["user", "employee", "regional_manager", "content_editor", "admin", "super_admin"].map((r) => ({ value: r, label: r }))));
   const statusSel = selectInput([{ value: "", label: t("common.all") || "All" },
     { value: "active", label: "active" }, { value: "suspended", label: "suspended" }]);
   const tableHost = h("div", null);

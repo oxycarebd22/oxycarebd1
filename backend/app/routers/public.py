@@ -27,7 +27,7 @@ def health(request: Request):
 
 
 @router.get("/api/debug/connections")
-def debug_connections(request: Request, admin=Depends(require_role("admin", "super_admin"))):
+def debug_connections(request: Request, admin=Depends(require_role("regional_manager", "admin", "super_admin"))):
     """Admin-only connection checklist (Wave 2.11). Booleans only — never secrets."""
     engine = getattr(request.app.state, "engine", None)
     storage_ok = config.PUBLISH_DIR.exists() and os_writable(config.PUBLISH_DIR)
