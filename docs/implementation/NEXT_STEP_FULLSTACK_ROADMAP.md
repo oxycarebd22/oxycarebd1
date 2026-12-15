@@ -27,10 +27,14 @@ The project already bundles Inter and Noto Sans Bengali locally, has light/dark 
 | Current local test baseline | `169 passed, 1 warning` using `.venv\Scripts\python.exe -m pytest backend\tests -q` |
 | Quality gates | Ruff passed; Banglish parity/style passed; checked light/dark color pairs met the 4.5:1 contrast threshold |
 | Browser preview | The supplied GitHub Pages URL serves a public static preview. The gallery exposes eight design/preset cards. |
-| SQLite integrity | A direct check against `make_engine("sqlite:///:memory:")` returned `PRAGMA foreign_keys = 0` |
+| SQLite integrity | Before the Phase 0 fix, a direct check returned `PRAGMA foreign_keys = 0`; the fix and regression test now verify enforcement on two engine connections |
 | Deployment uncertainty | Passing local tests and having deployment files do not prove that the real production domain, mail, payment gateways, or full Compose/Caddy stack are active |
 
 The GitHub Pages site is not the production FastAPI application. The frontend explicitly detects static-preview mode and disables API-dependent operations. A screenshot or a successful Pages response therefore cannot verify login persistence, database writes, publishing, payment, or email delivery.
+
+### Implementation update — 2026-12-16
+
+The first Phase 0 database change is now implemented in `backend/app/database.py`: SQLite engines enable foreign-key checks on each new DB-API connection. The regression test proves two separate connections report `PRAGMA foreign_keys = 1`, rejects an orphan insert, and accepts a valid parent/child insert. The full backend suite passes with the change (`170 passed, 1 warning`); Ruff also passes. This establishes local SQLite enforcement, not production PostgreSQL or deployment readiness.
 
 ## 3. Existing architecture and connection path
 
@@ -149,17 +153,17 @@ Some associations intentionally are not ordinary foreign keys:
 
 Before changing these, decide retention, deletion, and audit semantics. Do not add blanket `ON DELETE CASCADE` rules without an explicit product/data-retention decision.
 
-### 4.3 Priority database defect: SQLite does not enforce the declared FKs
+### 4.3 Fixed database defect: SQLite FK enforcement was disabled
 
-The current engine factory creates SQLite engines with `check_same_thread=False`, but no SQLite connection hook enabling `PRAGMA foreign_keys=ON` was found. The direct runtime check returned `0`. SQLite can therefore accept orphan references even when the schema contains FK declarations; this can let local tests pass with data PostgreSQL would reject.
+Before the Phase 0 fix, the engine factory created SQLite engines with `check_same_thread=False` but did not enable `PRAGMA foreign_keys=ON`. The runtime check returned `0`, so SQLite could accept orphan references even when the schema contained FK declarations. `make_engine` now registers a SQLite-only connection hook to enable the pragma. PostgreSQL engine construction is unchanged.
 
-**Required first database change:**
+**Implemented and verified:**
 
-1. Add a SQLAlchemy connection-event hook scoped to SQLite engines that enables `PRAGMA foreign_keys=ON` on each DB-API connection.
-2. Add a focused test that queries the pragma on a new connection and proves an invalid reference raises `IntegrityError`.
-3. Run migrations and the test suite with foreign keys enabled; fix only failures exposed by this enforcement.
-4. Add relationship-focused tests for both SQLite and PostgreSQL where available, including migration upgrade/downgrade around `0015`.
-5. Check each test fixture uses the same engine factory so tests cannot accidentally bypass the pragma.
+1. A SQLite-only SQLAlchemy connection-event hook enables the pragma on each new DB-API connection.
+2. The focused regression test checks two connections, rejects an invalid reference with `IntegrityError`, and accepts a valid reference.
+3. The full backend suite passes with SQLite FK enforcement enabled.
+
+**Still required before release:** validate the migration and representative relational flows against PostgreSQL as well; SQLite tests alone do not establish deployment-dialect behavior.
 
 SQLite is the development/test DB; PostgreSQL remains the deployment target. Test both dialects because an SQLite pass alone does not establish Postgres behavior or vice versa.
 
@@ -202,9 +206,9 @@ Each phase has a dependency and a definition of done. Do not start a later phase
 
 **Priority:** P0 · **Depends on:** none.
 
-- Enable SQLite FK enforcement in `backend/app/database.py`.
-- Add focused pragma and invalid-FK tests; review existing fixtures for engine consistency.
-- Re-run migration and regression tests; preserve current PostgreSQL-compatible behavior.
+- [x] Enable SQLite FK enforcement in `backend/app/database.py`.
+- [x] Add focused pragma and invalid-FK tests; review existing fixtures for engine consistency.
+- [x] Re-run migration and regression tests; preserve current PostgreSQL-compatible behavior.
 - Establish current documentation as-of date and source revision; mark older status reports as historical rather than current.
 - Correct the README/connection guide claims that conflict with current source (for example yearly billing and custom-domain code exist, while real provider/DNS activation remains externally gated).
 - Keep credentials, live user data, and `.env` values out of the report and source control.
@@ -341,7 +345,7 @@ Exercise the browser against the local FastAPI app or a test deployment for API 
 
 ## 9. Recommended immediate sprint order
 
-1. Fix and test SQLite FK enforcement.
+1. **Done:** enable and test SQLite FK enforcement.
 2. Update the stale README and connection/status documentation against current code and this roadmap.
 3. Run the core browser flow against the local API, not GitHub Pages; record any failing user-facing states.
 4. Polish onboarding and draft/preview/publish clarity using the existing design system and fonts.

@@ -84,6 +84,40 @@ def test_main_py_is_thin():
     assert len(main.read_text(encoding="utf-8").splitlines()) < 160
 
 
+def test_sqlite_engine_enforces_foreign_keys(tmp_path):
+    import pytest
+    from app.database import make_engine
+    from sqlalchemy import Column, ForeignKey, Integer, MetaData, Table, text
+    from sqlalchemy.exc import IntegrityError
+
+    database_url = f"sqlite:///{(tmp_path / 'foreign-keys.db').as_posix()}"
+    engine = make_engine(database_url)
+    metadata = MetaData()
+    parents = Table("parents", metadata, Column("id", Integer, primary_key=True))
+    children = Table(
+        "children",
+        metadata,
+        Column("id", Integer, primary_key=True),
+        Column("parent_id", Integer, ForeignKey("parents.id"), nullable=False),
+    )
+    metadata.create_all(engine)
+
+    try:
+        with engine.connect() as connection1, engine.connect() as connection2:
+            assert connection1.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
+            assert connection2.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
+
+        with pytest.raises(IntegrityError):
+            with engine.begin() as connection:
+                connection.execute(children.insert().values(parent_id=999))
+
+        with engine.begin() as connection:
+            connection.execute(parents.insert().values(id=1))
+            connection.execute(children.insert().values(parent_id=1))
+    finally:
+        engine.dispose()
+
+
 def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
     from app.migrate import downgrade_to, run_migrations
     from sqlalchemy import create_engine, inspect
