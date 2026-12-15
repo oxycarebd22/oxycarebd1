@@ -1,19 +1,25 @@
-FROM python:3.12-slim
-WORKDIR /app
-COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY backend/app ./app
-COPY backend/alembic.ini ./alembic.ini
-COPY backend/alembic ./alembic
-COPY frontend ./frontend
-# published_sites is a mounted volume in production (see docker-compose.yml)
-RUN mkdir -p published_sites && useradd --create-home --uid 10001 appuser \
-    && chown -R appuser:appuser /app
-# Bare `docker run` has no compose env: without this the default
-# ../published_sites resolves to /published_sites (unwritable for appuser).
-ENV PUBLISH_DIR=/app/published_sites
-USER appuser
+# For more information, please refer to https://aka.ms/vscode-docker-python
+FROM python:3-slim
+
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# Keeps Python from generating .pyc files in the container
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Turns off buffering for easier container logging
+ENV PYTHONUNBUFFERED=1
+
+# Install pip requirements
+COPY requirements.txt .
+RUN python -m pip install -r requirements.txt
+
+WORKDIR /app
+COPY . /app
+
+# Creates a non-root user with an explicit UID and adds permission to access the /app folder
+# For more info, please refer to https://aka.ms/vscode-docker-python-configure-containers
+RUN adduser -u 5678 --disabled-password --gecos "" appuser && chown -R appuser /app
+USER appuser
+
+# During debugging, this entry point will be overridden. For more information, please refer to https://aka.ms/vscode-docker-python-debug
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "-k", "uvicorn.workers.UvicornWorker", "scripts.gen_api_docs:app"]

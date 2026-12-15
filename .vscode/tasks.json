@@ -5,23 +5,57 @@
       "label": "OxyCare BD: Install dependencies",
       "type": "shell",
       "command": "pip install -r requirements.txt",
-      "options": { "cwd": "${workspaceFolder}/backend" },
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
       "problemMatcher": []
     },
     {
       "label": "OxyCare BD: Run server",
       "type": "shell",
       "command": "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000",
-      "options": { "cwd": "${workspaceFolder}/backend" },
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
       "problemMatcher": []
     },
     {
       "label": "OxyCare BD: Run tests",
       "type": "shell",
       "command": "python -m pytest tests/ -q",
-      "options": { "cwd": "${workspaceFolder}/backend" },
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
       "group": "test",
       "problemMatcher": []
+    },
+    {
+      "type": "docker-build",
+      "label": "docker-build",
+      "platform": "python",
+      "dockerBuild": {
+        "tag": "oxycarebd:latest",
+        "dockerfile": "${workspaceFolder}/Dockerfile",
+        "context": "${workspaceFolder}",
+        "pull": true
+      }
+    },
+    {
+      "type": "docker-run",
+      "label": "docker-run: debug",
+      "dependsOn": [
+        "docker-build"
+      ],
+      "python": {
+        "args": [
+          "scripts.gen_api_docs:app",
+          "--host",
+          "0.0.0.0",
+          "--port",
+          "8000"
+        ],
+        "module": "uvicorn"
+      }
     }
   ]
 }

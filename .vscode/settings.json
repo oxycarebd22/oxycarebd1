@@ -10,5 +10,7 @@
     "backend/oxycarebd.db": true
   },
   "terminal.integrated.cwd": "${workspaceFolder}/backend",
-  "python.terminal.useEnvFile": true
+  "python.terminal.useEnvFile": true,
+  "lmstudioCode.permissionMode": "default",
+  "lmstudioCode.minContextLength": 16384
 }
