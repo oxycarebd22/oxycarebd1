@@ -30,7 +30,7 @@ Domain DNS ──► *.yourdomain.com ──► server IP (published user sites)
 | Publish engine (site → HTML file → served page) | ✅ Works | Tested live: `/site/smoke-shop/` returned 200 |
 | Plans + manual payment verify (Admin) | ✅ Works | Tested: order → admin verify → plan assigned |
 | Tickets (user → employee) | ✅ Works (basic) | Create/list; employee dashboard counts |
-| Docker Compose | ⏳ Configured, full stack not tested | PostgreSQL + app migration/API flow were smoke-tested separately on PostgreSQL 16; the Compose app + Caddy stack still needs a server deployment check |
+| Docker / Compose | ⏳ App image verified; full stack pending | Python 3.12 image, DB healthcheck, publish flow and persistent volume passed against disposable PostgreSQL 16; Compose config validates, but Caddy/VPS deployment needs a real domain |
 | GitHub Pages | ✅ Static preview live | Public pages and representative assets return HTTP 200; Pages cannot host the API or PostgreSQL |
 | GitHub repository | ✅ Exists | Pushes to `main` trigger the Pages workflow; CI must pass on the pushed revision |
 | Domain + DNS + SSL | ❌ Needs you | Buy domain, point DNS to server |

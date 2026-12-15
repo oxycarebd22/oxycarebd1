@@ -19,6 +19,9 @@ The project is substantial and has working implementations for many end-user flo
 * Ruff passes for `backend` and `scripts`.
 * After correcting the reported Banglish copy and adding the missing ticket-assignee migration, all **169 backend tests pass** and the Banglish gate passes.
 * A temporary PostgreSQL 16 instance passed app health, registration/email verification, site creation/publish/serve, ownership joins, all 39 tables and 50 foreign keys. The new FK migration was also upgraded/downgraded against a row with data, verifying that the existing ticket row and assignee survive.
+* The production image now pins Python 3.12 to match CI, includes a database-aware Docker health check, and prepares writable publish storage for a non-root app user. The built image was run against a disposable PostgreSQL 16 container; health, admin login, site create/publish/serve, named-volume writes, and every model foreign key passed.
+* The full backend suite also passed inside that Python 3.12 image: 168 passed, 1 browser-dependent test skipped, and 1 Starlette/httpx deprecation warning.
+* `docker compose config` validates with the required database password supplied. The full Compose/Caddy stack was not started because a real domain and TLS configuration are not available.
 * The Pages builder passed (99 files, 383 local links, zero dead links); representative live Pages routes returned HTTP 200.
 * GitHub Pages is a **static preview only**; it cannot run the FastAPI API, database, authentication, payment, or publishing functions.
 * The full Docker Compose stack, production DNS/TLS, SMTP delivery, and actual payment-provider transactions were not exercised in this assessment.
@@ -32,8 +35,10 @@ The project is substantial and has working implementations for many end-user flo
 | Backend | FastAPI, synchronous SQLAlchemy sessions, layered routers/services |
 | Frontend | Static HTML/CSS, native ES modules, hash-routed control panel |
 | Database | SQLite local file at migration 0014; source migration head 0015; PostgreSQL 16 schema and core API flow verified in an isolated temporary database |
+| Docker image | Built on Python 3.12; healthcheck and PostgreSQL-backed site publishing verified with a disposable named volume |
+| Compose configuration | Validates; full Caddy/VPS deployment not run |
 | Published output | Generated HTML/SEO files under `PUBLISH_DIR`; served by the application |
-| Tests | 169 passed, 1 dependency deprecation warning |
+| Tests | Workstation: 169 passed; Python 3.12 image: 168 passed, 1 browser-dependent test skipped |
 | Lint | Ruff passed |
 | Banglish quality gate | Passed |
 | Static Pages build | Passed: 99 files, 383 local links, zero dead links |
@@ -423,6 +428,9 @@ Useful current references: `README.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `
 | Live GitHub Pages routes | HTTP HEAD requests to homepage, panel, templates, JS, CSS | All five returned HTTP 200 |
 | PostgreSQL migration + app smoke | Disposable PostgreSQL 16; Alembic, FastAPI test client, SQLAlchemy inspection | Passed: 39 tables, 50 foreign keys, health, register/verify, site create/publish/serve, owner join |
 | PostgreSQL FK migration regression | Upgrade/downgrade 0015 with an assigned ticket row | Passed; ticket and assignee data remained after downgrade/re-upgrade |
+| Production image runtime | `docker build` + disposable PostgreSQL/app containers and named volume | Passed: Python 3.12, healthy Docker probe, admin login, site create/publish/serve, all 39 tables and modeled foreign keys |
+| Production image test suite | `docker run --rm --entrypoint python oxycarebd-preflight:20261216 -m pytest backend/tests -q` | Passed: 168 passed, 1 browser-dependent skip, 1 Starlette/httpx deprecation warning |
+| Compose config | `docker compose --env-file .env.example config --quiet` with a temporary required password | Passed; no real `.env` values were used for this validation |
 | Local DB schema metadata | Read SQLite table names and Alembic revision only | 39 app tables; local DB remains at revision `0014_yearly_billing_site_logo` |
 | Full Docker Compose / production API | Not run | VPS, production secrets, network/domain and provider config remain unverified |
 
@@ -466,4 +474,4 @@ The Banglish copy regressions have been corrected. All 169 backend tests, Ruff, 
 
 The repository contains a coherent and relatively feature-rich website-publishing platform with clear separation between HTTP routes, services, ORM entities, migrations, and browser UI. The primary product path—create/edit/preview/publish and serve static output—is represented end to end in source. The data model joins identity, sites, content, commerce, billing, support and operational events into a single relational application.
 
-The known localization failures are fixed and the local CI-equivalent checks pass. PostgreSQL schema creation, all modeled foreign keys, core account/site publishing flow, and preservation of existing ticket data through the new migration were verified in an isolated test database. The live GitHub Pages preview and its static links are reachable, but it does not host the API or database. The next step is deployment to an operator-controlled server with production secrets, persistent PostgreSQL and file storage, DNS/TLS, email and payment-provider setup; until those are proven, describe the project as **locally verified, but not yet production-deployed or production-verified**.
+The known localization failures are fixed and the local CI-equivalent checks pass. The complete backend suite passes both on the workstation and inside the Python 3.12 image (the image run skips one browser-dependent test). PostgreSQL schema creation, all modeled foreign keys, core account/site publishing flow, preservation of existing ticket data through the new migration, Docker health, and writable named-volume publishing were verified locally. Compose configuration is valid, but the live Caddy/VPS stack, production secrets, domain/TLS, email and payments are not configured or verified. GitHub Pages is reachable but does not host the API or database. Until those external deployment gates are proven, describe the project as **container-verified locally, but not yet production-deployed or production-verified**.
