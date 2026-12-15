@@ -108,3 +108,4 @@ fixed), `ruff check`, `scripts/check_banglish.py`, `scripts/check_links.py`,
 - `_archive/` — retired files (old root database)
 - Docs: `docs/ARCHITECTURE.md`, `API.md`, `SECURITY.md`, `SECURITY_LAB.md`,
   `RUNBOOK.md`, `ERROR_CODES.md`, `API_CHANGELOG.md`, `DECISIONS.md`
+- Next full-stack roadmap: `docs/implementation/NEXT_STEP_FULLSTACK_ROADMAP.md`
