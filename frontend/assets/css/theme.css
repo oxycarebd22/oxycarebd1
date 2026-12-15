@@ -147,8 +147,10 @@ table.tbl th { color: var(--muted); font-weight: 600; }
 /* Shared site header / footer (landing + public pages) */
 .site-header { position: sticky; top: 0; z-index: var(--z-header); background: var(--surface); border-bottom: 1px solid var(--border); }
 .site-header .container { display: flex; align-items: center; gap: var(--space-4); min-height: 64px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
-.logo { font-weight: 800; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+.logo { font-weight: 800; font-size: 1.15rem; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
 .logo span { color: var(--brand); }
+.logo-icon { width: 32px; height: 32px; flex: none; }
+.footer-brand-icon { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
 .site-nav { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-left: auto; }
 .site-nav a { color: var(--text); text-decoration: none; font-weight: 500; }
 .site-nav a:hover { color: var(--brand); }
@@ -213,6 +215,7 @@ table.tbl th { color: var(--muted); font-weight: 600; }
   --cat-business: #2563eb; --cat-portfolio: #7c3aed;
   --cat-shop: #059669; --cat-landing: #ea580c;
   --hero-grad: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #0ea5e9 130%);
+  --brand-grad: linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #14b8a6 100%);
 }
 .btn[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
 

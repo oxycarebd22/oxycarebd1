@@ -101,6 +101,7 @@ export async function sites(root) {
       actions.appendChild(button(t("shop.orders_title"), { size: "sm", kind: "subtle", onClick: () => navigate(`#/sites/${s.id}/orders`) }));
     }
     actions.appendChild(button(t("blog.title"), { size: "sm", kind: "subtle", onClick: () => navigate(`#/sites/${s.id}/posts`) }));
+    actions.appendChild(button(t("leads.title"), { size: "sm", kind: "subtle", onClick: () => navigate(`#/sites/${s.id}/messages`) }));
     if (s.has_unpublished_changes) actions.appendChild(h("span", { class: "badge badge-warning", text: t("editor.unpublished_changes") }));
     if (s.status === "published") {
       const live = h("a", { class: "btn btn-ghost btn-sm", href: s.url, target: "_blank", rel: "noopener", text: t("common.view_site") || "View site" });

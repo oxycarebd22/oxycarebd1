@@ -25,3 +25,13 @@
 **/values.dev.yaml
 LICENSE
 README.md
+# Project state that must not leak into the image
+backups/
+published_sites/
+_archive/
+**/*.db
+**/*.bak
+*.log
+_tmp_full.txt
+.pytest_cache/
+.ruff_cache/

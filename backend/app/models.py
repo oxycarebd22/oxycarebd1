@@ -60,6 +60,8 @@ class Site(Base):
     hero_text = Column(Text, default="")
     color = Column(String(20), default="#2563eb")
     hero_image_id = Column(Integer, ForeignKey("media.id"), nullable=True)
+    # Phase 4.6 customer-site logo (media id; content theme may override).
+    logo_image_id = Column(Integer, ForeignKey("media.id"), nullable=True)
     status = Column(String(30), default="draft", nullable=False)  # draft|published|suspended
     source_lang = Column(String(5), default="en")  # en|bn, language the owner wrote in
     translations = Column(Text, default="{}")  # {"bn": {"title":..,"hero_text":..,"manual":bool}, "en": {...}}
@@ -289,6 +291,7 @@ class PaymentOrder(Base):
     reject_reason = Column(Text, default="")
     verified_at = Column(DateTime(timezone=True), nullable=True)
     rejected_at = Column(DateTime(timezone=True), nullable=True)
+    period = Column(String(20), default="monthly", nullable=False)  # monthly|yearly (Phase 4.4)
 
 
 class Ticket(Base):
@@ -342,6 +345,7 @@ class PaymentSession(Base):
     session_id = Column(String(120), unique=True, index=True, nullable=False)  # gateway's session/transaction id
     amount = Column(Integer, nullable=False)  # BDT major units (499), USD cents (900); normalised per gateway
     currency = Column(String(3), default="BDT")
+    period = Column(String(20), default="monthly", nullable=False)  # monthly|yearly (Phase 4.4)
     status = Column(String(30), default="initiated", nullable=False)  # initiated|paid|failed|expired
     gateway_response = Column(Text, default="")  # raw response for debugging
     created_at = Column(DateTime(timezone=True), default=utcnow)
@@ -370,6 +374,7 @@ class Subscription(Base):
     gateway = Column(String(20), nullable=False)
     gateway_subscription_id = Column(String(120), unique=True, index=True, nullable=True)
     status = Column(String(30), default="active", nullable=False)  # active|past_due|canceled|expired
+    period = Column(String(20), default="monthly", nullable=False)  # monthly|yearly (Phase 4.4)
     current_period_start = Column(DateTime(timezone=True), default=utcnow)
     current_period_end = Column(DateTime(timezone=True), nullable=False)
     canceled_at = Column(DateTime(timezone=True), nullable=True)
@@ -395,11 +400,20 @@ class Translation(Base):
 
 
 class ContactMessage(Base):
-    """Public contact-form submissions (Phase 4)."""
+    """Public contact-form submissions (Phase 4) + per-site lead forms.
+
+    Platform contact submissions keep site_id NULL and kind "contact".
+    Appointment/waitlist sections on published customer sites post with
+    site_id + kind set (migration 0013) and land in the site owner's inbox.
+    """
     __tablename__ = "contact_messages"
     id = Column(Integer, primary_key=True)
+    site_id = Column(Integer, ForeignKey("sites.id"), nullable=True, index=True)
+    kind = Column(String(30), default="contact", nullable=False)  # contact|appointment|waitlist
     name = Column(String(200), default="")
     email = Column(String(255), default="")
+    phone = Column(String(60), default="")
+    preferred_at = Column(String(120), default="")
     subject = Column(String(300), default="")
     message = Column(Text, default="")
     ip_address = Column(String(64), default="")
@@ -466,6 +480,7 @@ class Invoice(Base):
     plan_id = Column(Integer, ForeignKey("plans.id"), nullable=False)
     amount_minor = Column(Integer, nullable=False)
     currency = Column(String(3), default="BDT")
+    period = Column(String(20), default="monthly", nullable=False)  # monthly|yearly (Phase 4.4)
     method = Column(String(40), default="manual")
     gateway = Column(String(20), default="")
     status = Column(String(30), default="paid")

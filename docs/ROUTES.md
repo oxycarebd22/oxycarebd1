@@ -95,6 +95,7 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `GET /api/plans` — List Plans
 - `GET /api/public/sites/{subdomain}/collections` — Public Collections
 - `GET /api/public/sites/{subdomain}/discounts/{code}` — Resolve Public Discount
+- `POST /api/public/sites/{subdomain}/leads` — Public Site Lead
 - `POST /api/public/sites/{subdomain}/orders` — Public Create Order
 - `GET /api/public/sites/{subdomain}/orders/{code}` — Public Order Lookup
 - `GET /api/public/sites/{subdomain}/posts` — Public Posts
@@ -126,6 +127,9 @@ Generated from OpenAPI by `scripts/export_routes.py`.
 - `POST /api/sites/{site_id}/members/accept` — Accept Member Invite
 - `DELETE /api/sites/{site_id}/members/{member_id}` — Remove Member
 - `PUT /api/sites/{site_id}/members/{member_id}` — Update Member
+- `GET /api/sites/{site_id}/messages` — List Site Messages
+- `GET /api/sites/{site_id}/messages/export.csv` — Export Site Messages
+- `PATCH /api/sites/{site_id}/messages/{message_id}` — Update Site Message
 - `GET /api/sites/{site_id}/orders` — List Orders
 - `GET /api/sites/{site_id}/orders/{order_id}` — Get Order
 - `PUT /api/sites/{site_id}/orders/{order_id}/status` — Set Order Status

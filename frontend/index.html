@@ -6,6 +6,10 @@
 <title>OxyCare BD Dashboard</title>
 <!--I18N_DATA-->
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/assets/manifest.webmanifest">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#2563eb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220">
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <link rel="stylesheet" href="/assets/css/theme.css">
 <link rel="stylesheet" href="/assets/css/panel.css">
@@ -16,7 +20,7 @@
 <!-- Auth (login / register). Register card has id="signup" so /app#signup lands here. -->
 <div id="auth-screen">
   <div class="auth-wrap">
-    <p class="u-center"><a class="logo" href="/">OxyCare <span>BD</span></a></p>
+    <p class="u-center"><a class="logo" href="/" aria-label="OxyCare BD"><img class="logo-icon" src="/assets/brand/logo-icon.svg" alt="" width="34" height="34"><span>OxyCare <span>BD</span></span></a></p>
 
     <section class="card" id="login-card">
       <h1 data-i18n="auth.login_title">Login করুন</h1>
@@ -80,7 +84,7 @@
 <!-- Panel shell (Wave 4.2): views render into #view-root via the hash router. -->
 <div id="panel-shell" class="panel-shell" hidden>
   <aside class="panel-side" aria-label="Panel">
-    <a class="logo" href="/">OxyCare <span>BD</span></a>
+    <a class="logo" href="/" aria-label="OxyCare BD"><img class="logo-icon" src="/assets/brand/logo-icon.svg" alt="" width="34" height="34"><span>OxyCare <span>BD</span></span></a>
     <nav class="side-nav" aria-label="Primary">
       <button type="button" data-route="#/overview" data-i18n="dash.overview">Overview</button>
       <button type="button" data-route="#/sites" data-i18n="panel.my_sites">My Sites</button>

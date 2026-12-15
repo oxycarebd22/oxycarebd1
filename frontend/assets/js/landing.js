@@ -33,7 +33,7 @@
 
   /* Template showcase: category filter chips + live search over the 4 real templates. */
   var countEl = document.getElementById("tpl-count");
-  if (countEl && window.t) countEl.textContent = window.t("landing.tpl_count", { count: 4 });
+  if (countEl && window.t) countEl.textContent = window.t("landing.tpl_count", { count: document.querySelectorAll(".tpl-card").length });
   var cards = Array.prototype.slice.call(document.querySelectorAll(".tpl-card"));
   var searchInput = document.getElementById("tpl-search");
   var emptyEl = document.getElementById("tpl-empty");

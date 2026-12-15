@@ -26,6 +26,17 @@ _LABELS = {
         "blog": "Blog",
         "latest_posts": "Latest posts",
         "read_more": "Read more",
+        "appointment": "Book an appointment",
+        "waitlist": "Join the waitlist",
+        "join_waitlist": "Join waitlist",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "preferred_at": "Preferred time",
+        "message": "Message",
+        "send_request": "Send request",
+        "lead_thanks": "Thank you — we received your request.",
+        "lead_error": "Could not send. Please check your details and try again.",
     },
     "bn-mix": {
         "about": "আমাদের সম্পর্কে",
@@ -47,6 +58,17 @@ _LABELS = {
         "blog": "Blog",
         "latest_posts": "সর্বশেষ পোস্ট",
         "read_more": "আরও পড়ুন",
+        "appointment": "Appointment বুক করুন",
+        "waitlist": "Waitlist-এ যোগ দিন",
+        "join_waitlist": "Waitlist-এ যোগ দিন",
+        "name": "আপনার নাম",
+        "email": "Email",
+        "phone": "Phone নম্বর",
+        "preferred_at": "পছন্দের সময়",
+        "message": "বার্তা",
+        "send_request": "Request পাঠান",
+        "lead_thanks": "ধন্যবাদ — আপনার Request আমরা পেয়েছি।",
+        "lead_error": "পাঠানো যায়নি। আপনার তথ্য দেখে আবার চেষ্টা করুন।",
     },
 }
 
@@ -265,6 +287,10 @@ def _theme_css(theme, brand):
         ".shop-form label{display:block;margin:10px 0;font-weight:600}"
         ".shop-form input,.shop-form textarea,.shop-form select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:4px}"
         "@media (prefers-color-scheme: dark){.shop-form input,.shop-form textarea,.shop-form select{background:#1f2937;color:#e5e7eb;border-color:#374151}}"
+        ".lead-form label{display:block;margin:10px 0;font-weight:600}"
+        ".lead-form input,.lead-form textarea{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:4px}"
+        ".lead-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}"
+        "@media (prefers-color-scheme: dark){.lead-form input,.lead-form textarea{background:#1f2937;color:#e5e7eb;border-color:#374151}}"
         ".oos{display:inline-block;background:#fee2e2;color:#991b1b;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}"
         "@media (prefers-color-scheme: dark){.sec-nav a{background:#1f2937;color:#e5e7eb}}"
     )
@@ -455,6 +481,52 @@ def render_post_page(site, post, lang: str | None = None, db=None) -> str:
             f'{_footer(site, lang, labels)}</body></html>')
 
 
+def _lead_form_html(ctx, kind, p, sid):
+    """Appointment/waitlist form (Phase 4.1/4.2). Posts via site-lead.js to
+    /api/public/sites/<sub>/leads; the lead script tag is emitted once per page."""
+    labels = ctx["labels"]
+    e = html.escape
+    sub = e(str(getattr(ctx["site"], "subdomain", "")), quote=True)
+    heading_fallback = labels.get(kind, "")
+    btn_fallback = labels.get("send_request" if kind == "appointment" else "join_waitlist", "")
+    head = f"<h2>{e(p.get('heading') or heading_fallback)}</h2>" if (p.get("heading") or heading_fallback) else ""
+    text = f"<p>{e(p.get('text') or '')}</p>" if p.get("text") else ""
+
+    def field(label_key, input_name, input_type="text", required=False, rows=None, autocomplete=""):
+        req = " required" if required else ""
+        ac = f' autocomplete="{autocomplete}"' if autocomplete else ""
+        if rows:
+            control = f'<textarea name="{input_name}" rows="{rows}" maxlength="5000"{req}></textarea>'
+        else:
+            control = f'<input type="{input_type}" name="{input_name}" maxlength="120"{ac}{req}>'
+        return f'<label>{e(labels.get(label_key, ""))}{control}</label>'
+
+    fields = ""
+    if kind == "appointment":
+        fields += field("name", "name", required=True, autocomplete="name")
+        fields += field("email", "email", "email", required=True, autocomplete="email")
+        fields += field("phone", "phone", "tel", autocomplete="tel")
+        fields += field("preferred_at", "preferred_at")
+        fields += field("message", "message", rows=4)
+    else:
+        fields += field("name", "name", autocomplete="name")
+        fields += field("email", "email", "email", required=True, autocomplete="email")
+    button = e(p.get("button_label") or btn_fallback)
+    script = ""
+    if not ctx.get("lead_script"):
+        ctx["lead_script"] = True
+        script = '<script src="/assets/js/site-lead.js" defer></script>'
+    return (
+        f'<section class="card" id="{sid}" data-section="{kind}">{head}{text}'
+        f'<form class="lead-form" data-lead-form data-kind="{kind}" data-subdomain="{sub}" '
+        f'data-success="{e(labels.get("lead_thanks", ""), quote=True)}" '
+        f'data-error="{e(labels.get("lead_error", ""), quote=True)}" method="post">'
+        f'{fields}'
+        '<input type="text" name="website" class="lead-hp" tabindex="-1" autocomplete="off" aria-hidden="true">'
+        f'<button type="submit" class="hero-btn">{button}</button>'
+        f'<p class="lead-status" role="status" aria-live="polite"></p></form>{script}</section>')
+
+
 def _section_html(sec, ctx):
     stype = sec.get("type", "")
     p = sec.get("props") or {}
@@ -462,9 +534,9 @@ def _section_html(sec, ctx):
     e = html.escape
     sid = e(str(sec.get("id") or ""), quote=True)
 
-    def img(mid):
+    def img(mid, alt=""):
         u = _media_src(mid, db, cache)
-        return f'<img class="hero-img" src="{e(u, quote=True)}" alt="">' if u else ""
+        return f'<img class="hero-img" src="{e(u, quote=True)}" alt="{e(alt, quote=True)}">' if u else ""
 
     if stype == "hero":
         cls = "hero hero--left" if p.get("align") == "left" else "hero"
@@ -479,7 +551,7 @@ def _section_html(sec, ctx):
     if stype in ("cards", "gallery"):
         items_html = ""
         for it in p.get("items") or []:
-            im = img(it.get("image_id")) if stype == "gallery" else ""
+            im = img(it.get("image_id"), alt=it.get("title") or "") if stype == "gallery" else ""
             items_html += (f'<article class="item">{im}<h3>{e(it.get("title") or "")}</h3>'
                            f'<p>{e(it.get("text") or "")}</p></article>')
         head = f"<h2>{e(p.get('heading') or '')}</h2>" if p.get("heading") else ""
@@ -500,6 +572,8 @@ def _section_html(sec, ctx):
         ul = f'<ul class="chip-row" style="justify-content:flex-start">{lines}</ul>' if lines else ""
         return (f'<section class="card" id="{sid}" data-section="contact">'
                 f'<h2>{e(p.get("heading") or "")}</h2><p>{e(p.get("text") or "")}</p>{ul}</section>')
+    if stype in ("appointment", "waitlist"):
+        return _lead_form_html(ctx, stype, p, sid)
     if stype == "blog_list":
         return _blog_index_html(ctx, heading=p.get("heading") or "")
     if stype == "shop_grid":

@@ -85,10 +85,17 @@ def test_query_lang_en_sets_cookie_and_cookie_persists():
     assert 'lang="en"' in r.text
     assert 'data-style="mix"' not in r.text
     assert "oxy_lang=en" in r.headers.get("set-cookie", "")
-    r2 = client.get("/", cookies={"oxy_lang": "en"})
-    assert 'lang="en"' in r2.text
-    r3 = client.get("/", cookies={"oxy_lang": "bn-mix"})
-    assert 'lang="bn"' in r3.text
+    # Set cookies on the client instance (per-request cookies= is deprecated);
+    # clear afterwards so the shared module client does not leak state.
+    try:
+        client.cookies.set("oxy_lang", "en")
+        r2 = client.get("/")
+        assert 'lang="en"' in r2.text
+        client.cookies.set("oxy_lang", "bn-mix")
+        r3 = client.get("/")
+        assert 'lang="bn"' in r3.text
+    finally:
+        client.cookies.delete("oxy_lang")
 
 
 def test_app_register_routes_exist():

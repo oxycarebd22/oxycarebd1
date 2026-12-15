@@ -28,6 +28,7 @@ PUBLIC = {
     ("get", "/site/{subdomain}/"), ("get", "/site/{subdomain}"), ("get", "/site/{subdomain}/{page}"),
     ("get", "/site/{subdomain}/sitemap.xml"), ("get", "/site/{subdomain}/robots.txt"),
     ("post", "/api/public/sites/{subdomain}/orders"), ("get", "/api/public/sites/{subdomain}/orders/{code}"),
+    ("post", "/api/public/sites/{subdomain}/leads"),
     ("get", "/api/public/sites/{subdomain}/posts"), ("get", "/api/public/sites/{subdomain}/posts/{slug}"),
     ("get", "/api/public/sites/{subdomain}/discounts/{code}"),
     ("get", "/api/public/sites/{subdomain}/products"), ("get", "/api/public/sites/{subdomain}/collections"),

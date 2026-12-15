@@ -76,6 +76,7 @@
     "hero_primary": "Free-তে শুরু করুন",
     "hero_secondary": "Login করুন",
     "hero_note": "Free Plan — Card লাগবে না",
+    "tagline": "Create. Customize. Publish.",
     "how_title": "কীভাবে কাজ করে",
     "step1_title": "একটি Category বেছে নিন",
     "step1_text": "Business, Portfolio, Shop বা Landing — আপনার প্রয়োজনের সাথে মিলিয়ে বেছে নিন।",
@@ -124,7 +125,7 @@
     "trust_nocode": "কোনো Coding লাগবে না।",
     "trust_publish": "মিনিটের মধ্যে Publish করুন।",
     "trust_secure": "নিরাপদ Login ব্যবস্থা।",
-    "tpl_count": "{count}টি Template মোট — প্রতি Category-তে 1টি করে।",
+    "tpl_count": "{count}টি Template মোট — প্রতি Category-তে 2টি করে Style।",
     "tpl_meta": "Responsive · Light আর Dark Mode-এ চলে।",
     "search_templates": "Template খুঁজুন",
     "use_template": "এই Template ব্যবহার করুন",
@@ -291,6 +292,8 @@
     "sec_cta": "CTA Band",
     "sec_contact": "Contact",
     "sec_shop_grid": "Products",
+    "sec_appointment": "Appointment Form",
+    "sec_waitlist": "Waitlist Form",
     "prop_title": "Title",
     "prop_text": "Text",
     "prop_heading": "Heading",
@@ -886,5 +889,22 @@
     "active": "Active",
     "inactive": "Inactive",
     "used": "Used"
+  },
+  "leads": {
+    "title": "Site Message",
+    "empty": "এখনো কোনো Message নেই।",
+    "empty_text": "আপনার প্রকাশিত Site থেকে Appointment আর Waitlist-এর আবেদন এখানে দেখা যাবে।",
+    "all_kinds": "সব ধরন",
+    "kind_appointment": "Appointment",
+    "kind_waitlist": "Waitlist",
+    "st_new": "New",
+    "st_read": "Read",
+    "st_done": "Done",
+    "mark_read": "Read করুন",
+    "mark_done": "Done করুন",
+    "export_csv": "Export CSV",
+    "phone": "Phone নম্বর",
+    "preferred": "পছন্দের সময়",
+    "message": "বার্তা"
   }
 }

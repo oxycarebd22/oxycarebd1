@@ -48,7 +48,7 @@
       ],
       "python": {
         "args": [
-          "scripts.gen_api_docs:app",
+          "app.main:app",
           "--host",
           "0.0.0.0",
           "--port",

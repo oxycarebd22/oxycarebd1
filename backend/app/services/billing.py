@@ -9,6 +9,31 @@ from ..models import PaymentSession, Plan, Subscription, User, utcnow
 
 GATEWAY_CURRENCY = {"sslcommerz": "BDT", "stripe": "USD", "paddle": "USD"}
 
+# Phase 4.4 yearly billing: yearly = 10x monthly ("2 months free" on a
+# 12-month period). Plan rows keep storing monthly prices only; every
+# charged amount is derived here so the BDT/USD currency matrix is
+# preserved by construction (BDT major units and USD cents scale alike).
+PERIODS = {
+    "monthly": {"days": 30, "multiplier": 1},
+    "yearly": {"days": 365, "multiplier": 10},
+}
+
+
+def normalize_period(value) -> str:
+    period = (value or "monthly").strip().lower() if isinstance(value, str) else value
+    if period not in PERIODS:
+        raise HTTPException(400, "period must be monthly or yearly")
+    return period
+
+
+def period_days(period: str) -> int:
+    return PERIODS[normalize_period(period)]["days"]
+
+
+def price_for_period(plan: Plan, currency: str, period: str = "monthly") -> int:
+    monthly = _get_plan_price(plan, currency)
+    return int(monthly or 0) * PERIODS[normalize_period(period)]["multiplier"]
+
 
 def _validate_gateway_currency(gateway: str, currency: str) -> None:
     expected = GATEWAY_CURRENCY.get(gateway)
@@ -35,24 +60,27 @@ def format_amount(amount: int, currency: str) -> str:
     return f"৳{amount:,}"
 
 
-def _upgrade_user_plan(db: Session, user_id: int, plan_id: int, gateway: str, gateway_sub_id: str | None = None):
-    """Upgrade user's plan and create/update subscription."""
+def _upgrade_user_plan(db: Session, user_id: int, plan_id: int, gateway: str, gateway_sub_id: str | None = None,
+                       period: str = "monthly"):
+    """Upgrade user's plan and create/update subscription (30d monthly / 365d yearly)."""
     user = db.get(User, user_id)
     plan = db.get(Plan, plan_id)
     if not user or not plan:
         return False
-    
+
     user.plan_id = plan_id
-    
+
     # Create or update subscription
     sub = db.query(Subscription).filter(Subscription.user_id == user_id).first()
     now = utcnow()
-    period_end = now + timedelta(days=30)
-    
+    period = normalize_period(period)
+    period_end = now + timedelta(days=period_days(period))
+
     if sub:
         sub.plan_id = plan_id
         sub.gateway = gateway
         sub.gateway_subscription_id = gateway_sub_id
+        sub.period = period
         sub.status = "active"
         sub.current_period_start = now
         sub.current_period_end = period_end
@@ -64,6 +92,7 @@ def _upgrade_user_plan(db: Session, user_id: int, plan_id: int, gateway: str, ga
             plan_id=plan_id,
             gateway=gateway,
             gateway_subscription_id=gateway_sub_id,
+            period=period,
             status="active",
             current_period_start=now,
             current_period_end=period_end,
@@ -99,7 +128,11 @@ def _downgrade_expired_subscriptions(db: Session):
     return count
 
 
-def _sslcommerz_checkout(user: User, plan: Plan, amount: int, db: Session):
+def _period_label(period: str) -> str:
+    return "Yearly" if normalize_period(period) == "yearly" else "Monthly"
+
+
+def _sslcommerz_checkout(user: User, plan: Plan, amount: int, db: Session, period: str = "monthly"):
     if not config.SSLCOMMERZ_STORE_ID or not config.SSLCOMMERZ_STORE_PASSWORD:
         raise HTTPException(503, "SSLCommerz not configured")
     
@@ -123,7 +156,7 @@ def _sslcommerz_checkout(user: User, plan: Plan, amount: int, db: Session):
         "cus_city": "Dhaka",
         "cus_country": "Bangladesh",
         "shipping_method": "NO",
-        "product_name": f"OxyCare BD {plan.name} Plan",
+        "product_name": f"OxyCare BD {plan.name} Plan ({_period_label(period)})",
         "product_category": "Subscription",
         "product_profile": "general",
     }
@@ -143,17 +176,19 @@ def _sslcommerz_checkout(user: User, plan: Plan, amount: int, db: Session):
             session_id=tran_id,
             amount=amount,
             currency="BDT",
+            period=normalize_period(period),
             status="initiated",
             gateway_response=resp.text,
             expires_at=utcnow() + timedelta(hours=24),
         )
         db.add(ps); db.commit()
-        return {"gateway": "sslcommerz", "session_url": session_url, "session_id": tran_id}
+        return {"gateway": "sslcommerz", "session_url": session_url, "session_id": tran_id,
+                "period": normalize_period(period)}
     else:
         raise HTTPException(400, f"SSLCommerz error: {data.get('failedreason', 'Unknown')}")
 
 
-def _stripe_checkout(user: User, plan: Plan, amount: int, db: Session):
+def _stripe_checkout(user: User, plan: Plan, amount: int, db: Session, period: str = "monthly"):
     if not config.STRIPE_SECRET_KEY:
         raise HTTPException(503, "Stripe not configured")
     
@@ -167,14 +202,14 @@ def _stripe_checkout(user: User, plan: Plan, amount: int, db: Session):
             line_items=[{
                 "price_data": {
                     "currency": "usd",
-                    "product_data": {"name": f"OxyCare BD {plan.name} Plan (Monthly)"},
+                    "product_data": {"name": f"OxyCare BD {plan.name} Plan ({_period_label(period)})"},
                     "unit_amount": amount,
                 },
                 "quantity": 1,
             }],
             success_url=f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app#payment-success",
             cancel_url=f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/app#payment-cancelled",
-            metadata={"user_id": str(user.id), "plan_id": str(plan.id)},
+            metadata={"user_id": str(user.id), "plan_id": str(plan.id), "period": normalize_period(period)},
         )
     except stripe.error.StripeError as e:
         raise HTTPException(400, f"Stripe error: {e.user_message or str(e)}")
@@ -186,15 +221,17 @@ def _stripe_checkout(user: User, plan: Plan, amount: int, db: Session):
         session_id=session.id,
         amount=amount,
         currency="USD",
+        period=normalize_period(period),
         status="initiated",
         gateway_response=f'{{"session_id": "{session.id}"}}',
         expires_at=utcnow() + timedelta(hours=24),
     )
     db.add(ps); db.commit()
-    return {"gateway": "stripe", "session_url": session.url, "session_id": session.id}
+    return {"gateway": "stripe", "session_url": session.url, "session_id": session.id,
+            "period": normalize_period(period)}
 
 
-def _paddle_checkout(user: User, plan: Plan, amount: int, db: Session):
+def _paddle_checkout(user: User, plan: Plan, amount: int, db: Session, period: str = "monthly"):
     if not config.PADDLE_VENDOR_ID or not config.PADDLE_API_KEY:
         raise HTTPException(503, "Paddle not configured")
     

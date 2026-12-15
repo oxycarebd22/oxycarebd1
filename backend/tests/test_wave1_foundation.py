@@ -97,6 +97,11 @@ def test_alembic_upgrade_empty_and_downgrade_one(tmp_path):
     assert "content" in {c["name"] for c in inspect(engine).get_columns("sites")}
     downgrade_to(engine, "-1", database_url=url)
     names_after_down = set(inspect(engine).get_table_names())
+    # Head is now 0013_lead_messages: first step down drops the lead columns only.
+    assert "site_id" not in {c["name"] for c in inspect(engine).get_columns("contact_messages")}
+    assert "discount_codes" in names_after_down
+    downgrade_to(engine, "-1", database_url=url)
+    names_after_down = set(inspect(engine).get_table_names())
     # Head is now 0012_discounts: step down through 0011/0010/0009/0008/0007/0006/0005/0004/0003.
     assert "discount_codes" not in names_after_down
     assert "discount_bdt" not in {c["name"] for c in inspect(engine).get_columns("shop_orders")}

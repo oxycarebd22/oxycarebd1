@@ -76,8 +76,13 @@ def test_template_previews_rendered(isolated_client):
         assert r.headers["content-security-policy"].startswith("default-src 'none'")
     assert isolated_client.get("/templates/nope/preview").status_code == 404
     landing = isolated_client.get("/")
-    assert "/templates/business/preview" in landing.text
+    # Phase 3.1: hero/gallery are poster facades now (0 preview iframes on
+    # initial load); the preview URL is only set by landing.js into the modal.
+    assert "/assets/img/templates/business-desktop.webp" in landing.text
+    assert 'data-tpl="business"' in landing.text
+    assert '<iframe class="hero-frame"' not in landing.text
     assert "application/ld+json" in landing.text
+    assert '"FAQPage"' in landing.text and '"SoftwareApplication"' in landing.text
 
 
 def test_editor_preview_token_flow(make_client):

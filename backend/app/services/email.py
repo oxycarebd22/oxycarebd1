@@ -19,7 +19,13 @@ def send_email(to: str, subject: str, body: str, outbox=None):
         import smtplib
         from email.mime.multipart import MIMEMultipart
         from email.mime.text import MIMEText
-        
+
+        if "<p" in body:
+            # Letterhead for HTML bodies only (plain-text bodies untouched);
+            # alt text keeps the wordmark readable when images are blocked.
+            logo_url = f"{config.PUBLIC_SCHEME}://{config.BASE_DOMAIN}/assets/brand/logo-light.svg"
+            body = (f'<p><img src="{logo_url}" alt="OxyCare BD" width="160" '
+                    f'style="max-width:160px;height:auto"></p>\n' + body)
         msg = MIMEMultipart()
         msg["From"] = config.SMTP_FROM
         msg["To"] = to

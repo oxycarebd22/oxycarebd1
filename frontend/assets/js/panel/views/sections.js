@@ -4,7 +4,7 @@
 import { api } from "../api.js";
 import { h, tt as t, field, textInput, selectInput, button, confirmDialog, toast } from "../components.js";
 
-const TYPES = ["hero", "text", "cards", "chips", "gallery", "cta", "contact", "shop_grid"];
+const TYPES = ["hero", "text", "cards", "chips", "gallery", "cta", "contact", "shop_grid", "appointment", "waitlist"];
 
 const SCHEMA = {
   hero: [
@@ -44,6 +44,16 @@ const SCHEMA = {
   ],
   shop_grid: [
     { key: "heading", kind: "text", cap: 200 },
+  ],
+  appointment: [
+    { key: "heading", kind: "text", cap: 200 },
+    { key: "text", kind: "textarea", cap: 400 },
+    { key: "button_label", kind: "text", cap: 60 },
+  ],
+  waitlist: [
+    { key: "heading", kind: "text", cap: 200 },
+    { key: "text", kind: "textarea", cap: 400 },
+    { key: "button_label", kind: "text", cap: 60 },
   ],
 };
 

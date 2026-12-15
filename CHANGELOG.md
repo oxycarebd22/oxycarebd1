@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — Professional upgrade Phases 0–3 + Phase 4.1/4.2 leads
+
+- **Brand/gallery/share surface (plan Phases 0–3)**: single vector logo
+  (`frontend/assets/brand/`) wired into every public header/footer + panel,
+  favicon/manifest/`theme-color` set, `og:image`+canonical+`og:site_name`+
+  `og:locale`+`twitter:card=summary_large_image` on all public pages,
+  server-injected FAQPage + SoftwareApplication JSON-LD on the landing page,
+  footer tagline i18n, email/invoice letterhead logo, hero + gallery
+  poster-facade (real Playwright screenshots in `assets/img/templates/`,
+  0 preview iframes on initial load; old AI banner JPEGs removed from
+  `frontend/`), `--brand-grad` token in use, `scripts/build_brand_assets.py` +
+  `scripts/gen_template_previews.py`, provenance in `docs/brand/PROVENANCE.md`.
+  Scheduler cadence fix (per-job intervals, lock release on failure) and
+  Dockerfile/requirements pointer fixes ride along in the same tree.
+- **Phase 4.1/4.2 Site leads**: `appointment` + `waitlist` section types with
+  published-site forms (`site-lead.js` → `POST /api/public/sites/<sub>/leads`,
+  visible-section gate, honeypot, rate-limit, waitlist dedupe per site+email);
+  clinic preset now carries a real booking form and the waitlist preset
+  converts its CTA band into a signup form; owner Messages inbox with
+  kind filter, read/done status, CSV export (editor+ roles, M7-aware) —
+  `contact_messages.site_id/kind/phone/preferred_at`, Alembic 0013.
+  Gallery images now render their title as `alt` text (lightbox deferred).
+
 ## Unreleased — Global competitor programme (Phases 0–3 + Shop-1 + M1)
 
 - **Phase 0** Official-source competitor research: Wix Studio, Duda, Webflow,

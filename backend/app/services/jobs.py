@@ -23,11 +23,7 @@ def now():
 # ---------------- individual jobs (fn(db, settings, application) -> counts) ----------------
 
 def job_expire_subscriptions(db, settings=None, application=None):
-    from ..models import (
-        Plan,
-        Subscription,
-        utcnow,  # noqa: F401
-    )
+    from ..models import Plan, Subscription, User
     from .notify import log_activity, notify
 
     free = db.query(Plan).filter(Plan.name == "Free").first()
@@ -38,8 +34,6 @@ def job_expire_subscriptions(db, settings=None, application=None):
         if end is None or end >= now():
             continue
         sub.status = "expired"
-        from ..models import User
-
         user = db.get(User, sub.user_id)
         if user is not None and free is not None:
             user.plan_id = free.id
@@ -119,16 +113,19 @@ def job_purge_trash(db, settings=None, application=None):
     cutoff = now() - timedelta(days=30)
     purged = 0
     rows = db.query(Site).filter(Site.deleted_at.isnot(None)).all()
-    for s in rows:
-        if aware(s.deleted_at) is None or aware(s.deleted_at) >= cutoff:
-            continue
+    stale = [s for s in rows if aware(s.deleted_at) is not None and aware(s.deleted_at) < cutoff]
+    for s in stale:
         db.query(SiteVersion).filter(SiteVersion.site_id == s.id).delete()
-        trash = Path(config.PUBLISH_DIR) / "_trash"
-        for d in trash.glob(f"{s.subdomain}*"):
-            if d.is_dir():
-                shutil.rmtree(d, ignore_errors=True)
         db.delete(s)
         purged += 1
+    if stale:
+        # One scan of the trash dir instead of a glob per site.
+        subdomains = tuple(s.subdomain for s in stale)
+        trash = Path(config.PUBLISH_DIR) / "_trash"
+        if trash.is_dir():
+            for d in trash.iterdir():
+                if d.is_dir() and d.name.startswith(subdomains):
+                    shutil.rmtree(d, ignore_errors=True)
     return {"purged_sites": purged}
 
 
@@ -206,6 +203,9 @@ def run_job(name: str, session_factory, settings=None, application=None) -> dict
         return counts
     except Exception as exc:  # noqa: BLE001 — recorded, not swallowed silently
         db.rollback()
+        # Release the lock: _acquire_lock already committed it, so without
+        # this the job stays skipped_locked until locked_until (10 min).
+        _release_lock(db, name, owner)
         run.status = "failed"
         run.error = str(exc)[:1000]
         run.finished_at = utcnow()
@@ -216,26 +216,56 @@ def run_job(name: str, session_factory, settings=None, application=None) -> dict
         db.close()
 
 
+# Per-job cadence (seconds). Previously every job ran every 60s: full-table
+# scans, trash rmtree globs and job_runs/lock writes every minute even when
+# idle (DB pressure), and one failing job aborted the rest of the cycle.
+JOB_INTERVALS = {
+    "flush_analytics": 30,
+    "expire_payment_sessions": 300,
+    "mark_webhook_processed": 300,
+    "expire_subscriptions": 3600,
+    "expiry_warnings": 3600,
+    "purge_visitor_hashes": 86400,
+    "purge_trash": 86400,
+}
+SCHEDULER_TICK_SECONDS = 15
+
+
+def _due_jobs(last_runs: dict, monotonic_now: float) -> list:
+    """Jobs whose interval elapsed since last attempt (missing = due now)."""
+    return [name for name, interval in JOB_INTERVALS.items()
+            if monotonic_now - last_runs.get(name, float("-inf")) >= interval]
+
+
 async def scheduler_loop(application) -> None:
-    """Run due jobs every 60s; flush analytics every 30s via job cadence below."""
+    """Tick every SCHEDULER_TICK_SECONDS; run each job on its own cadence.
+
+    A failing job is isolated (logged, others still run) and its next
+    attempt is deferred to its next cadence slot instead of retrying
+    every tick, so a broken job cannot hammer the DB.
+    """
     settings = getattr(application.state, "settings", None)
     factory = getattr(application.state, "session_factory", None)
-    last_flush = 0.0
+    last_runs: dict = {}
     while True:
         try:
             import time as _time
 
-            if _time.time() - last_flush >= 30:
-                await asyncio.to_thread(run_job, "flush_analytics", factory, settings, application)
-                last_flush = _time.time()
-            for name in ("expire_subscriptions", "expiry_warnings", "expire_payment_sessions",
-                         "mark_webhook_processed", "purge_visitor_hashes", "purge_trash"):
-                await asyncio.to_thread(run_job, name, factory, settings, application)
+            for name in _due_jobs(last_runs, _time.monotonic()):
+                # Mark before running: failed attempts also wait a full
+                # interval (run_job records the failure in job_runs).
+                last_runs[name] = _time.monotonic()
+                try:
+                    await asyncio.to_thread(run_job, name, factory, settings, application)
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    logger.exception("scheduler job %s failed", name)
         except asyncio.CancelledError:
             raise
         except Exception:
             logger.exception("scheduler iteration failed")
-        await asyncio.sleep(60)
+        await asyncio.sleep(SCHEDULER_TICK_SECONDS)
 
 
 def start_scheduler(application):

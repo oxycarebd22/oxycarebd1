@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 252 64" role="img" aria-label="OxyCare BD">
+<title>OxyCare BD</title>
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#2563eb"/><stop offset=".55" stop-color="#0ea5e9"/><stop offset="1" stop-color="#14b8a6"/>
+</linearGradient>
+</defs>
+<rect x="7" y="7" width="50" height="14" rx="4" fill="none" stroke="url(#g)" stroke-width="3.5"/>
+<circle cx="14.5" cy="14" r="1.7" fill="url(#g)"/><circle cx="21" cy="14" r="1.7" fill="url(#g)"/><circle cx="27.5" cy="14" r="1.7" fill="url(#g)"/>
+<path d="M7 21 V33" fill="none" stroke="url(#g)" stroke-width="3.5" stroke-linecap="round"/>
+<circle cx="23" cy="43" r="10.5" fill="none" stroke="url(#g)" stroke-width="4.5"/>
+<path d="M37 32 L55 54 M55 32 L37 54" fill="none" stroke="url(#g)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M46 32 H55 V41" fill="none" stroke="url(#g)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="46" cy="43" r="2.4" fill="url(#g)"/>
+<text x="72" y="43" font-family="Inter, Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="1" fill="#0f172a">OXYCARE<tspan fill="url(#g)"> BD</tspan></text>
+</svg>

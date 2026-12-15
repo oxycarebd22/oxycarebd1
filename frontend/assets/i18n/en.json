@@ -76,6 +76,7 @@
     "hero_primary": "Get started free",
     "hero_secondary": "Login",
     "hero_note": "Free plan — no card needed",
+    "tagline": "Create. Customize. Publish.",
     "how_title": "How it works",
     "step1_title": "Choose a category",
     "step1_text": "Business, Portfolio, Shop, or Landing — pick what fits your goal.",
@@ -124,7 +125,7 @@
     "trust_nocode": "No coding needed",
     "trust_publish": "Publish in minutes",
     "trust_secure": "Secure sign-in",
-    "tpl_count": "{count} templates in total — one template in each category",
+    "tpl_count": "{count} templates in total — two styles in each category",
     "tpl_meta": "Responsive · Works in light and dark mode",
     "search_templates": "Search templates",
     "use_template": "Use template",
@@ -291,6 +292,8 @@
     "sec_cta": "CTA band",
     "sec_contact": "Contact",
     "sec_shop_grid": "Products",
+    "sec_appointment": "Appointment form",
+    "sec_waitlist": "Waitlist form",
     "prop_title": "Title",
     "prop_text": "Text",
     "prop_heading": "Heading",
@@ -886,5 +889,22 @@
     "active": "Active",
     "inactive": "Inactive",
     "used": "Used"
+  },
+  "leads": {
+    "title": "Site messages",
+    "empty": "No messages yet.",
+    "empty_text": "Appointment and waitlist submissions from your published site will appear here.",
+    "all_kinds": "All kinds",
+    "kind_appointment": "Appointment",
+    "kind_waitlist": "Waitlist",
+    "st_new": "New",
+    "st_read": "Read",
+    "st_done": "Done",
+    "mark_read": "Mark read",
+    "mark_done": "Mark done",
+    "export_csv": "Export CSV",
+    "phone": "Phone",
+    "preferred": "Preferred",
+    "message": "Message"
   }
 }

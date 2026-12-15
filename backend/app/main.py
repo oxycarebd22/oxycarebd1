@@ -1,4 +1,5 @@
 ﻿"""App factory + wiring only (<150 lines; logic lives in routers/services)."""
+import asyncio
 import logging
 import time
 import uuid
@@ -58,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         if task is not None:
             task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
         buf = getattr(_app.state, "analytics_buffer", None)
         if buf is not None:
             try:
@@ -107,9 +109,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     from .routers import (  # noqa: I001
         admin, ai_assist, api_keys, auth, billing, blog, discounts, domains, inbox,
-        media, members, pages, products, public, shop_orders, sites, tickets,
+        media, members, pages, products, public, shop_orders, site_leads, sites, tickets,
     )
-    for module in (public, auth, billing, sites, media, tickets, inbox, admin, products, shop_orders, members, api_keys, ai_assist, domains, blog, discounts, pages):
+    for module in (public, auth, billing, sites, media, tickets, inbox, admin, products, shop_orders, site_leads, members, api_keys, ai_assist, domains, blog, discounts, pages):
         application.include_router(module.router)
     assets = pages.frontend_dir() / "assets"
     if assets.exists():

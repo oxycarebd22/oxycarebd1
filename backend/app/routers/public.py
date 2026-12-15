@@ -14,7 +14,7 @@ from ..deps import get_db, require_role
 from ..i18n import COOKIE_NAME, lang_headers, pick_lang, wants_cookie
 from ..models import ContactMessage, Site
 from ..render import source_lang_of
-from ..schemas import ContactIn
+from ..schemas import ContactIn, LeadIn
 from ..services.contact_rate import _contact_rate_ok
 from ..services.email import send_email
 from ..services.publish import os_writable
@@ -151,6 +151,80 @@ def serve_site_page(subdomain: str, page: str, request: Request, db: Session = D
     if wants_cookie(request, lang):
         resp.set_cookie(COOKIE_NAME, lang, max_age=365 * 24 * 3600, samesite="lax")
     return resp
+
+
+def _site_has_visible_section(site, kind: str) -> bool:
+    from ..services.content import parse_content
+
+    content = parse_content(site)
+    if not content:
+        return False
+    return any(
+        s.get("type") == kind and s.get("visible", True)
+        for pg in content.get("pages") or []
+        for s in pg.get("sections") or []
+    )
+
+
+@router.post("/api/public/sites/{subdomain}/leads")
+def public_site_lead(subdomain: str, body: LeadIn, request: Request, db: Session = Depends(get_db)):
+    """Appointment / waitlist form on a published customer site (Phase 4.1/4.2).
+
+    Only accepted when the published site actually has a visible section of
+    that kind; stored in contact_messages with site_id/kind and the site
+    owner is notified in-app. Waitlist signups dedupe per (site, email).
+    """
+    if (body.website or "").strip():
+        return {"ok": True, "detail": "Thank you — we received your request."}
+    ip = request.client.host if request.client else ""
+    lim = getattr(request.app.state, "rate_limiter", None)
+    rate_ok = lim.hit(f"sitelead:{ip}", 5, 600) if lim is not None else _contact_rate_ok(ip)
+    if not rate_ok:
+        raise HTTPException(429, "Too many requests. Please try again later.")
+    kind = (body.kind or "").strip()
+    if kind not in ("appointment", "waitlist"):
+        raise HTTPException(422, "kind must be appointment or waitlist.")
+    site = db.query(Site).filter(Site.subdomain == subdomain).first()
+    if (not site or site.status != "published" or getattr(site, "deleted_at", None) is not None
+            or not _site_has_visible_section(site, kind)):
+        raise HTTPException(404, "This form is not available on this site.")
+    name = (body.name or "").strip()
+    email = (body.email or "").strip().lower()
+    phone = (body.phone or "").strip()
+    if kind == "appointment" and (len(name) < 2 or len(name) > 120):
+        raise HTTPException(422, "Please enter your name (2-120 characters).")
+    if len(name) > 120:
+        raise HTTPException(422, "Name is too long.")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email or ""):
+        raise HTTPException(422, "Please enter a valid email address.")
+    if phone and not re.fullmatch(r"[0-9+\s()\-]{6,60}", phone):
+        raise HTTPException(422, "Please enter a valid phone number.")
+    message = (body.message or "").strip()
+    if len(message) > 5000:
+        raise HTTPException(422, "Message is too long.")
+    if kind == "waitlist":
+        existing = (db.query(ContactMessage)
+                    .filter(ContactMessage.site_id == site.id,
+                            ContactMessage.kind == "waitlist",
+                            ContactMessage.email == email).first())
+        if existing:
+            return {"ok": True, "detail": "You are already on the list. Thank you!",
+                    "already_subscribed": True}
+    msg = ContactMessage(
+        site_id=site.id, kind=kind, name=name, email=email, phone=phone[:60],
+        preferred_at=(body.preferred_at or "").strip()[:120],
+        subject="Appointment request" if kind == "appointment" else "Waitlist signup",
+        message=message, ip_address=ip[:64], status="new")
+    db.add(msg)
+    db.flush()
+    from ..services.notify import notify
+
+    notify(db, site.owner_id, "site_lead",
+           {"site_id": site.id, "kind": kind, "message_id": msg.id},
+           dedupe_key=f"site_lead:{msg.id}",
+           outbox=getattr(request.app.state, "dev_outbox", None))
+    db.commit()
+    return {"ok": True, "detail": "Thank you — we received your request."}
 
 
 @router.post("/api/contact")

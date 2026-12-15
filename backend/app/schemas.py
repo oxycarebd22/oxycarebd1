@@ -23,6 +23,7 @@ class SiteIn(BaseModel):
     hero_text: str = ""
     color: str = "#2563eb"
     hero_image_id: int | None = None
+    logo_image_id: int | None = None
     source_lang: str = "en"
     title_en: str | None = None
     hero_text_en: str | None = None
@@ -37,6 +38,7 @@ class SiteUpdateIn(BaseModel):
     hero_text: str | None = None
     color: str | None = None
     hero_image_id: int | None = None
+    logo_image_id: int | None = None
     source_lang: str | None = None
     title_en: str | None = None
     hero_text_en: str | None = None
@@ -74,6 +76,7 @@ class PaymentIn(BaseModel):
     plan_id: int
     txn_id: str = ""
     method: str = "manual_bkash"
+    period: str = "monthly"  # monthly|yearly (Phase 4.4; yearly = 10x monthly)
 
 
 class TicketIn(BaseModel):
@@ -87,6 +90,7 @@ class CheckoutIn(BaseModel):
     plan_id: int
     gateway: str  # sslcommerz|stripe|paddle
     currency: str = "BDT"  # BDT|USD
+    period: str = "monthly"  # monthly|yearly (Phase 4.4; yearly = 10x monthly)
 
 
 class InvoiceOut(BaseModel):
@@ -219,5 +223,16 @@ class ContactIn(BaseModel):
     name: str = ""
     email: str = ""
     subject: str = ""
+    message: str = ""
+    website: str = ""  # honeypot: real users never fill this
+
+
+class LeadIn(BaseModel):
+    """Published-site appointment/waitlist form submission."""
+    kind: str = ""  # appointment|waitlist (must match a visible section)
+    name: str = ""
+    email: str = ""
+    phone: str = ""
+    preferred_at: str = ""
     message: str = ""
     website: str = ""  # honeypot: real users never fill this

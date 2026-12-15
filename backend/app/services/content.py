@@ -34,6 +34,12 @@ LABELS = {
         "categories": "Categories", "products_soon": "Products coming soon.",
         "out_of_stock": "Out of stock", "order": "Order", "checkout": "Checkout",
         "blog": "Blog", "latest_posts": "Latest posts", "read_more": "Read more",
+        "appointment": "Book an appointment", "waitlist": "Join the waitlist",
+        "join_waitlist": "Join waitlist", "name": "Name", "email": "Email",
+        "phone": "Phone", "preferred_at": "Preferred time", "message": "Message",
+        "send_request": "Send request",
+        "lead_thanks": "Thank you — we received your request.",
+        "lead_error": "Could not send. Please check your details and try again.",
     },
     "bn-mix": {
         "about": "আমাদের সম্পর্কে", "services": "আমাদের সেবা", "projects": "আমার কাজগুলো",
@@ -43,6 +49,12 @@ LABELS = {
         "categories": "বিভাগসমূহ", "products_soon": "পণ্য শীঘ্রই আসছে।",
         "out_of_stock": "স্টক শেষ", "order": "Order করুন", "checkout": "Checkout করুন",
         "blog": "Blog", "latest_posts": "সর্বশেষ পোস্ট", "read_more": "আরও পড়ুন",
+        "appointment": "Appointment বুক করুন", "waitlist": "Waitlist-এ যোগ দিন",
+        "join_waitlist": "Waitlist-এ যোগ দিন", "name": "আপনার নাম", "email": "Email",
+        "phone": "Phone নম্বর", "preferred_at": "পছন্দের সময়", "message": "বার্তা",
+        "send_request": "Request পাঠান",
+        "lead_thanks": "ধন্যবাদ — আপনার Request আমরা পেয়েছি।",
+        "lead_error": "পাঠানো যায়নি। আপনার তথ্য দেখে আবার চেষ্টা করুন।",
     },
 }
 
@@ -195,6 +207,13 @@ def _p_blog_list(p: dict, seen: set) -> dict:
     return {"heading": _s(p.get("heading"), "blog heading", 200)}
 
 
+def _p_lead_form(p: dict, seen: set) -> dict:
+    """Appointment/waitlist forms: display copy only; fields are fixed in render."""
+    return {"heading": _s(p.get("heading"), "form heading", 200),
+            "text": _s(p.get("text"), "form text", 400),
+            "button_label": _s(p.get("button_label"), "form button label", 60)}
+
+
 SECTION_TYPES = {
     "hero": _p_hero,
     "text": _p_text,
@@ -205,6 +224,8 @@ SECTION_TYPES = {
     "contact": _p_contact,
     "shop_grid": _p_shop_grid,
     "blog_list": _p_blog_list,
+    "appointment": _p_lead_form,
+    "waitlist": _p_lead_form,
 }
 
 # Editor-facing schema (mirrors the normalizers; served via API for the UI).
@@ -249,6 +270,16 @@ SECTION_SCHEMA = {
     ],
     "blog_list": [
         {"key": "heading", "kind": "text", "cap": 200},
+    ],
+    "appointment": [
+        {"key": "heading", "kind": "text", "cap": 200},
+        {"key": "text", "kind": "textarea", "cap": 400},
+        {"key": "button_label", "kind": "text", "cap": 60},
+    ],
+    "waitlist": [
+        {"key": "heading", "kind": "text", "cap": 200},
+        {"key": "text", "kind": "textarea", "cap": 400},
+        {"key": "button_label", "kind": "text", "cap": 60},
     ],
 }
 
@@ -371,6 +402,10 @@ def _apply_tweak(sections, tweak):
     if tweak == "clinic":
         sections[0]["props"]["align"] = "left"
         move("chips", 1)
+        # Phase 4.1: the clinic banner promises booking — a real form section.
+        sections.insert(len(sections) - 1, {
+            "id": "tmp", "type": "appointment", "visible": True,
+            "props": {"heading": "", "text": "", "button_label": ""}})
     elif tweak == "bold":
         sections[0]["props"]["align"] = "center"
         move("gallery", 1)
@@ -378,9 +413,17 @@ def _apply_tweak(sections, tweak):
         move("shop_grid", 1)
     elif tweak == "waitlist":
         move("cta", 1)
+        # Phase 4.2: the waitlist banner promises a signup form — convert the
+        # CTA band into a real waitlist section (button label falls back to
+        # the localized join label in render).
+        for s in sections:
+            if s["type"] == "cta":
+                s["type"] = "waitlist"
+                s["props"]["button_label"] = ""
+                break
     _renumber(sections)
     for s in sections[1:]:
-        if s["type"] in ("contact", "cta", "shop_grid", "gallery", "cards"):
+        if s["type"] in ("contact", "cta", "shop_grid", "gallery", "cards", "appointment", "waitlist"):
             sections[0]["props"]["cta_href"] = "#" + s["id"]
             break
     return sections

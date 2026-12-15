@@ -162,8 +162,10 @@ export async function editor(root, params) {
 
   const tplGallery = h("div", { class: "tpl-gallery" });
   TEMPLATES.forEach((tpl) => {
+    const thumb = h("img", { class: "preview-frame tpl-thumb tpl-thumb-poster", src: "/assets/img/templates/" + tpl + "-desktop.webp", alt: t("templates." + tpl + "_name"), loading: "lazy", decoding: "async" });
+    thumb.addEventListener("click", () => { thumb.replaceWith(h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + tpl + "/preview", title: tpl, loading: "lazy", sandbox: "allow-same-origin" })); });
     const card = h("figure", { class: "card tpl-card-" + tpl },
-      h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + tpl + "/preview", title: tpl, loading: "lazy", sandbox: "allow-same-origin" }),
+      thumb,
       h("figcaption", { class: "u-flex-gap8" }, h("span", { text: t("templates." + tpl + "_name") }),
         button(t("common.select") || "Select", { size: "sm", onClick: () => { tplI.value = tpl; schedulePreview(); scheduleSave(); } })));
     tplGallery.appendChild(card);
@@ -171,8 +173,10 @@ export async function editor(root, params) {
   // Variant presets (2nd style per category): applies theme + section arrangement.
   [["business-clinic", "business"], ["portfolio-bold", "portfolio"], ["shop-fashion", "shop"], ["landing-waitlist", "landing"]].forEach(([pid, cat]) => {
     const key = pid.replace(/-/g, "_");
+    const thumb = h("img", { class: "preview-frame tpl-thumb tpl-thumb-poster", src: "/assets/img/templates/" + pid + "-desktop.webp", alt: t("templates." + key + "_name"), loading: "lazy", decoding: "async" });
+    thumb.addEventListener("click", () => { thumb.replaceWith(h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + pid + "/preview", title: pid, loading: "lazy", sandbox: "allow-same-origin" })); });
     const card = h("figure", { class: "card tpl-card-" + cat },
-      h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + pid + "/preview", title: pid, loading: "lazy", sandbox: "allow-same-origin" }),
+      thumb,
       h("figcaption", { class: "u-flex-gap8" }, h("span", { text: t("templates." + key + "_name") }),
         button(t("editor.apply_variant"), { size: "sm", kind: "subtle", onClick: async () => {
           tplI.value = cat;

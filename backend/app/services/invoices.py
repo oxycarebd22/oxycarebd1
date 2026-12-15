@@ -29,7 +29,8 @@ def _next_number(db, year: int) -> str:
 
 
 def create_invoice(db, user_id, plan_id, amount_minor, currency, method="", gateway="",
-                   status="paid", source_type="", source_id=None, issued_at=None) -> Invoice | None:
+                   status="paid", source_type="", source_id=None, issued_at=None,
+                   period="monthly") -> Invoice | None:
     """Idempotent per (source_type, source_id) when a source is given."""
     if source_type and source_id is not None:
         existing = db.query(Invoice).filter(
@@ -41,6 +42,7 @@ def create_invoice(db, user_id, plan_id, amount_minor, currency, method="", gate
     inv = Invoice(
         number=_next_number(db, year), user_id=user_id, plan_id=plan_id,
         amount_minor=int(amount_minor), currency=(currency or "BDT").upper(),
+        period=(period or "monthly").lower() if isinstance(period, str) else "monthly",
         method=method or gateway or "manual", gateway=gateway or "",
         status=status, issued_at=issued, source_type=source_type or "",
         source_id=source_id, company_snapshot=json.dumps(company_snapshot()),
@@ -62,7 +64,8 @@ def backfill_invoices(db) -> int:
         minor = int(s.amount) if cur == "USD" else int(s.amount) * 100
         create_invoice(db, s.user_id, s.plan_id, minor, cur, method=s.gateway, gateway=s.gateway,
                        source_type="payment_session", source_id=s.id,
-                       issued_at=s.paid_at or s.created_at)
+                       issued_at=s.paid_at or s.created_at,
+                       period=getattr(s, "period", "monthly") or "monthly")
         created += 1
     for o in db.query(PaymentOrder).filter(PaymentOrder.status == "verified").order_by(PaymentOrder.id).all():
         before = db.query(Invoice).filter(Invoice.source_type == "payment_order",
@@ -71,7 +74,8 @@ def backfill_invoices(db) -> int:
             continue
         create_invoice(db, o.user_id, o.plan_id, int(o.amount_bdt) * 100, "BDT",
                        method=o.method, gateway="manual", source_type="payment_order",
-                       source_id=o.id, issued_at=getattr(o, "verified_at", None) or o.created_at)
+                       source_id=o.id, issued_at=getattr(o, "verified_at", None) or o.created_at,
+                       period=getattr(o, "period", "monthly") or "monthly")
         created += 1
     if created:
         db.commit()

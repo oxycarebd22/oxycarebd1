@@ -56,6 +56,7 @@ Public by design (no token):
 | `POST /api/payments/webhook/sslcommerz|stripe` | Gateway callbacks, authenticated by signature/validation server, idempotent by event id |
 | `GET /site/<sub>/`, `GET /site/<sub>/<page>`, `GET /media/<public_id>`, `GET /templates/<tpl>/preview` | Published/customer content addressed by unguessable public ids; M1 subpages are slug-regex only (`[a-z0-9-]{1,40}`) |
 | `GET /api/public/sites/<sub>/products` | Shop-1: active products only, and only for a published shop site (404 otherwise) |
+| `POST /api/public/sites/<sub>/leads` | Phase 4.1/4.2 appointment/waitlist forms: only when the published site has a visible section of that kind (404 otherwise); honeypot + rate-limited, waitlist dedupes per (site, email); owner inbox (`/api/sites/<id>/messages*`) requires editor+ role |
 | `GET /site/<sub>/sitemap.xml`, `GET /site/<sub>/robots.txt` | M2 per-site SEO files generated at publish; 404 unless the site is published |
 | `GET /api/domains/check?domain=` | M3 Caddy on-demand TLS ask: 200 only for DNS-verified active custom domains (boolean only, no site data) |
 | `X-API-Key` header (selected endpoints) | M8a scoped API keys: hash-only storage, read/write scopes enforced per endpoint; key management itself is Bearer-session-only |

@@ -284,6 +284,72 @@ def test_scheduler_jobs_expire_warn_purge(make_client):
     assert "purged_hashes" in run_job("purge_visitor_hashes", factory, application=application)
 
 
+def test_scheduler_reschedule_cadence_and_due_filter():
+    """Batch jobs are rescheduled per cadence, not all hammered every tick."""
+    from app.services.jobs import JOB_INTERVALS, JOBS, _due_jobs
+
+    assert set(JOB_INTERVALS) == set(JOBS)
+    assert JOB_INTERVALS["flush_analytics"] == 30
+    assert JOB_INTERVALS["purge_trash"] >= 3600 and JOB_INTERVALS["purge_visitor_hashes"] >= 3600
+    assert JOB_INTERVALS["expire_subscriptions"] >= 300
+    # First tick: everything is due; immediately after a run only nothing is.
+    assert set(_due_jobs({}, 1000.0)) == set(JOBS)
+    ran = {name: 1000.0 for name in JOBS}
+    assert _due_jobs(ran, 1000.0 + 29) == []
+    assert _due_jobs(ran, 1000.0 + 30) == ["flush_analytics"]
+    assert "purge_trash" not in _due_jobs(ran, 1000.0 + 3600)
+
+
+def test_run_job_failure_releases_lock(make_client):
+    """A failed job records 'failed' and frees its lock for the next run."""
+    import pytest
+    from app.models import JobRun
+    from app.services import jobs as jobs_mod
+
+    client, application = make_client()
+    factory = application.state.session_factory
+
+    def boom(db, settings=None, application=None):
+        raise RuntimeError("boom")
+
+    original = jobs_mod.JOBS["purge_visitor_hashes"]
+    jobs_mod.JOBS["purge_visitor_hashes"] = boom
+    try:
+        with pytest.raises(RuntimeError):
+            run_job("purge_visitor_hashes", factory, application=application)
+    finally:
+        jobs_mod.JOBS["purge_visitor_hashes"] = original
+    db = factory()
+    run = db.query(JobRun).filter(JobRun.job_name == "purge_visitor_hashes").order_by(JobRun.id.desc()).first()
+    assert run.status == "failed" and "boom" in run.error
+    db.close()
+    # Lock was released: the very next run executes instead of skipped_locked.
+    assert "purged_hashes" in run_job("purge_visitor_hashes", factory, application=application)
+
+
+def test_purge_trash_removes_stale_site_and_trash_dir(make_client):
+    from app.models import Site
+
+    client, application = make_client()
+    h, _email = _register(client, application)
+    site, _sub = _make_site(client, h)
+    factory = application.state.session_factory
+    trash_dir = application.state.settings.publish_dir / "_trash" / f"{site['subdomain']}-old"
+    trash_dir.mkdir(parents=True)
+    (trash_dir / "index.html").write_text("stale", encoding="utf-8")
+    db = factory()
+    row = db.query(Site).filter(Site.id == site["id"]).first()
+    row.deleted_at = utcnow() - timedelta(days=31)
+    db.commit()
+    db.close()
+    out = run_job("purge_trash", factory, application=application)
+    assert out["purged_sites"] == 1
+    assert not trash_dir.exists()
+    db = factory()
+    assert db.query(Site).filter(Site.id == site["id"]).first() is None
+    db.close()
+
+
 def test_preferences_toggle(make_client):
     client, application = make_client()
     h, _email = _register(client, application)

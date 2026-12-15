@@ -1,7 +1,7 @@
 /* Control panel layout: sidebar desktop, bottom nav mobile. */
 .panel-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
 .panel-side { background: var(--surface); border-right: 1px solid var(--border); padding: var(--space-4); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-.panel-side .logo { display: block; margin-bottom: var(--space-5); }
+.panel-side .logo { display: flex; margin-bottom: var(--space-5); }
 .side-nav button, .side-nav a {
   display: flex; width: 100%; text-align: left; gap: 10px; align-items: center;
   background: none; border: 0; font: inherit; font-weight: 600; color: var(--text);
@@ -56,6 +56,7 @@ html[data-style="mix"] .side-group h4 { text-transform: none; letter-spacing: 0;
 .preview-wide { max-width: 1280px; }
 .tpl-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
 .tpl-thumb { height: 220px; }
+.tpl-thumb-poster { object-fit: cover; object-position: top; border: 1px solid var(--border); cursor: pointer; background: var(--surface-2); }
 .dropzone { border: 2px dashed var(--border); border-radius: var(--radius); padding: var(--space-6); text-align: center; cursor: pointer; background: var(--surface); }
 .dropzone.dragging { border-color: var(--brand); background: var(--brand-soft); }
 /* UI/UX upgrade: category accents on template/site cards. */

@@ -2,6 +2,13 @@
 *.db
 __pycache__/
 .pytest_cache/
+.ruff_cache/
+.venv/
 published_sites/*
 !published_sites/.gitkeep
 node_modules/
+# Local snapshots / runtime droppings (kept on disk, never committed)
+backups/
+*.bak
+start.log
+_tmp_full.txt

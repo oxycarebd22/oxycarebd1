@@ -9,6 +9,7 @@ const VIEW_LOADERS = {
   editor: () => import("./views/editor.js"),
   products: () => import("./views/products.js"),
   shopOrders: () => import("./views/shop_orders.js"),
+  siteMessages: () => import("./views/site_messages.js"),
   posts: () => import("./views/posts.js"),
   media: () => import("./views/media.js"),
   billing: () => import("./views/billing.js"),

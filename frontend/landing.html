@@ -8,10 +8,20 @@
 <meta property="og:title" content="OxyCare BD">
 <meta property="og:description" content="মিনিটের মধ্যে আপনার Website বানান আর Publish করুন।">
 <meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <!--I18N_DATA-->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"OxyCare BD"}</script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/assets/manifest.webmanifest">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#2563eb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220">
+<meta property="og:image" content="{{BASE_URL}}/assets/img/og-default.jpg">
+<meta property="og:site_name" content="OxyCare BD">
+<meta property="og:locale" content="bn_BD">
+<meta name="twitter:image" content="{{BASE_URL}}/assets/img/og-default.jpg">
+<meta property="og:url" content="{{BASE_URL}}/">
+<link rel="canonical" href="{{BASE_URL}}/">
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <link rel="stylesheet" href="/assets/css/theme.css">
 <link rel="stylesheet" href="/assets/css/landing.css">
@@ -20,7 +30,7 @@
 <a class="skip-link" href="#main" data-i18n="common.home">Home</a>
 <header class="site-header">
   <div class="container">
-    <a class="logo" href="/">OxyCare <span>BD</span></a>
+    <a class="logo" href="/" aria-label="OxyCare BD"><img class="logo-icon" src="/assets/brand/logo-icon.svg" alt="" width="34" height="34"><span>OxyCare <span>BD</span></span></a>
     <nav class="site-nav" data-i18n-aria-label="common.menu" aria-label="Menu">
       <a href="#features" data-i18n="nav.features">Features</a>
       <a href="#templates" data-i18n="nav.templates">Templates</a>
@@ -59,7 +69,7 @@
       <div class="hero-visual" aria-hidden="true">
         <div class="device-browser">
           <div class="device-bar"><i></i><i></i><i></i><span class="device-url">/site/your-business/</span></div>
-          <iframe class="hero-frame" src="/templates/business/preview" title="" loading="lazy" tabindex="-1" sandbox="allow-same-origin"></iframe>
+          <img class="hero-frame" src="/assets/img/templates/business-desktop.webp" alt="" width="800" height="500" loading="lazy" decoding="async">
         </div>
         <div class="dash-mini">
           <h3>Dashboard</h3>
@@ -68,7 +78,7 @@
           <div class="dash-row"><span>Visitors</span><span class="dash-bar"><i class="dash-fill alt dash-fill-w48"></i></span></div>
         </div>
         <div class="device-phone">
-          <iframe src="/templates/portfolio/preview" title="" loading="lazy" tabindex="-1" sandbox="allow-same-origin"></iframe>
+          <img src="/assets/img/templates/portfolio-mobile.webp" alt="" width="390" height="844" loading="lazy" decoding="async">
         </div>
       </div>
     </div>
@@ -146,11 +156,11 @@
           <input class="input" type="search" id="tpl-search" data-i18n-placeholder="landing.search_templates" placeholder="Template খুঁজুন">
         </div>
       </div>
-      <p class="sub" id="tpl-count">4 templates in total — one template in each category</p>
+      <p class="sub" id="tpl-count">8 templates in total — two styles in each category</p>
       <div class="tpl-grid" id="tpl-grid">
         <article class="card tpl-card reveal" data-category="business" data-search="business company services agency consultant local">
           <div class="tpl-stripe stripe-business" aria-hidden="true"></div>
-          <iframe class="tpl-frame" src="/templates/business/preview" title="Business template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+          <button type="button" class="tpl-poster" data-tpl="business" aria-label="Business template preview"><picture><source media="(max-width: 560px)" srcset="/assets/img/templates/business-mobile.webp"><img src="/assets/img/templates/business-desktop.webp" alt="Business template preview" width="800" height="500" loading="lazy" decoding="async"></picture></button>
           <div class="tpl-card-body">
             <span class="badge badge-cat-business" data-i18n="templates.business_name">Business</span>
             <h3 data-i18n="templates.business_name">Business</h3>
@@ -164,7 +174,7 @@
         </article>
         <article class="card tpl-card reveal" data-category="portfolio" data-search="portfolio developer designer freelancer photographer creator personal">
           <div class="tpl-stripe stripe-portfolio" aria-hidden="true"></div>
-          <iframe class="tpl-frame" src="/templates/portfolio/preview" title="Portfolio template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+          <button type="button" class="tpl-poster" data-tpl="portfolio" aria-label="Portfolio template preview"><picture><source media="(max-width: 560px)" srcset="/assets/img/templates/portfolio-mobile.webp"><img src="/assets/img/templates/portfolio-desktop.webp" alt="Portfolio template preview" width="800" height="500" loading="lazy" decoding="async"></picture></button>
           <div class="tpl-card-body">
             <span class="badge badge-cat-portfolio" data-i18n="templates.portfolio_name">Portfolio</span>
             <h3 data-i18n="templates.portfolio_name">Portfolio</h3>
@@ -178,7 +188,7 @@
         </article>
         <article class="card tpl-card reveal" data-category="shop" data-search="shop store products retail selling ecommerce">
           <div class="tpl-stripe stripe-shop" aria-hidden="true"></div>
-          <iframe class="tpl-frame" src="/templates/shop/preview" title="Shop template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+          <button type="button" class="tpl-poster" data-tpl="shop" aria-label="Shop template preview"><picture><source media="(max-width: 560px)" srcset="/assets/img/templates/shop-mobile.webp"><img src="/assets/img/templates/shop-desktop.webp" alt="Shop template preview" width="800" height="500" loading="lazy" decoding="async"></picture></button>
           <div class="tpl-card-body">
             <span class="badge badge-cat-shop" data-i18n="templates.shop_name">Shop</span>
             <h3 data-i18n="templates.shop_name">Shop</h3>
@@ -192,7 +202,7 @@
         </article>
         <article class="card tpl-card reveal" data-category="landing" data-search="landing product launch campaign lead signup saas app promotion">
           <div class="tpl-stripe stripe-landing" aria-hidden="true"></div>
-          <iframe class="tpl-frame" src="/templates/landing/preview" title="Landing template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+          <button type="button" class="tpl-poster" data-tpl="landing" aria-label="Landing template preview"><picture><source media="(max-width: 560px)" srcset="/assets/img/templates/landing-mobile.webp"><img src="/assets/img/templates/landing-desktop.webp" alt="Landing template preview" width="800" height="500" loading="lazy" decoding="async"></picture></button>
           <div class="tpl-card-body">
             <span class="badge badge-cat-landing" data-i18n="templates.landing_name">Landing</span>
             <h3 data-i18n="templates.landing_name">Landing</h3>
@@ -206,7 +216,7 @@
         </article>
         <article class="card tpl-card reveal" data-category="business" data-search="business clinic health doctor dental trust sky">
           <div class="tpl-stripe stripe-business" aria-hidden="true"></div>
-          <iframe class="tpl-frame" src="/templates/business-clinic/preview" title="Business Clinic template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+          <button type="button" class="tpl-poster" data-tpl="business-clinic" aria-label="Business Clinic template preview"><picture><source media="(max-width: 560px)" srcset="/assets/img/templates/business-clinic-mobile.webp"><img src="/assets/img/templates/business-clinic-desktop.webp" alt="Business Clinic template preview" width="800" height="500" loading="lazy" decoding="async"></picture></button>
           <div class="tpl-card-body">
             <span class="badge badge-cat-business" data-i18n="templates.business_clinic_name">Business — Clinic</span>
             <h3 data-i18n="templates.business_clinic_name">Business — Clinic</h3>
@@ -220,7 +230,7 @@
         </article>
         <article class="card tpl-card reveal" data-category="portfolio" data-search="portfolio bold gallery photographer creator showcase">
           <div class="tpl-stripe stripe-portfolio" aria-hidden="true"></div>
-          <iframe class="tpl-frame" src="/templates/portfolio-bold/preview" title="Portfolio Bold template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+          <button type="button" class="tpl-poster" data-tpl="portfolio-bold" aria-label="Portfolio Bold template preview"><picture><source media="(max-width: 560px)" srcset="/assets/img/templates/portfolio-bold-mobile.webp"><img src="/assets/img/templates/portfolio-bold-desktop.webp" alt="Portfolio Bold template preview" width="800" height="500" loading="lazy" decoding="async"></picture></button>
           <div class="tpl-card-body">
             <span class="badge badge-cat-portfolio" data-i18n="templates.portfolio_bold_name">Portfolio — Bold</span>
             <h3 data-i18n="templates.portfolio_bold_name">Portfolio — Bold</h3>
@@ -234,7 +244,7 @@
         </article>
         <article class="card tpl-card reveal" data-category="shop" data-search="shop fashion boutique clothing style products">
           <div class="tpl-stripe stripe-shop" aria-hidden="true"></div>
-          <iframe class="tpl-frame" src="/templates/shop-fashion/preview" title="Shop Fashion template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+          <button type="button" class="tpl-poster" data-tpl="shop-fashion" aria-label="Shop Fashion template preview"><picture><source media="(max-width: 560px)" srcset="/assets/img/templates/shop-fashion-mobile.webp"><img src="/assets/img/templates/shop-fashion-desktop.webp" alt="Shop Fashion template preview" width="800" height="500" loading="lazy" decoding="async"></picture></button>
           <div class="tpl-card-body">
             <span class="badge badge-cat-shop" data-i18n="templates.shop_fashion_name">Shop — Fashion</span>
             <h3 data-i18n="templates.shop_fashion_name">Shop — Fashion</h3>
@@ -248,7 +258,7 @@
         </article>
         <article class="card tpl-card reveal" data-category="landing" data-search="landing waitlist early access signup interest campaign">
           <div class="tpl-stripe stripe-landing" aria-hidden="true"></div>
-          <iframe class="tpl-frame" src="/templates/landing-waitlist/preview" title="Landing Waitlist template preview" loading="lazy" sandbox="allow-same-origin"></iframe>
+          <button type="button" class="tpl-poster" data-tpl="landing-waitlist" aria-label="Landing Waitlist template preview"><picture><source media="(max-width: 560px)" srcset="/assets/img/templates/landing-waitlist-mobile.webp"><img src="/assets/img/templates/landing-waitlist-desktop.webp" alt="Landing Waitlist template preview" width="800" height="500" loading="lazy" decoding="async"></picture></button>
           <div class="tpl-card-body">
             <span class="badge badge-cat-landing" data-i18n="templates.landing_waitlist_name">Landing — Waitlist</span>
             <h3 data-i18n="templates.landing_waitlist_name">Landing — Waitlist</h3>
@@ -382,7 +392,8 @@
 <footer class="site-footer">
   <div class="container">
     <div>
-      <h3>OxyCare <span class="brand-accent">BD</span></h3>
+      <h3><img class="logo-icon footer-brand-icon" src="/assets/brand/logo-icon.svg" alt="" width="26" height="26">OxyCare <span class="brand-accent">BD</span></h3>
+      <p class="footer-tagline" data-i18n="landing.tagline">Create. Customize. Publish.</p>
       <p data-i18n="landing.hero_sub">Template বেছে নিন, লেখা Edit করুন, তারপর Live করে দিন — কোনো coding লাগবে না।</p>
       <p class="social-links">
         <a href="{{SOCIAL_FACEBOOK}}">Facebook</a>
