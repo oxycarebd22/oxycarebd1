@@ -282,6 +282,12 @@ export function createSectionsPanel({ siteId, mediaList, initialContent, aiEnabl
     pageRow.appendChild(button(t("editor.sections_add_page"), { size: "sm", kind: "subtle", onClick: () => {
       if (content.pages.length >= 5) return;
       let slug = slugify(newTitle.value);
+      // Reserved slugs: "index" overwrites the homepage; "post-*" collides
+      // with blog post output (post-<slug>.html).
+      if (slug === "index" || slug.startsWith("post-")) {
+        onError && onError(t("editor.sections_reserved_slug"));
+        return;
+      }
       let n = 2;
       while (content.pages.some((p) => p.slug === slug)) slug = slugify(newTitle.value) + "-" + (n++);
       content.pages.push({ slug, title: newTitle.value || slug, sections: [] });

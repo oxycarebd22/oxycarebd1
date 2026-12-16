@@ -347,6 +347,13 @@ def validate_content(data, db=None, user=None) -> dict:
             _bad("first page slug must be home")
         if slug in slugs:
             _bad(f"duplicate page slug '{slug}'")
+        # Reserved slugs that would conflict with system output files:
+        # "index" overwrites the homepage (index.html); "post-*" collides
+        # with blog post output (post-<slug>.html).
+        if slug == "index":
+            _bad("page slug 'index' is reserved (homepage filename)")
+        if slug.startswith("post-"):
+            _bad(f"page slug '{slug}' is reserved (blog post namespace)")
         slugs.add(slug)
         secs_in = page.get("sections") or []
         if not isinstance(secs_in, list) or len(secs_in) > MAX_SECTIONS:

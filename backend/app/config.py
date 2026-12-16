@@ -303,11 +303,19 @@ def get_default_settings() -> Settings:
 
 
 def validate_config(settings: Settings | None = None) -> None:
-    """Refuse to run in production with built-in default secrets."""
+    """Refuse to run in production with built-in default secrets. Call at app
+    startup (bootstrap.init_db_for). When a full Settings object is provided,
+    also validates PUBLIC_SCHEME and SCHEDULER_ENABLED for production."""
     if settings is not None:
-        app_env, secret, admin_pw = settings.app_env, settings.jwt_secret, settings.bootstrap_admin_password
+        app_env = settings.app_env
+        secret = settings.jwt_secret
+        admin_pw = settings.bootstrap_admin_password
+        public_scheme = settings.public_scheme
+        scheduler_enabled = settings.scheduler_enabled
     else:
-        app_env, secret, admin_pw = APP_ENV, JWT_SECRET, BOOTSTRAP_ADMIN_PASSWORD
+        app_env = APP_ENV
+        secret = JWT_SECRET
+        admin_pw = BOOTSTRAP_ADMIN_PASSWORD
     if app_env != "production":
         return
     problems = []
@@ -315,6 +323,12 @@ def validate_config(settings: Settings | None = None) -> None:
         problems.append("JWT_SECRET is still the built-in development default")
     if admin_pw == DEFAULT_ADMIN_PASSWORD:
         problems.append("BOOTSTRAP_ADMIN_PASSWORD is still the built-in development default")
+    if settings is not None:
+        if public_scheme == "http":
+            problems.append("PUBLIC_SCHEME is http in production; must be https")
+        if not scheduler_enabled:
+            problems.append("SCHEDULER_ENABLED is false in production; expired subscriptions "
+                            "will not be downgraded by the scheduler")
     if problems:
         raise RuntimeError(
             "Refusing to start in production: " + "; ".join(problems) + ". Set strong unique values in .env first."
