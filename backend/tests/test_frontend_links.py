@@ -1,8 +1,11 @@
 import importlib.util
+import json
 import os
+import re
 import sys
 import tempfile
 import uuid
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 _tmp = tempfile.mkdtemp()
@@ -37,6 +40,17 @@ def test_html_routes_in_both_languages():
         assert client.get(route).status_code == 200, route
         sep = "&" if "?" in route else "?"
         assert client.get(f"{route}{sep}lang=en").status_code == 200, route
+
+
+def test_landing_admin_links_match_panel_routes():
+    root = Path(__file__).resolve().parents[2]
+    landing = (root / "frontend" / "landing.html").read_text(encoding="utf-8")
+    routes = json.loads((root / "frontend" / "assets" / "js" / "panel" / "routes.json").read_text(encoding="utf-8"))
+    registered_routes = {route["path"] for route in routes}
+    linked_routes = set(re.findall(r'href="/app(#[^"]+)"', landing))
+
+    assert {"#/admin/plans", "#/admin/payments"}.issubset(linked_routes)
+    assert linked_routes.issubset(registered_routes)
 
 
 def test_contact_form_validation_and_store():

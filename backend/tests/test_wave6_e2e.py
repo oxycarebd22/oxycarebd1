@@ -160,6 +160,23 @@ def test_keyboard_customer_signup_create_edit_publish_flow(live_server):
                 "() => { const el = document.querySelector('#save-indicator');"
                 " return el && el.textContent.trim() && !el.textContent.includes('…'); }",
                 timeout=15000)
+            first_poster = page.locator(".tpl-thumb-poster").first
+            assert first_poster.get_attribute("role") == "button"
+            assert first_poster.get_attribute("tabindex") == "0"
+            focus_with_keyboard(first_poster)
+            page.keyboard.press("Space")
+            first_preview = page.locator("iframe.tpl-thumb").first
+            page.wait_for_function(
+                "() => document.querySelectorAll('iframe.tpl-thumb').length >= 1")
+            assert first_preview.evaluate("(element) => element === document.activeElement")
+            second_poster = page.locator(".tpl-thumb-poster").first
+            focus_with_keyboard(second_poster)
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                "() => document.querySelectorAll('iframe.tpl-thumb').length >= 2")
+            assert page.locator("iframe.tpl-thumb").nth(1).evaluate(
+                "(element) => element === document.activeElement")
+            focus_with_keyboard(title, key="Shift+Tab")
             publish_button = page.locator("#editor-form-real button").first
             focus_with_keyboard(publish_button)
             page.keyboard.press("Enter")
@@ -169,6 +186,32 @@ def test_keyboard_customer_signup_create_edit_publish_flow(live_server):
                 timeout=15000)
             published = page.context.request.get(live_server + f"/site/{sub}/")
             assert published.ok and "Keyboard Edited Title" in published.text()
+
+            editor_tab = page.locator('[role="tab"]').nth(0)
+            sections_tab = page.locator('[role="tab"]').nth(1)
+            focus_with_keyboard(editor_tab, key="Shift+Tab")
+            assert editor_tab.get_attribute("aria-selected") == "true"
+            page.keyboard.press("ArrowRight")
+            assert sections_tab.evaluate("(element) => element === document.activeElement")
+            assert sections_tab.get_attribute("aria-selected") == "true"
+            page.keyboard.press("ArrowLeft")
+            assert editor_tab.evaluate("(element) => element === document.activeElement")
+            assert editor_tab.get_attribute("aria-selected") == "true"
+            page.keyboard.press("ArrowRight")
+            enable_label = page.evaluate("() => window.t('editor.sections_enable')")
+            enable_button = page.get_by_role("button", name=enable_label)
+            focus_with_keyboard(enable_button)
+            page.keyboard.press("Enter")
+            page.wait_for_selector(".section-row")
+            duplicate_label = page.evaluate("() => window.t('editor.sections_duplicate')")
+            duplicate_button = page.locator(".section-row").first.get_by_role(
+                "button", name=duplicate_label)
+            sections_before = page.locator(".section-row").count()
+            duplicate_button.focus()
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                f"() => document.querySelectorAll('.section-row').length > {sections_before}",
+                timeout=5000)
         finally:
             browser.close()
 
