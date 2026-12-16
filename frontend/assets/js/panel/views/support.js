@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { store } from "../store.js";
-import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, toast, badge } from "../components.js";
+import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, toast, badge, emptyState } from "../components.js";
 import { navigate } from "../router.js";
 
 export async function support(root, params) {
@@ -43,7 +43,7 @@ export async function support(root, params) {
       const data = await api.get("/api/tickets" + (filter ? "?status=" + encodeURIComponent(filter) : ""));
       const items = Array.isArray(data) ? data : data.items || [];
       listHost.replaceChildren();
-      if (!items.length) listHost.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+      if (!items.length) listHost.appendChild(emptyState("tickets.tickets_empty", "tickets.tickets_empty_text"));
       items.forEach((tk) => {
         listHost.appendChild(h("article", { class: "card card-gap u-flex-gap10" },
           h("div", { class: "u-grow" }, h("strong", { text: tk.subject }),
@@ -120,7 +120,7 @@ async function ticketDetail(root, id) {
           document.createTextNode(" "),
           h("span", { text: r.message })));
       });
-      if (!(replies || []).length) thread.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+      if (!(replies || []).length) thread.appendChild(emptyState("tickets.no_replies", "tickets.no_replies_text"));
     } catch (e) { showErr(e); }
   }
   if (isStaff) {

@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { store } from "../store.js";
-import { h, tt as t, kpiCard, meterBar, pageHeader, badge, button } from "../components.js";
+import { h, tt as t, kpiCard, meterBar, pageHeader, badge, button, emptyState } from "../components.js";
 import { sparkline } from "../charts.js";
 import { navigate } from "../router.js";
 
@@ -113,7 +113,7 @@ export async function overview(root) {
     if (topHost) {
       topHost.replaceChildren(topSite
         ? h("p", null, h("strong", { text: topSite.name }), document.createTextNode(" — " + topViews + " " + t("charts.views")))
-        : h("p", { class: "muted", text: t("common.empty_text") }));
+        : emptyState("dash.top_site_empty", "dash.top_site_empty_text"));
     }
   }
 
@@ -130,7 +130,7 @@ export async function overview(root) {
     (activity.items || []).forEach((a) => {
       actHost.appendChild(h("p", { class: "u-rowline" }, badge(a.type), document.createTextNode(" " + (a.created_at ? window.I18N.formatDate(a.created_at) : ""))));
     });
-    if (!(activity.items || []).length) actHost.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+    if (!(activity.items || []).length) actHost.appendChild(emptyState("dash.activity_empty", "dash.activity_empty_text"));
   }
   const quick = h("div", { class: "u-flex-gap8 u-mt8" },
     button(t("dash.new_site"), { onClick: () => navigate("#/sites") }),

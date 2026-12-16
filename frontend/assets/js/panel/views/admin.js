@@ -1,6 +1,6 @@
 import { api, download } from "../api.js";
 import { store } from "../store.js";
-import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, badge, kpiCard, createDataTable, openModal, promptModal, confirmDialog, toast } from "../components.js";
+import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, badge, kpiCard, createDataTable, openModal, promptModal, confirmDialog, toast, emptyState } from "../components.js";
 import { lineChart, barChart } from "../charts.js";
 
 function errHost(root) {
@@ -265,7 +265,7 @@ export async function adminPayments(root) {
       const seenTxn = {};
       rows.forEach((r) => { if (r.txn_id) seenTxn[r.txn_id] = (seenTxn[r.txn_id] || 0) + 1; });
       bodyHost.replaceChildren();
-      if (!rows.length) bodyHost.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+      if (!rows.length) bodyHost.appendChild(emptyState("billing.payments_queue_empty", "billing.payments_queue_empty_text"));
       rows.forEach((o) => {
         const dup = o.txn_id && seenTxn[o.txn_id] > 1;
         bodyHost.appendChild(h("article", { class: "card card-gap" },
@@ -290,7 +290,7 @@ export async function adminPayments(root) {
 
   function recSection(titleKey, rows, renderRow) {
     const sec = h("section", { class: "card card-gap" }, h("h3", { text: t(titleKey) }));
-    if (!rows.length) sec.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+    if (!rows.length) sec.appendChild(emptyState("billing.reconciliation_empty", "billing.reconciliation_empty_text"));
     rows.forEach((r) => sec.appendChild(renderRow(r)));
     return sec;
   }
@@ -366,7 +366,7 @@ export async function adminMessages(root) {
         h("p", { class: "muted", text: (m.name || "") + " · " + (m.email || "") }),
         field("status", sel)));
     });
-    if (!(msgs || []).length) contactHost.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+    if (!(msgs || []).length) contactHost.appendChild(emptyState("settings.contact_empty", "settings.contact_empty_text"));
   } catch (e) { showErr(e); }
 
   const textI = textInput({});

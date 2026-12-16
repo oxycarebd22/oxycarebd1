@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { store } from "../store.js";
-import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, confirmDialog, toast, badge } from "../components.js";
+import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, confirmDialog, toast, badge, emptyState } from "../components.js";
 import { lineChart, barChart } from "../charts.js";
 import { navigate } from "../router.js";
 import { createSectionsPanel } from "./sections.js";
@@ -90,9 +90,11 @@ export async function editor(root, params) {
     deviceRow.appendChild(b);
   });
 
-  const saveIndicator = h("span", { class: "muted", "aria-live": "polite", text: site.has_unpublished_changes ? t("editor.unpublished_changes") : "" });
+  const saveIndicator = h("span", { class: "muted", id: "save-indicator", "aria-live": "polite", text: site.has_unpublished_changes ? t("editor.unpublished_changes") : "" });
   const publishBtn = button(t("editor.publish_changes"), { onClick: publish, onClickCapture: true });
   if (site.has_unpublished_changes) publishBtn.appendChild(document.createTextNode(" •"));
+  const liveLink = h("a", { class: "btn btn-ghost btn-sm", id: "view-live-link", target: "_blank", rel: "noopener", text: t("editor.view_live"), hidden: "" });
+  if (site.status === "published" && site.url) { liveLink.href = site.url; liveLink.hidden = false; }
 
   let previewTimer = null, saveTimer = null, dirty = false;
   function values() {
@@ -131,6 +133,7 @@ export async function editor(root, params) {
       toast(t("notifications.site_published"), "success");
       saveIndicator.textContent = "";
       site = r;
+      if (r && r.url) { liveLink.href = r.url; liveLink.hidden = false; }
       doPreview();
     } catch (e) { showErr(e); }
   }
@@ -162,7 +165,7 @@ export async function editor(root, params) {
     field("Color", colorI),
     field("Color (hex)", colorText),
     contrastNote,
-    h("div", { class: "u-flex-gap8" }, publishBtn, button(t("common.save") || "Save draft", { kind: "ghost", onClick: () => doSave(true) }), saveIndicator));
+    h("div", { class: "u-flex-gap8" }, publishBtn, button(t("common.save") || "Save draft", { kind: "ghost", onClick: () => doSave(true) }), saveIndicator, liveLink));
   form.addEventListener("submit", (e) => e.preventDefault());
 
   const tplGallery = h("div", { class: "tpl-gallery" });
@@ -358,7 +361,7 @@ export async function editor(root, params) {
             catch (e) { showErr(e); }
           } })));
       });
-      if (!rows.length) versionsPane.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+      if (!rows.length) versionsPane.appendChild(emptyState("editor.versions_empty", "editor.versions_empty_text"));
     } catch (e) { showErr(e); }
   }
 
