@@ -209,8 +209,8 @@ Each phase has a dependency and a definition of done. Do not start a later phase
 - [x] Enable SQLite FK enforcement in `backend/app/database.py`.
 - [x] Add focused pragma and invalid-FK tests; review existing fixtures for engine consistency.
 - [x] Re-run migration and regression tests; preserve current PostgreSQL-compatible behavior.
-- Establish current documentation as-of date and source revision; mark older status reports as historical rather than current.
-- Correct the README/connection guide claims that conflict with current source (for example yearly billing and custom-domain code exist, while real provider/DNS activation remains externally gated).
+- [x] Establish current documentation as-of date and source revision; mark older status reports as historical rather than current. (README test baseline now dated 2026-12-16 at `5e2273a`.)
+- [x] Correct the README/connection guide claims that conflict with current source (for example yearly billing and custom-domain code exist, while real provider/DNS activation remains externally gated). (2026-12-16: README + CONNECTION_GUIDE reconciled — Alembic/`migrate.py` to `0015`, yearly billing, custom domains, Pages-as-static-preview boundary, 170-test baseline, no hardcoded local-run password.)
 - Keep credentials, live user data, and `.env` values out of the report and source control.
 
 **Done when:** an orphan FK insert fails in SQLite; existing tests/migrations pass; documentation clearly distinguishes “implemented”, “test verified”, and “live provider verified”.
