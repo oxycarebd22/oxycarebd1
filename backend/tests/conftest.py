@@ -3,20 +3,21 @@ import tempfile
 
 # Legacy shared test DB (existing test modules import app.main directly and
 # rely on env being set before first import). New Wave-1+ tests use the
-# isolated fixtures below instead of this shared engine.
+# isolated fixtures below instead of this shared engine. Force test-only
+# settings so an IDE-injected .env cannot redirect tests or disable mocks.
 _tmp = tempfile.mkdtemp()
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{_tmp}/test.db")
-os.environ.setdefault("PUBLISH_DIR", f"{_tmp}/published")
-os.environ.setdefault("JWT_SECRET", "test-secret-for-pytest-only-long-enough-32chars")
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+os.environ["PUBLISH_DIR"] = f"{_tmp}/published"
+os.environ["JWT_SECRET"] = "test-secret-for-pytest-only-long-enough-32chars"
 # Non-default bootstrap password for the shared legacy test DB, so seeded
 # admins are not forced into must_change_password during the suite.
-os.environ.setdefault("BOOTSTRAP_ADMIN_PASSWORD", "AdminPass123!")
-os.environ.setdefault("SSLCOMMERZ_STORE_ID", "test_store")
-os.environ.setdefault("SSLCOMMERZ_STORE_PASSWORD", "test_pass")
-os.environ.setdefault("SSLCOMMERZ_SANDBOX", "true")
-os.environ.setdefault("STRIPE_SECRET_KEY", "sk_test_fake")
-os.environ.setdefault("STRIPE_WEBHOOK_SECRET", "whsec_fake")
-os.environ.setdefault("STRIPE_PUBLISHABLE_KEY", "pk_test_fake")
+os.environ["BOOTSTRAP_ADMIN_PASSWORD"] = "AdminPass123!"
+os.environ["SSLCOMMERZ_STORE_ID"] = "test_store"
+os.environ["SSLCOMMERZ_STORE_PASSWORD"] = "test_pass"
+os.environ["SSLCOMMERZ_SANDBOX"] = "true"
+os.environ["STRIPE_SECRET_KEY"] = "sk_test_fake"
+os.environ["STRIPE_WEBHOOK_SECRET"] = "whsec_fake"
+os.environ["STRIPE_PUBLISHABLE_KEY"] = "pk_test_fake"
 
 import re  # noqa: E402
 

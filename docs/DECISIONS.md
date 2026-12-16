@@ -104,6 +104,15 @@ by this session.
   `app/migrations.py` deleted; `app/migrate.run_migrations(engine)` is the
   compat entry used by the updated migration tests. Pillow pinned `<14`
   (Python 3.15 needs 13.x wheels; spec allowed Pillow without a range).
+- **Production schema changes use Alembic only:** application startup runs
+  migrations when `AUTO_MIGRATE=true` and never calls `create_all`; with
+  `AUTO_MIGRATE=false`, the operator owns the migration step and the app
+  starts against an already-provisioned schema.
+- **Canonical entitlement:** an active `subscriptions` row is the source of
+  truth for the user's current paid entitlement. `users.plan_id` remains a
+  compatibility field and must be kept synchronized by payment verification,
+  expiry downgrade, and admin plan updates. Existing-paid-plan limits resolve
+  from the active subscription first, then fall back to `users.plan_id`.
 - **Pagination:** legacy list endpoints keep plain-list responses unless
   `page`/`page_size` is passed (then the Section-6 envelope). This avoids
   breaking the 62 pre-existing tests/panel while giving dashboards the

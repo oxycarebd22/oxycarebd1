@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, toast, badge } from "../components.js";
+import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, toast, badge, emptyState } from "../components.js";
 import { navigate } from "../router.js";
 
 function timelineEl(order) {
@@ -132,7 +132,7 @@ export async function billing(root) {
   try {
     const invs = await api.get("/api/invoices");
     const list = Array.isArray(invs) ? invs : invs.items || [];
-    if (!list.length) invHost.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+    if (!list.length) invHost.appendChild(emptyState("billing.invoices_empty", "billing.invoices_empty_text"));
     list.forEach((inv) => {
       invHost.appendChild(h("div", { class: "u-rowline u-flex-gap10" },
         h("strong", { text: inv.number || ("#" + inv.id) }),

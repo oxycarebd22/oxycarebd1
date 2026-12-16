@@ -104,14 +104,22 @@ export async function products(root, params) {
   wrap.appendChild(listHost);
 
   let collections = [];
+  let loadFailed = false;
   async function load() {
-    collections = await api.get(`/api/sites/${sid}/collections`).catch(() => []);
+    loadFailed = false;
+    listHost.replaceChildren(h("h2", { text: t("shop.products_title") }), h("p", { class: "muted", text: t("common.loading") }));
+    collections = await api.get(`/api/sites/${sid}/collections`).catch(() => { loadFailed = true; return []; });
     renderCollections();
     await loadDiscounts();
-    const prods = await api.get(`/api/sites/${sid}/products`).catch(() => []);
+    const prods = await api.get(`/api/sites/${sid}/products`).catch(() => { loadFailed = true; return []; });
     listHost.replaceChildren(h("h2", { text: t("shop.products_title") }));
     if (!prods.length) listHost.appendChild(emptyState("shop.no_products", "shop.no_products_text"));
     prods.forEach((p) => listHost.appendChild(productCard(p)));
+    if (loadFailed) {
+      errBox.hidden = false;
+      errBox.replaceChildren(document.createTextNode(t("errors.generic") + " "),
+        button(t("common.retry"), { size: "sm", kind: "ghost", onClick: () => { errBox.hidden = true; load(); } }));
+    }
   }
 
   function renderCollections() {
@@ -136,7 +144,7 @@ export async function products(root, params) {
   }
 
   async function loadDiscounts() {
-    const rows = await api.get(`/api/sites/${sid}/discounts`).catch(() => []);
+    const rows = await api.get(`/api/sites/${sid}/discounts`).catch(() => { loadFailed = true; return []; });
     discHost.replaceChildren(h("h3", { text: t("discount.title") }));
     if (!rows.length) discHost.appendChild(h("p", { class: "muted", text: t("discount.no_codes") }));
     rows.forEach((d) => {

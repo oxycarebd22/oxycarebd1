@@ -45,6 +45,7 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
       - name: Verify live Pages routes
         shell: bash
         run: |
@@ -59,14 +60,26 @@ jobs:
             /refund.html
             /cookies.html
             /app/index.html
+            /app.html
             /templates/business/preview/
+            /templates/business-clinic/preview/
+            /templates/portfolio/preview/
+            /templates/portfolio-bold/preview/
+            /templates/shop/preview/
+            /templates/shop-fashion/preview/
+            /templates/landing/preview/
             /templates/landing-waitlist/preview/
             /404.html
+            /robots.txt
+            /sitemap.xml
             /assets/i18n/en.json
             /assets/css/theme.css
             /assets/css/fonts.css
-            /assets/js/panel/app.js
+            /assets/manifest.webmanifest
           )
+          while IFS= read -r file; do
+            routes+=("/assets/${file#frontend/assets/}")
+          done < <(find frontend/assets/js -type f \( -name '*.js' -o -name '*.json' \) -print | sort)
           for route in "${routes[@]}"; do
             ok=false
             for attempt in 1 2 3 4 5 6; do

@@ -13,7 +13,7 @@ Caddy/Nginx (SSL auto) ──► FastAPI backend (this repo)
                               ├──► PostgreSQL (prod) / SQLite (dev)   ← users, sites, plans, orders
                               ├──► published_sites storage            ← publish engine writes HTML here
                               ├──► SMTP email service                 ← verification, receipts, expiry
-                              └──► Payment gateway (Phase 2)          ← SSLCommerz (BDT) / Stripe (USD)
+                               └──► Payment gateway (code-ready)       ← SSLCommerz (BDT) / Stripe (USD); merchant accounts pending
 GitHub ──► (push code) ──► GitHub Actions (CI + Pages + container image)
                                       │
                                       └── operator deploys Docker on VPS
@@ -36,8 +36,10 @@ Domain DNS ──► *.yourdomain.com ──► server IP (published user sites)
 | Domain + DNS + SSL | ❌ Needs you | Buy domain, point DNS to server |
 | Server/VPS | ❌ Needs you | Any 1–2 GB VPS works to start |
 | PostgreSQL | ✅ Integration smoke-tested; production pending | Fresh PostgreSQL 16 migration, 39 tables, all 50 model foreign keys, registration and site publishing verified in a disposable local container; no production DB was accessed |
-| Email SMTP | ⏳ Code-ready, dev mode = off | Add provider keys to server `.env` |
-| SSLCommerz / Stripe | ⏳ Phase 2 | Needs business/trade licence docs from provider |
+| Email SMTP | ⏳ Code-ready, dev mode = off | Add provider keys to server `.env`; verify sender/domain and test delivery |
+| SSLCommerz / Stripe | ⏳ Code-ready, accounts pending | Checkout/webhook code exists (sandbox-tested in unit tests only); needs merchant accounts/keys, business/trade licence docs, sandbox transactions, then live approval |
+| Custom domains | ⏳ Code-ready, operator setup pending | Plan-gated DNS-TXT verification + host routing exist; needs a real domain, DNS records, and TLS on the server |
+| Yearly billing | ✅ Implemented (code + tests) | Monthly or yearly (10× monthly); no gateway auto-renewal |
 
 ## Step-by-step: connect each thing (in this order)
 
@@ -76,11 +78,19 @@ Daily database backup to a second location (script provided at launch phase), up
 - `GET /api/debug/connections` — every connection: connected yes/no, never shows secrets.
 
 ## Run locally right now (no accounts needed)
-```bash
-cd oxycarebd/backend
-pip install -r requirements.txt
-python3 -m uvicorn app.main:app --port 8000
-# open http://localhost:8000/app
-# admin: admin@oxycarebd.local / admin12345  (change in .env before real use!)
-python3 -m pytest tests/ -q   # 4 tests, all passing
+Windows (from the project root; `START_HERE.bat` automates all of this):
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --app-dir backend
+# open http://127.0.0.1:8000/app
+# bootstrap admin: BOOTSTRAP_ADMIN_EMAIL / BOOTSTRAP_ADMIN_PASSWORD from .env
+# (defaults are email admin@oxycarebd.local + a built-in dev password;
+#  production refuses to start until the password is changed — never commit .env)
+.venv\Scripts\python.exe -m pytest backend\tests -q   # 170 tests
 ```
+
+Note: the GitHub Pages preview (`https://oxycarebd22.github.io/oxycarebd1/`)
+is static only — sign-in, publishing, payments, and mail require this
+local/real backend.

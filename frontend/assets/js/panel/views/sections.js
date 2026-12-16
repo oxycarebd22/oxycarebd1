@@ -341,6 +341,7 @@ export function createSectionsPanel({ siteId, mediaList, initialContent, aiEnabl
         selIdx = i === selIdx ? -1 : i; render();
       });
       row.addEventListener("keydown", (e) => {
+        if (e.target !== row) return;
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selIdx = i === selIdx ? -1 : i; render(); }
       });
       listCard.appendChild(row);

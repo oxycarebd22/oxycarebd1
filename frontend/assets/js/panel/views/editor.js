@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { store } from "../store.js";
-import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, confirmDialog, toast, badge } from "../components.js";
+import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, confirmDialog, toast, badge, emptyState } from "../components.js";
 import { lineChart, barChart } from "../charts.js";
 import { navigate } from "../router.js";
 import { createSectionsPanel } from "./sections.js";
@@ -17,6 +17,39 @@ function luminance(hex) {
 }
 function contrastOnWhite(hex) {
   return 1.05 / (luminance(hex) + 0.05);
+}
+
+function templatePoster(templateId, label) {
+  const thumb = h("img", {
+    class: "preview-frame tpl-thumb tpl-thumb-poster",
+    src: window.UI.assetUrl("assets/img/templates/" + templateId + "-desktop.webp"),
+    alt: label,
+    role: "button",
+    tabindex: "0",
+    "aria-label": `${t("editor.preview")}: ${label}`,
+    loading: "lazy",
+    decoding: "async",
+  });
+  const openPreview = () => {
+    const preview = h("iframe", {
+      class: "preview-frame tpl-thumb",
+      src: "/templates/" + templateId + "/preview",
+      title: label,
+      loading: "lazy",
+      sandbox: "allow-same-origin",
+      tabindex: "0",
+    });
+    thumb.replaceWith(preview);
+    preview.focus();
+  };
+  thumb.addEventListener("click", openPreview);
+  thumb.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openPreview();
+    }
+  });
+  return thumb;
 }
 
 export async function editor(root, params) {
@@ -90,9 +123,11 @@ export async function editor(root, params) {
     deviceRow.appendChild(b);
   });
 
-  const saveIndicator = h("span", { class: "muted", "aria-live": "polite", text: site.has_unpublished_changes ? t("editor.unpublished_changes") : "" });
+  const saveIndicator = h("span", { class: "muted", id: "save-indicator", "aria-live": "polite", text: site.has_unpublished_changes ? t("editor.unpublished_changes") : "" });
   const publishBtn = button(t("editor.publish_changes"), { onClick: publish, onClickCapture: true });
   if (site.has_unpublished_changes) publishBtn.appendChild(document.createTextNode(" •"));
+  const liveLink = h("a", { class: "btn btn-ghost btn-sm", id: "view-live-link", target: "_blank", rel: "noopener", text: t("editor.view_live"), hidden: "" });
+  if (site.status === "published" && site.url) { liveLink.href = site.url; liveLink.hidden = false; }
 
   let previewTimer = null, saveTimer = null, dirty = false;
   function values() {
@@ -131,6 +166,7 @@ export async function editor(root, params) {
       toast(t("notifications.site_published"), "success");
       saveIndicator.textContent = "";
       site = r;
+      if (r && r.url) { liveLink.href = r.url; liveLink.hidden = false; }
       doPreview();
     } catch (e) { showErr(e); }
   }
@@ -162,27 +198,27 @@ export async function editor(root, params) {
     field("Color", colorI),
     field("Color (hex)", colorText),
     contrastNote,
-    h("div", { class: "u-flex-gap8" }, publishBtn, button(t("common.save") || "Save draft", { kind: "ghost", onClick: () => doSave(true) }), saveIndicator));
+    h("div", { class: "u-flex-gap8" }, publishBtn, button(t("common.save") || "Save draft", { kind: "ghost", onClick: () => doSave(true) }), saveIndicator, liveLink));
   form.addEventListener("submit", (e) => e.preventDefault());
 
   const tplGallery = h("div", { class: "tpl-gallery" });
   TEMPLATES.forEach((tpl) => {
-    const thumb = h("img", { class: "preview-frame tpl-thumb tpl-thumb-poster", src: window.UI.assetUrl("assets/img/templates/" + tpl + "-desktop.webp"), alt: t("templates." + tpl + "_name"), loading: "lazy", decoding: "async" });
-    thumb.addEventListener("click", () => { thumb.replaceWith(h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + tpl + "/preview", title: tpl, loading: "lazy", sandbox: "allow-same-origin" })); });
+    const label = t("templates." + tpl + "_name");
+    const thumb = templatePoster(tpl, label);
     const card = h("figure", { class: "card tpl-card-" + tpl },
       thumb,
-      h("figcaption", { class: "u-flex-gap8" }, h("span", { text: t("templates." + tpl + "_name") }),
+      h("figcaption", { class: "u-flex-gap8" }, h("span", { text: label }),
         button(t("common.select") || "Select", { size: "sm", onClick: () => { tplI.value = tpl; schedulePreview(); scheduleSave(); } })));
     tplGallery.appendChild(card);
   });
   // Variant presets (2nd style per category): applies theme + section arrangement.
   [["business-clinic", "business"], ["portfolio-bold", "portfolio"], ["shop-fashion", "shop"], ["landing-waitlist", "landing"]].forEach(([pid, cat]) => {
     const key = pid.replace(/-/g, "_");
-    const thumb = h("img", { class: "preview-frame tpl-thumb tpl-thumb-poster", src: window.UI.assetUrl("assets/img/templates/" + pid + "-desktop.webp"), alt: t("templates." + key + "_name"), loading: "lazy", decoding: "async" });
-    thumb.addEventListener("click", () => { thumb.replaceWith(h("iframe", { class: "preview-frame tpl-thumb", src: "/templates/" + pid + "/preview", title: pid, loading: "lazy", sandbox: "allow-same-origin" })); });
+    const label = t("templates." + key + "_name");
+    const thumb = templatePoster(pid, label);
     const card = h("figure", { class: "card tpl-card-" + cat },
       thumb,
-      h("figcaption", { class: "u-flex-gap8" }, h("span", { text: t("templates." + key + "_name") }),
+      h("figcaption", { class: "u-flex-gap8" }, h("span", { text: label }),
         button(t("editor.apply_variant"), { size: "sm", kind: "subtle", onClick: async () => {
           tplI.value = cat;
           try {
@@ -305,23 +341,56 @@ export async function editor(root, params) {
     } catch (e) { membersHost.replaceChildren(); }
   }
 
-  const tabs = h("div", { class: "tabs", role: "tablist" });
+  const tabs = h("div", {
+    class: "tabs",
+    role: "tablist",
+    "aria-label": t("editor.title"),
+    "aria-orientation": "horizontal",
+  });
   const panes = { editor: editorPane, sections: sectionsPane, analytics: analyticsPane, versions: versionsPane, settings: settingsPane };
-  Object.keys(panes).forEach((key) => {
+  const tabKeys = Object.keys(panes);
+  const tabButtons = {};
+  tabKeys.forEach((key) => {
+    const pane = panes[key];
+    pane.id = `editor-pane-${key}`;
+    pane.setAttribute("role", "tabpanel");
+    pane.setAttribute("aria-labelledby", `editor-tab-${key}`);
     const b = button(t("editor.tab_" + key), { kind: key === "editor" ? "" : "ghost", size: "sm" });
+    b.id = `editor-tab-${key}`;
     b.setAttribute("role", "tab");
-    b.addEventListener("click", async () => {
-      Object.values(panes).forEach((p) => p.setAttribute("hidden", ""));
-      panes[key].removeAttribute("hidden");
-      tabs.querySelectorAll("button").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
-      if (key === "analytics") await loadAnalytics();
-      if (key === "versions") await loadVersions();
-      if (key === "settings") { loadMembers(); loadDomains(); }
+    b.setAttribute("aria-controls", pane.id);
+    b.setAttribute("aria-selected", key === "editor" ? "true" : "false");
+    b.setAttribute("tabindex", key === "editor" ? "0" : "-1");
+    tabButtons[key] = b;
+    b.addEventListener("click", () => activateTab(key));
+    b.addEventListener("keydown", (e) => {
+      let nextIndex = tabKeys.indexOf(key);
+      if (e.key === "ArrowRight") nextIndex = (nextIndex + 1) % tabKeys.length;
+      else if (e.key === "ArrowLeft") nextIndex = (nextIndex - 1 + tabKeys.length) % tabKeys.length;
+      else if (e.key === "Home") nextIndex = 0;
+      else if (e.key === "End") nextIndex = tabKeys.length - 1;
+      else return;
+      e.preventDefault();
+      activateTab(tabKeys[nextIndex], true);
     });
     if (key === "editor") b.classList.add("active");
     tabs.appendChild(b);
   });
+
+  function activateTab(key, moveFocus = false) {
+    tabKeys.forEach((tabKey) => {
+      const active = tabKey === key;
+      if (active) panes[tabKey].removeAttribute("hidden");
+      else panes[tabKey].setAttribute("hidden", "");
+      tabButtons[tabKey].classList.toggle("active", active);
+      tabButtons[tabKey].setAttribute("aria-selected", String(active));
+      tabButtons[tabKey].setAttribute("tabindex", active ? "0" : "-1");
+    });
+    if (moveFocus) tabButtons[key].focus();
+    if (key === "analytics") loadAnalytics();
+    if (key === "versions") loadVersions();
+    if (key === "settings") { loadMembers(); loadDomains(); }
+  }
 
   async function loadAnalytics() {
     analyticsPane.replaceChildren(h("p", { class: "muted", text: t("common.loading") }));
@@ -358,7 +427,7 @@ export async function editor(root, params) {
             catch (e) { showErr(e); }
           } })));
       });
-      if (!rows.length) versionsPane.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+      if (!rows.length) versionsPane.appendChild(emptyState("editor.versions_empty", "editor.versions_empty_text"));
     } catch (e) { showErr(e); }
   }
 

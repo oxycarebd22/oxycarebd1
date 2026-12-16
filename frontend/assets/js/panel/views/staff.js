@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { store } from "../store.js";
-import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, badge } from "../components.js";
+import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, badge, emptyState } from "../components.js";
 import { navigate } from "../router.js";
 
 function ageLabel(iso) {
@@ -66,7 +66,7 @@ export async function staff(root) {
           ...matchedUsers.slice(0, 8).map((u) => h("p", { class: "u-rowline" },
             h("strong", { text: u.name }), document.createTextNode(" — " + u.email + " · " + u.role + " · plan #" + (u.plan_id ?? "—"))))));
       }
-      if (!items.length) listHost.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+      if (!items.length) listHost.appendChild(emptyState("dash.queue_empty", "dash.queue_empty_text"));
       items.forEach((tk) => {
         const row = h("article", { class: "card card-gap u-flex-gap10" },
           h("div", { class: "u-grow" },

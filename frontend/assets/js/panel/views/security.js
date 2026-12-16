@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { store } from "../store.js";
-import { h, tt as t, field, textInput, button, pageHeader, toast, badge } from "../components.js";
+import { h, tt as t, field, textInput, button, pageHeader, toast, badge, emptyState } from "../components.js";
 
 export async function security(root) {
   const wrap = h("div", null, pageHeader("security.title"));
@@ -116,6 +116,6 @@ export async function security(root) {
           catch (e) { showErr(e); }
         } })));
     });
-    if (!(sessions || []).length) host.appendChild(h("p", { class: "muted", text: t("common.empty_text") }));
+    if (!(sessions || []).length) host.appendChild(emptyState("security.sessions_empty", "security.sessions_empty_text"));
   } catch (e) { /* limited token cannot list sessions */ }
 }

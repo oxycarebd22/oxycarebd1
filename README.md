@@ -50,8 +50,11 @@ Key variables (see `.env.example` for all): `DATABASE_URL`, `BASE_DOMAIN`,
 `TRANSLATE_API_URL`, `TRANSLATE_API_KEY`, `TRANSLATE_TIMEOUT_SECONDS`,
 `SOCIAL_FACEBOOK` … (social icons render only when set), payment keys.
 
-Existing databases are migrated on startup by `backend/app/migrations.py`
-(adds missing columns, backfills plan USD prices: Pro $9.00, Business $25.00).
+Existing databases are migrated by Alembic (`backend/app/migrate.py` backs up
+the SQLite file, then upgrades to head — currently `0015_ticket_assignee_fk`).
+Plan seed prices: Pro ৳499 ($9.00) / Business ৳1,499 ($25.00). SQLite engines
+enable `PRAGMA foreign_keys=ON` per connection (`backend/app/database.py`);
+PostgreSQL remains the deployment target and is not exercised by SQLite tests.
 
 ## What is implemented (v2.0.0)
 
@@ -63,7 +66,10 @@ Existing databases are migrated on startup by `backend/app/migrations.py`
   restore, served at `/site/<subdomain>/` (or subdomain routing when flagged)
   in Banglish/English
 - Plans enforced (site counts + storage quotas): Free ৳0 / Pro ৳499 ($9.00) /
-  Business ৳1,499 ($25.00), monthly; unified invoices (`OXY-YYYY-000001`)
+  Business ৳1,499 ($25.00), monthly or yearly (yearly = 10× monthly, i.e.
+  2 months free); unified invoices (`OXY-YYYY-000001`)
+- Custom domains: plan-gated (`custom_domain` on plans), DNS-TXT verification,
+  served via host routing — live activation still needs a real domain/DNS/TLS
 - Payments: manual (bKash/Nagad/bank, admin verifies/rejects with reason,
   verify creates subscription + invoice) and online —
   **SSLCommerz = BDT only, Stripe = USD only (enforced server-side)**
@@ -80,17 +86,28 @@ Existing databases are migrated on startup by `backend/app/migrations.py`
 - Auto-translation of customer site text with glossary-term protection and caching
   (provider is `none` by default; failures never block publishing)
 
-Honest limits: no yearly billing, no recurring auto-renewal at the gateway,
-no custom domains, no refunds/proration — see Upgrade V2 §10.
+Honest limits: no recurring auto-renewal at the payment gateway and no
+refunds/proration. Yearly billing and custom-domain management code exist,
+but live payment activation needs merchant accounts/keys and live custom
+domains need operator DNS/TLS — local/mock tests do not prove either
+(see `CONNECTION_GUIDE.md` and
+`docs/implementation/NEXT_STEP_FULLSTACK_ROADMAP.md` Phase 5).
+
+Deployment boundary: the GitHub Pages site
+(`https://oxycarebd22.github.io/oxycarebd1/`, built by
+`scripts/build_pages.py`) is a **static preview only** — it cannot run
+sign-in, publishing, payments, or mail, and its panel disables those
+actions. The real app is FastAPI + database served from your own host.
 
 ## Tests
 
-116 tests (`pytest backend/tests -q`): the original 62 (auth/publish flow,
-payments + currency matrix, migrations/backfill, config guard, editor/media,
-i18n negotiation, Banglish gates, translation protection, templates,
-zero-dead-controls audit) plus Waves 1–6 coverage (app factory/Alembic,
-Security Lab regressions, invoices/scheduler/analytics/drafts, UI/perf/
-contrast, permission matrix, subdomain routing, Playwright e2e).
+175 tests (`pytest backend/tests -q`, verified 2026-12-16): auth/publish flow,
+payments + currency matrix, yearly billing,
+custom domains, migrations/Alembic, SQLite foreign-key enforcement, config
+guard, editor/media, i18n negotiation, Banglish gates, translation
+protection, templates, zero-dead-controls audit, Security Lab regressions,
+invoices/scheduler/analytics/drafts, UI/perf/contrast, permission matrix,
+subdomain routing, and Playwright e2e.
 Screenshots (360/768/1280 px, Banglish/English, light/dark) are in
 `docs/screenshots/v2/`. Quality gates per wave: pytest ×2 (shuffled +
 fixed), `ruff check`, `scripts/check_banglish.py`, `scripts/check_links.py`,
@@ -108,3 +125,4 @@ fixed), `ruff check`, `scripts/check_banglish.py`, `scripts/check_links.py`,
 - `_archive/` — retired files (old root database)
 - Docs: `docs/ARCHITECTURE.md`, `API.md`, `SECURITY.md`, `SECURITY_LAB.md`,
   `RUNBOOK.md`, `ERROR_CODES.md`, `API_CHANGELOG.md`, `DECISIONS.md`
+- Next full-stack roadmap: `docs/implementation/NEXT_STEP_FULLSTACK_ROADMAP.md`

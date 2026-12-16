@@ -1,5 +1,13 @@
 {
   "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.analysis.extraPaths": ["${workspaceFolder}/backend", "${workspaceFolder}/scripts"],
+  "python.analysis.exclude": [
+    "**/.venv/**",
+    "**/_archive/**",
+    "**/backups/**",
+    "**/published_sites/**",
+    "**/_site/**"
+  ],
   "python.testing.pytestEnabled": true,
   "python.testing.unittestEnabled": false,
   "python.testing.pytestArgs": ["backend/tests", "-q"],

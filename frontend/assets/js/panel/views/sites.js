@@ -8,7 +8,11 @@ export async function sites(root) {
   const wrap = h("div", null, pageHeader("panel.my_sites"));
   const errBox = h("div", { class: "alert alert-error", role: "alert", hidden: "" });
   wrap.appendChild(errBox);
-  function showErr(e) { errBox.hidden = false; errBox.textContent = e.message || String(e); }
+  function showErr(e) {
+    errBox.hidden = false;
+    errBox.replaceChildren(document.createTextNode(e.message || String(e)), document.createTextNode(" "),
+      button(t("common.retry"), { size: "sm", kind: "ghost", onClick: () => { errBox.hidden = true; loadList(); } }));
+  }
 
   const [mediaRes, exportRes] = await Promise.all([
     api.get("/api/media").catch(() => []),
@@ -69,6 +73,7 @@ export async function sites(root) {
   root.appendChild(wrap);
 
   async function loadList() {
+    listHost.replaceChildren(h("h2", { text: t("panel.my_sites") }), h("p", { class: "muted", text: t("common.loading") }));
     try {
       const items = await api.get("/api/sites");
       listHost.replaceChildren(h("h2", { text: t("panel.my_sites") }));

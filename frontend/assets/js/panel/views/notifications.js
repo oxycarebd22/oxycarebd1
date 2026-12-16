@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { h, tt as t, button, pageHeader, badge } from "../components.js";
+import { h, tt as t, button, pageHeader, badge, emptyState } from "../components.js";
 
 export async function notifications(root) {
   const wrap = h("div", null, pageHeader("notifications.title"));
@@ -14,7 +14,7 @@ export async function notifications(root) {
       const data = await api.get("/api/notifications?page=1&page_size=50");
       const items = data.items || [];
       listHost.replaceChildren();
-      if (!items.length) listHost.appendChild(h("p", { class: "muted", text: t("notifications.empty") }));
+      if (!items.length) listHost.appendChild(emptyState("notifications.empty", "notifications.empty_text"));
       items.forEach((n) => {
         const labelKey = "notifications." + n.type;
         let text = t(labelKey, n.params || {});

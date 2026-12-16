@@ -4,6 +4,7 @@ import os
 import re
 import sys
 import uuid
+from datetime import timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -87,6 +88,56 @@ def test_yearly_manual_order_verify_invoice_and_period(make_client):
         assert sub.period == "yearly"
         days = (sub.current_period_end - sub.current_period_start).days
         assert days == 365
+    finally:
+        db.close()
+
+
+def test_entitlement_source_is_subscription_and_admin_update_syncs(make_client):
+    client, application = make_client()
+    _register(client, application)
+    admin = _admin(client)
+    plans = client.get("/api/plans").json()
+    pro = next(p for p in plans if p["name"] == "Pro")
+    business = next(p for p in plans if p["name"] == "Business")
+    free = next(p for p in plans if p["name"] == "Free")
+
+    from app.models import Subscription, User, utcnow
+    from app.services.plans import effective_plan
+
+    db = application.state.session_factory()
+    try:
+        user = db.query(User).filter(User.email != "admin@oxycarebd.local").first()
+        assert user is not None
+        user_id = user.id
+        user.plan_id = free["id"]
+        sub = Subscription(
+            user_id=user.id,
+            plan_id=business["id"],
+            gateway="manual",
+            status="active",
+            current_period_end=utcnow() + timedelta(days=30),
+        )
+        db.add(sub)
+        db.commit()
+        db.refresh(user)
+        assert effective_plan(db, user).name == "Business"
+    finally:
+        db.close()
+
+    response = client.patch(
+        f"/api/admin/users/{user_id}",
+        headers=admin,
+        json={"plan_id": pro["id"]},
+    )
+    assert response.status_code == 200, response.text
+
+    db = application.state.session_factory()
+    try:
+        user = db.get(User, user_id)
+        sub = db.query(Subscription).filter(Subscription.user_id == user_id).one()
+        assert user.plan_id == pro["id"]
+        assert sub.plan_id == pro["id"]
+        assert sub.status == "active"
     finally:
         db.close()
 
