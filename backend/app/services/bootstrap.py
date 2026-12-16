@@ -1,6 +1,5 @@
 """DB init: migrate + seed plans/bootstrap admin for one app (Wave 1/2)."""
 from .. import config
-from ..database import Base
 from ..models import Plan, User, utcnow
 from ..security import hash_password
 
@@ -40,8 +39,8 @@ def init_db_for(settings, engine, session_factory) -> None:
         from ..migrate import run_migrations
 
         run_migrations(engine, database_url=settings.database_url)
-    else:
-        Base.metadata.create_all(bind=engine)
+    # AUTO_MIGRATE=false is an explicit operator-managed database mode:
+    # application startup must not use create_all or silently alter a schema.
     db = session_factory()
     try:
         seed(db, settings)

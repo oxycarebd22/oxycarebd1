@@ -59,7 +59,7 @@ export function iconButton(label, opts = {}) {
 
 export function pageHeader(titleKey, actions) {
   const right = h("span", { class: "spacer" });
-  const wrap = h("div", { class: "page-head" }, h("h1", { text: t(titleKey) }), right);
+  const wrap = h("div", { class: "page-head" }, h("h1", { id: "view-heading", tabindex: "-1", text: t(titleKey) }), right);
   if (actions) wrap.appendChild(actions);
   return wrap;
 }

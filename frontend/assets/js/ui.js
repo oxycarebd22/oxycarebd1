@@ -119,6 +119,69 @@
     return new URL(clean, document.baseURI).href;
   }
 
+  function initResponsivePublicNav() {
+    var header = document.querySelector(".site-header");
+    if (!header) return;
+    var container = header.querySelector(".container");
+    var nav = header.querySelector(".site-nav");
+    var actions = header.querySelector(".header-actions");
+    var logo = header.querySelector(".logo");
+    if (!container || !nav || !actions || !logo) return;
+
+    var existingCollapse = container.querySelector(".header-collapse");
+    var collapse;
+    if (existingCollapse) {
+      collapse = existingCollapse;
+    } else {
+      collapse = document.createElement("div");
+      collapse.className = "header-collapse";
+      collapse.appendChild(nav);
+      collapse.appendChild(actions);
+      container.appendChild(collapse);
+    }
+
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "nav-toggle";
+    toggle.setAttribute("aria-controls", "public-navigation");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", window.t ? window.t("common.menu") : "Menu");
+    toggle.innerHTML = '<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>';
+    nav.id = nav.id || "public-navigation";
+    container.insertBefore(toggle, collapse);
+
+    function setOpen(open) {
+      document.body.classList.toggle("public-nav-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.classList.toggle("is-open", open);
+    }
+
+    toggle.addEventListener("click", function () {
+      setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    });
+    nav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () { setOpen(false); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || toggle.getAttribute("aria-expanded") !== "true") return;
+      setOpen(false);
+      toggle.focus();
+    });
+    document.addEventListener("click", function (e) {
+      if (!header.contains(e.target)) setOpen(false);
+    });
+
+    var desktop = window.matchMedia("(min-width: 821px)");
+    var onDesktopChange = function () { if (desktop.matches) setOpen(false); };
+    if (desktop.addEventListener) desktop.addEventListener("change", onDesktopChange);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initResponsivePublicNav);
+  } else {
+    initResponsivePublicNav();
+  }
+
   window.UI = {
     h: h,
     toast: toast,

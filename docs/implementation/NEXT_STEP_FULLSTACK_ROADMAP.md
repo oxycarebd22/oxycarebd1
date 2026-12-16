@@ -236,7 +236,7 @@ Each phase has a dependency and a definition of done. Do not start a later phase
 - [x] Standardize empty/loading/error/success states and localized validation across all views. (2026-12-16: remaining raw `common.empty_text` spots converted to shared `emptyState()` with view-specific en/bn-mix keys; sites + products list loads gained loading text and a Retry action that re-invokes the load without reload; other list views already used per-view error boxes/loading text.)
 - Improve the selected-site context so Products, Orders, Posts, Leads, Domains, Members, and Analytics cannot be confused across sites. (Already route-param-scoped with site name shown; no change this phase.)
 - [x] Use the existing design tokens and bundled fonts; update shared components rather than applying one-off CSS patches. (No new fonts/CSS; changes used shared `emptyState`/existing i18n.)
-- Run responsive and keyboard/accessibility checks in both supported languages and themes. (Partial 2026-12-16: editor screenshots at 390/1280 px bn-mix/en added to e2e plus pre-existing overview matrix; full keyboard-only pass still open.)
+- Run responsive and keyboard/accessibility checks in both supported languages and themes. (2026-12-16: editor screenshots at 390/1280 px bn-mix/en and the overview matrix cover responsive states; keyboard e2e now covers registration, route-heading focus, site creation, editing, and publishing, plus mobile-menu Escape focus return. Broader screen-by-screen keyboard checks remain open.)
 
 **Done when:** a new account can complete the core site journey without developer assistance; every visible control has an implemented result or is clearly disabled with an explanation.
 
@@ -271,6 +271,8 @@ Exercise the browser against the local FastAPI app or a test deployment for API 
 - Resolve redundant entitlement state (`users.plan_id` and `subscriptions.plan_id`) by documenting which is canonical and testing synchronization, without removing compatibility columns casually.
 - Keep the order-item historical snapshots and explicit polymorphic-reference decisions described above.
 - Validate migration upgrade and downgrade with representative rows; back up both the DB and published/media storage before production migrations.
+
+**Status 2026-12-16:** SQLite FK enforcement and Alembic upgrade/downgrade coverage are established. Application startup no longer uses `create_all`; `AUTO_MIGRATE=true` runs Alembic and `AUTO_MIGRATE=false` requires an operator-provisioned schema. Active subscriptions are the canonical entitlement source, while `users.plan_id` remains synchronized compatibility state.
 
 **Done when:** SQLite and PostgreSQL constraints agree; migrations work from an empty DB and the previous supported revision; no data loss or cross-tenant relation is possible in tested flows.
 

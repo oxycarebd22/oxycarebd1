@@ -50,6 +50,129 @@ def test_subdomain_routing_flag(make_client, isolated_settings):
     assert via_path.status_code == 200
 
 
+def test_public_mobile_nav_escape_restores_focus(live_server):
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        browser = _launch_browser(p)
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(live_server + "/")
+            toggle = page.locator(".nav-toggle")
+            toggle.focus()
+            page.keyboard.press("Enter")
+            assert toggle.get_attribute("aria-expanded") == "true"
+            page.keyboard.press("Tab")
+            assert page.locator(".site-nav a").first.evaluate(
+                "(element) => element === document.activeElement")
+
+            page.keyboard.press("Escape")
+            assert toggle.get_attribute("aria-expanded") == "false"
+            assert toggle.evaluate("(element) => element === document.activeElement")
+            assert page.locator(".header-collapse").evaluate(
+                "(element) => getComputedStyle(element).display === 'none'")
+        finally:
+            browser.close()
+
+
+def test_keyboard_customer_signup_create_edit_publish_flow(live_server):
+    from playwright.sync_api import sync_playwright
+
+    email = f"keyboard-{uuid.uuid4().hex[:8]}@example.com"
+    sub = f"keyboard-{uuid.uuid4().hex[:8]}"
+
+    with sync_playwright() as p:
+        browser = _launch_browser(p)
+        try:
+            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            page.set_default_timeout(15000)
+            page.goto(live_server + "/app?mode=register")
+            page.wait_for_selector("#reg-name")
+            assert page.locator("#reg-name").evaluate(
+                "(element) => element === document.activeElement")
+            page.keyboard.type("Keyboard User")
+            page.keyboard.press("Tab")
+            page.keyboard.type(email)
+            page.keyboard.press("Tab")
+            page.keyboard.type("KeyboardPass123!")
+            page.keyboard.press("Tab")
+            assert page.locator("#register-btn").evaluate(
+                "(element) => element === document.activeElement")
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#panel-shell:not([hidden])")
+            page.wait_for_function(
+                "() => document.activeElement.id === 'view-heading'",
+                timeout=15000)
+
+            outbox = page.context.request.get(live_server + "/api/dev/outbox").json()["emails"]
+            token = None
+            for entry in reversed(outbox):
+                if entry["to"] == email:
+                    match = re.search(r"token=([A-Za-z0-9_\-]+)", entry["body"])
+                    token = match.group(1) if match else None
+                    break
+            assert token, "verification token not found in dev outbox"
+            verification = page.context.request.post(
+                live_server + "/api/auth/verify-email",
+                data=json.dumps({"token": token}),
+                headers={"Content-Type": "application/json"})
+            assert verification.ok, verification.text()
+
+            def focus_with_keyboard(locator, key="Tab", limit=50):
+                for _ in range(limit):
+                    if locator.evaluate("(element) => element === document.activeElement"):
+                        return
+                    page.keyboard.press(key)
+                raise AssertionError(f"could not reach {locator}")
+
+            sites_route = page.locator('[data-route="#/sites"]')
+            focus_with_keyboard(sites_route, key="Shift+Tab")
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#cs-name")
+            page.wait_for_function(
+                "() => document.activeElement.id === 'view-heading'",
+                timeout=15000)
+            focus_with_keyboard(page.locator("#cs-name"))
+            page.keyboard.type("Keyboard Site")
+            focus_with_keyboard(page.locator("#cs-subdomain"))
+            page.keyboard.type(sub)
+            focus_with_keyboard(page.locator("#cs-title"))
+            page.keyboard.type("Keyboard Site Title")
+            focus_with_keyboard(page.locator("#cs-hero"))
+            page.keyboard.type("Created and published by keyboard")
+            create_button = page.locator("#create-site-btn")
+            focus_with_keyboard(create_button)
+            page.keyboard.press("Enter")
+            page.wait_for_selector(".site-card")
+
+            editor_button = page.locator(".site-card button").first
+            focus_with_keyboard(editor_button)
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#ed-title")
+            page.wait_for_function(
+                "() => document.activeElement.id === 'view-heading'",
+                timeout=15000)
+            title = page.locator("#ed-title")
+            focus_with_keyboard(title)
+            page.keyboard.press("Control+A")
+            page.keyboard.type("Keyboard Edited Title")
+            page.wait_for_function(
+                "() => { const el = document.querySelector('#save-indicator');"
+                " return el && el.textContent.trim() && !el.textContent.includes('…'); }",
+                timeout=15000)
+            publish_button = page.locator("#editor-form-real button").first
+            focus_with_keyboard(publish_button)
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                "() => { const el = document.querySelector('#view-live-link');"
+                " return el && !el.hidden && el.href.includes('/site/'); }",
+                timeout=15000)
+            published = page.context.request.get(live_server + f"/site/{sub}/")
+            assert published.ok and "Keyboard Edited Title" in published.text()
+        finally:
+            browser.close()
+
+
 def _free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))

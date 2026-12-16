@@ -2,6 +2,7 @@ import { api, download } from "../api.js";
 import { store } from "../store.js";
 import { h, tt as t, field, textInput, selectInput, button, pageHeader, statusPill, badge, kpiCard, createDataTable, openModal, promptModal, confirmDialog, toast, emptyState } from "../components.js";
 import { lineChart, barChart } from "../charts.js";
+import { navigate } from "../router.js";
 
 function errHost(root) {
   const errBox = h("div", { class: "alert alert-error", role: "alert", hidden: "" });
@@ -70,7 +71,21 @@ function controlPanel() {
 export async function adminOverview(root) {
   const wrap = h("div", null, pageHeader("dash.admin_overview"));
   const showErr = errHost(wrap);
+  const hero = h("section", { class: "admin-command-hero" },
+    h("div", { class: "admin-command-copy" },
+      h("span", { class: "admin-command-kicker", text: "ADMIN CONTROL CENTER" }),
+      h("h2", { text: "Operations overview" }),
+      h("p", { class: "muted", text: "Manage users, payments, content and system access from one workspace." })),
+    h("div", { class: "admin-command-actions" },
+      button("Manage users", { size: "sm", onClick: () => navigate("#/admin/users") }),
+      button("Review payments", { size: "sm", kind: "subtle", onClick: () => navigate("#/admin/payments") }),
+      button("Open audit log", { size: "sm", kind: "ghost", onClick: () => navigate("#/admin/audit") })));
+  wrap.appendChild(hero);
+
+  const baseHost = h("div", { class: "stats-grid admin-summary-grid" });
+  wrap.appendChild(baseHost);
   wrap.appendChild(controlPanel());
+
   const rangeSel = selectInput([{ value: "7d", label: t("dash.range_7d") },
     { value: "30d", label: t("dash.range_30d"), selected: true }, { value: "90d", label: t("dash.range_90d") }]);
   const host = h("div", null);
@@ -79,7 +94,20 @@ export async function adminOverview(root) {
   async function load() {
     host.replaceChildren(h("p", { class: "muted", text: t("common.loading") }));
     try {
-      const d = await api.get("/api/admin/analytics/overview?range=" + rangeSel.value);
+      const [d, base] = await Promise.all([
+        api.get("/api/admin/analytics/overview?range=" + rangeSel.value),
+        api.get("/api/admin/dashboard").catch(() => null),
+      ]);
+      baseHost.replaceChildren();
+      if (base) {
+        baseHost.append(
+          kpiCard("dash.new_users", base.users, { hint: "Total registered users" }),
+          kpiCard("dash.active_sites", base.published_sites, { hint: `${base.sites} total sites` }),
+          kpiCard("dash.open_tickets", base.open_tickets),
+          kpiCard("dash.pending_payments", base.pending_payments),
+          kpiCard("dash.conversion", "৳" + Number(base.verified_revenue_bdt || 0).toLocaleString("en-US"), { hint: "Verified revenue" }),
+          kpiCard("admin.users_title", base.employees, { hint: "Employee accounts" }));
+      }
       host.replaceChildren();
       const grid = h("div", { class: "stats-grid" });
       grid.append(
@@ -317,8 +345,6 @@ export async function adminPayments(root) {
 export async function adminAudit(root) {
   const wrap = h("div", null, pageHeader("audit.title"));
   const showErr = errHost(wrap);
-  const titleEl = wrap.querySelector("h1");
-  if (titleEl) titleEl.id = "view-heading";
   const actionI = textInput({ placeholder: t("audit.filter_action"), "aria-label": t("audit.filter_action") });
   const tableHost = h("div", null);
   wrap.append(h("div", { class: "u-flex-gap8 card card-gap" },

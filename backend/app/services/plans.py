@@ -5,11 +5,21 @@ keep working; creating a site, or newly publishing a draft site, beyond
 the limit is blocked with a structured error and the UI shows an
 "over limit" notice (Wave 4)."""
 from ..errors import ApiError
-from ..models import Media, Plan, Site
+from ..models import Media, Plan, Site, Subscription
 
 
 def effective_plan(db, user) -> Plan | None:
-    if user is None or not getattr(user, "plan_id", None):
+    if user is None:
+        return None
+    subscription = db.query(Subscription).filter(
+        Subscription.user_id == user.id,
+        Subscription.status == "active",
+    ).first()
+    if subscription and subscription.plan_id:
+        plan = db.get(Plan, subscription.plan_id)
+        if plan is not None:
+            return plan
+    if not getattr(user, "plan_id", None):
         return None
     return db.get(Plan, user.plan_id)
 

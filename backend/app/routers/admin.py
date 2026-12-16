@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..deps import get_db, require_fresh_auth, require_role
 from ..errors import ApiError
-from ..models import AuditLog, ContactMessage, PaymentOrder, Plan, Site, Ticket, User, utcnow
+from ..models import AuditLog, ContactMessage, PaymentOrder, Plan, Site, Subscription, Ticket, User, utcnow
 from ..schemas import ROLES, EmployeeCreateIn, UserUpdateIn
 from ..security import hash_password
 from ..services.out import contact_out, site_out, user_out
@@ -152,6 +152,10 @@ def update_user(user_id: int, body: UserUpdateIn, request: Request, db: Session 
         if not db.get(Plan, data["plan_id"]):
             raise HTTPException(404, "Plan not found")
         u.plan_id = data["plan_id"]
+        sub = db.query(Subscription).filter(Subscription.user_id == u.id).first()
+        if sub:
+            sub.plan_id = data["plan_id"]
+            sub.status = "active"
     log_event(db, admin.id, "user.updated", "user", u.id, request=request, meta={"changes": list(data.keys())})
     db.commit(); db.refresh(u)
     return user_out(u)
