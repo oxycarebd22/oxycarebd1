@@ -101,8 +101,8 @@ actions. The real app is FastAPI + database served from your own host.
 
 ## Tests
 
-170 tests (`pytest backend/tests -q`, verified 2026-12-16 at source
-`5e2273a`): auth/publish flow, payments + currency matrix, yearly billing,
+175 tests (`pytest backend/tests -q`, verified 2026-12-16): auth/publish flow,
+payments + currency matrix, yearly billing,
 custom domains, migrations/Alembic, SQLite foreign-key enforcement, config
 guard, editor/media, i18n negotiation, Banglish gates, translation
 protection, templates, zero-dead-controls audit, Security Lab regressions,

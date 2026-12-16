@@ -25,6 +25,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
@@ -53,6 +54,10 @@ ATTR_RE = re.compile(r'\b(href|src|action|poster)="(/(?!/)[^"]*)"')
 SRCSET_RE = re.compile(r'\bsrcset="([^"]*)"')
 CSS_URL_RE = re.compile(r"url\((['\"]?)(/(?!/)[^'\")]+)\1\)")
 CSS_ASSET_RE = re.compile(r"url\(\s*(['\"]?)([^'\"\)]+)\1\s*\)")
+JS_MODULE_RE = re.compile(
+    r"""(?:\bimport\s+(?:[^;'"]*?\s+from\s+)?|\bexport\s+[^;'"]*?\s+from\s*)["']([^"']+)["']"""
+    r"""|\bimport\s*\(\s*["']([^"']+)["']\s*\)"""
+)
 
 
 def rel_url(target_posix: str, page_dir: str) -> str:
@@ -61,7 +66,7 @@ def rel_url(target_posix: str, page_dir: str) -> str:
     return rel
 
 
-def map_route(url: str):
+def map_route(url: str) -> tuple[str, str]:
     """Map a root-absolute URL to a _site posix path + preserved ?query/#frag."""
     frag = ""
     if "#" in url:
@@ -78,14 +83,14 @@ def map_route(url: str):
 
 
 def rewrite_html(text: str, page_dir: str) -> str:
-    def sub(m: re.Match) -> str:
+    def sub(m: re.Match[str]) -> str:
         target, suffix = map_route(m.group(2))
         return f'{m.group(1)}="{rel_url(target, page_dir)}{suffix}"'
 
     text = ATTR_RE.sub(sub, text)
 
-    def sub_srcset(m: re.Match) -> str:
-        parts = []
+    def sub_srcset(m: re.Match[str]) -> str:
+        parts: list[str] = []
         for entry in m.group(1).split(","):
             entry = entry.strip()
             if entry.startswith("/") and not entry.startswith("//"):
@@ -102,7 +107,7 @@ def rewrite_html(text: str, page_dir: str) -> str:
 
 def rewrite_asset_text(text: str, file_dir: str) -> str:
     """Rewrite root-absolute asset URLs inside copied CSS relative to that file."""
-    def sub(m: re.Match) -> str:
+    def sub(m: re.Match[str]) -> str:
         target = m.group(2).strip()
         if target.startswith(("http://", "https://", "//", "data:")):
             return m.group(0)
@@ -135,7 +140,7 @@ def fill_placeholders(text: str, base_url: str) -> str:
     return text
 
 
-def inline_i18n(text: str, dictionary: dict, english_dictionary: dict) -> str:
+def inline_i18n(text: str, dictionary: dict[str, Any], english_dictionary: dict[str, Any]) -> str:
     payload = json.dumps(dictionary, ensure_ascii=False).replace("</", "<\\/")
     english_payload = json.dumps(english_dictionary, ensure_ascii=False).replace("</", "<\\/")
     script = (
@@ -194,7 +199,7 @@ img {{ object-fit: cover; object-position: top; }}
         target.write_text(page, encoding="utf-8")
 
 
-def self_check(out: Path) -> list[str]:
+def self_check(out: Path) -> tuple[list[str], int]:
     dead: list[str] = []
     checked = 0
     for html in sorted(out.rglob("*.html")):
@@ -229,6 +234,24 @@ def self_check(out: Path) -> list[str]:
             if manifest.get("start_url"):
                 urls.append(manifest["start_url"])
             urls += [icon["src"] for icon in manifest.get("icons", []) if icon.get("src")]
+        if asset.suffix.lower() == ".js":
+            module_paths = [
+                match.group(1) or match.group(2)
+                for match in JS_MODULE_RE.finditer(text)
+            ]
+            for module_path in module_paths:
+                if not module_path.startswith(("./", "../")):
+                    continue
+                checked += 1
+                module_path = module_path.split("#", 1)[0].split("?", 1)[0]
+                resolved = (asset.parent / module_path).resolve()
+                try:
+                    resolved.relative_to(out.resolve())
+                except ValueError:
+                    dead.append(f"{asset.relative_to(out)} -> {module_path} (outside build)")
+                    continue
+                if not resolved.is_file():
+                    dead.append(f"{asset.relative_to(out)} -> {module_path}")
         for url in urls:
             if url.startswith(("http://", "https://", "//", "data:")):
                 continue
@@ -237,7 +260,7 @@ def self_check(out: Path) -> list[str]:
             resolved = (asset.parent / target)
             if not resolved.exists():
                 dead.append(f"{asset.relative_to(out)} -> {url}")
-    return dead if dead else checked  # type: ignore[return-value]
+    return dead, checked
 
 
 def main() -> int:
@@ -314,15 +337,15 @@ def main() -> int:
         + "".join(f"<url><loc>{base}{p}</loc></url>\n" for p in paths) + "</urlset>\n",
         encoding="utf-8")
 
-    result = self_check(out)
-    if isinstance(result, list):
-        print(f"PAGES BUILD FAILED: {len(result)} dead link(s)/asset(s):")
-        for d in result:
+    dead, checked = self_check(out)
+    if dead:
+        print(f"PAGES BUILD FAILED: {len(dead)} dead link(s)/asset(s):")
+        for d in dead:
             print("  DEAD:", d)
         return 1
     total = sum(1 for _ in out.rglob("*") if _.is_file())
     print(f"Pages build OK: {total} files in {out} "
-          f"(base {base}, {result} local links checked, 0 dead)")
+          f"(base {base}, {checked} local links checked, 0 dead)")
     return 0
 
 
