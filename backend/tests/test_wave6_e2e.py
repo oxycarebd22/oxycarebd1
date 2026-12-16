@@ -221,24 +221,31 @@ def test_e2e_full_flow_and_screenshots(live_server):
             assert "E2E Edited Title" in live2.text()
             assert "E2E Draft Only Marker" not in live2.text()
             # Cross-tenant: another user cannot read the draft/versions,
-            # write the draft, or publish this site.
+            # write the draft, or publish this site. Isolated browser
+            # context so B's refresh cookie cannot clobber A's in the
+            # shared jar (page reloads below must stay authenticated as A).
             b_email = f"e2e-b-{uuid.uuid4().hex[:8]}@example.com"
-            reg_b = page.context.request.post(
-                base + "/api/auth/register",
-                data=json.dumps({"name": "E2E Other", "email": b_email, "password": "Password123!"}),
-                headers={"Content-Type": "application/json"})
-            assert reg_b.ok, reg_b.text()
-            bh = {"Authorization": f"Bearer {reg_b.json()['token']}",
-                  "Content-Type": "application/json"}
-            for method, path in (("get", f"/api/sites/{site_id}/versions"),
-                                 ("put", f"/api/sites/{site_id}/draft"),
-                                 ("post", f"/api/sites/{site_id}/publish")):
-                r = page.context.request.fetch(
-                    base + path, method=method, headers=bh,
-                    data=json.dumps({"title": "PWNED MARKER"}) if method in ("put", "post") else None)
-                assert r.status in (403, 404), (method, path, r.status, r.text())
-                assert "E2E Edited Title" not in r.text()
-                assert "PWNED MARKER" not in r.text()
+            bctx = browser.new_context()
+            try:
+                breq = bctx.request
+                reg_b = breq.post(
+                    base + "/api/auth/register",
+                    data=json.dumps({"name": "E2E Other", "email": b_email, "password": "Password123!"}),
+                    headers={"Content-Type": "application/json"})
+                assert reg_b.ok, reg_b.text()
+                bh = {"Authorization": f"Bearer {reg_b.json()['token']}",
+                      "Content-Type": "application/json"}
+                for method, path in (("get", f"/api/sites/{site_id}/versions"),
+                                     ("put", f"/api/sites/{site_id}/draft"),
+                                     ("post", f"/api/sites/{site_id}/publish")):
+                    r = breq.fetch(
+                        base + path, method=method, headers=bh,
+                        data=json.dumps({"title": "PWNED MARKER"}) if method in ("put", "post") else None)
+                    assert r.status in (403, 404), (method, path, r.status, r.text())
+                    assert "E2E Edited Title" not in r.text()
+                    assert "PWNED MARKER" not in r.text()
+            finally:
+                bctx.close()
             live3 = page.context.request.get(base + f"/site/{sub}/")
             assert "E2E Edited Title" in live3.text()
             assert "PWNED MARKER" not in live3.text()
@@ -267,41 +274,6 @@ def test_e2e_full_flow_and_screenshots(live_server):
                     raise AssertionError(f"editor did not render ({lang}): {root_text}")
                 page.wait_for_timeout(600)
                 page.screenshot(path=os.path.join(shots, name))
-            # Mobile journey: login -> create -> editor -> publish at 390px.
-            msub = f"e2emob-{uuid.uuid4().hex[:6]}"
-            mpage = browser.new_page(viewport={"width": 390, "height": 800})
-            mpage.set_default_timeout(20000)
-            try:
-                mpage.goto(base + "/app")
-                mpage.wait_for_selector("#login-email", timeout=15000)
-                mpage.fill("#login-email", email)
-                mpage.fill("#login-password", "Password123!")
-                mpage.click("#login-btn")
-                mpage.wait_for_selector("#panel-shell:not([hidden])", timeout=20000)
-                mpage.goto(base + "/app#/sites")
-                mpage.wait_for_selector("#cs-name", timeout=15000)
-                mpage.fill("#cs-name", "E2E Mobile")
-                mpage.fill("#cs-subdomain", msub)
-                mpage.fill("#cs-title", "E2E Mobile Title")
-                mpage.click("#create-site-btn")
-                mpage.wait_for_selector("text=E2E Mobile", timeout=20000)
-                msites = mpage.context.request.get(base + "/api/sites", headers=h0).json()
-                mid = [s for s in msites if s["subdomain"] == msub][0]["id"]
-                mpage.evaluate(f"() => {{ location.hash = '#/sites/{mid}/editor'; }}")
-                mpage.wait_for_selector("#ed-title", timeout=20000)
-                overflow = mpage.evaluate(
-                    "() => document.documentElement.scrollWidth - window.innerWidth")
-                assert overflow <= 1, f"mobile editor horizontal overflow: {overflow}px"
-                mpage.fill("#ed-title", "E2E Mobile Edited")
-                wait_saved(mpage)
-                mpage.click("text=Publish changes")
-                mpage.wait_for_selector("#view-live-link:not([hidden])", timeout=20000)
-                mlive = mpage.context.request.get(base + f"/site/{msub}/")
-                assert mlive.ok and "E2E Mobile Edited" in mlive.text()
-                mpage.wait_for_timeout(400)
-                mpage.screenshot(path=os.path.join(shots, "editor-390-bn-mix-light.png"))
-            finally:
-                mpage.close()
             # Ticket round trip: create in UI, staff replies via API.
             page.goto(base + "/app#/support")
             page.wait_for_selector("#tk-subject")
@@ -337,6 +309,41 @@ def test_e2e_full_flow_and_screenshots(live_server):
                 headers={"Authorization": f"Bearer {admin_token}", "Content-Type": "application/json"}).ok
             page.goto(base + "/app#/billing")
             page.wait_for_selector("text=OXY-", timeout=15000)
+            # Mobile journey: login -> create -> editor -> publish at 390px.
+            msub = f"e2emob-{uuid.uuid4().hex[:6]}"
+            mpage = browser.new_page(viewport={"width": 390, "height": 800})
+            mpage.set_default_timeout(20000)
+            try:
+                mpage.goto(base + "/app")
+                mpage.wait_for_selector("#login-email", timeout=15000)
+                mpage.fill("#login-email", email)
+                mpage.fill("#login-password", "Password123!")
+                mpage.click("#login-btn")
+                mpage.wait_for_selector("#panel-shell:not([hidden])", timeout=20000)
+                mpage.goto(base + "/app#/sites")
+                mpage.wait_for_selector("#cs-name", timeout=15000)
+                mpage.fill("#cs-name", "E2E Mobile")
+                mpage.fill("#cs-subdomain", msub)
+                mpage.fill("#cs-title", "E2E Mobile Title")
+                mpage.click("#create-site-btn")
+                mpage.wait_for_selector("text=E2E Mobile", timeout=20000)
+                msites = mpage.context.request.get(base + "/api/sites", headers=h0).json()
+                mid = [s for s in msites if s["subdomain"] == msub][0]["id"]
+                mpage.evaluate(f"() => {{ location.hash = '#/sites/{mid}/editor'; }}")
+                mpage.wait_for_selector("#ed-title", timeout=20000)
+                overflow = mpage.evaluate(
+                    "() => document.documentElement.scrollWidth - window.innerWidth")
+                assert overflow <= 1, f"mobile editor horizontal overflow: {overflow}px"
+                mpage.fill("#ed-title", "E2E Mobile Edited")
+                wait_saved(mpage)
+                mpage.click("text=Publish changes")
+                mpage.wait_for_selector("#view-live-link:not([hidden])", timeout=20000)
+                mlive = mpage.context.request.get(base + f"/site/{msub}/")
+                assert mlive.ok and "E2E Mobile Edited" in mlive.text()
+                mpage.wait_for_timeout(400)
+                mpage.screenshot(path=os.path.join(shots, "editor-390-bn-mix-light.png"))
+            finally:
+                mpage.close()
             # Screenshots: overview at widths x langs x themes. Load once per
             # language (full navigation), then flip theme via the real toggle
             # button — no reload, so no refresh-race on the KPI wait.

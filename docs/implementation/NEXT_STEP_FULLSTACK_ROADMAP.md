@@ -231,12 +231,12 @@ Each phase has a dependency and a definition of done. Do not start a later phase
 
 **Priority:** P1 · **Depends on:** Phase 1 contracts; no schema change expected.
 
-- Refine landing navigation language and prioritize signup/template discovery.
-- Improve first-time onboarding and the site's create/edit/publish journey.
-- Standardize empty/loading/error/success states and localized validation across all views.
-- Improve the selected-site context so Products, Orders, Posts, Leads, Domains, Members, and Analytics cannot be confused across sites.
-- Use the existing design tokens and bundled fonts; update shared components rather than applying one-off CSS patches.
-- Run responsive and keyboard/accessibility checks in both supported languages and themes.
+- [x] Refine landing navigation language and prioritize signup/template discovery. (2026-12-16: "Admin Flow" nav → "How it works" → `#how`.)
+- [x] Improve first-time onboarding and the site's create/edit/publish journey. (Onboarding checklist already existed in `overview.js`; editor publish now shows a "View live site" next action.)
+- [x] Standardize empty/loading/error/success states and localized validation across all views. (2026-12-16: remaining raw `common.empty_text` spots converted to shared `emptyState()` with view-specific en/bn-mix keys; sites + products list loads gained loading text and a Retry action that re-invokes the load without reload; other list views already used per-view error boxes/loading text.)
+- Improve the selected-site context so Products, Orders, Posts, Leads, Domains, Members, and Analytics cannot be confused across sites. (Already route-param-scoped with site name shown; no change this phase.)
+- [x] Use the existing design tokens and bundled fonts; update shared components rather than applying one-off CSS patches. (No new fonts/CSS; changes used shared `emptyState`/existing i18n.)
+- Run responsive and keyboard/accessibility checks in both supported languages and themes. (Partial 2026-12-16: editor screenshots at 390/1280 px bn-mix/en added to e2e plus pre-existing overview matrix; full keyboard-only pass still open.)
 
 **Done when:** a new account can complete the core site journey without developer assistance; every visible control has an implemented result or is clearly disabled with an explanation.
 
@@ -255,6 +255,8 @@ Add or maintain integration tests for these complete flows:
 7. Create support ticket → reply/assign → verify internal notes are not returned to customers.
 
 Exercise the browser against the local FastAPI app or a test deployment for API journeys. GitHub Pages must remain a visual/static preview and should show an explicit limitation wherever an API-backed action cannot run.
+
+**Status 2026-12-16:** browser e2e (`backend/tests/test_wave6_e2e.py`, real uvicorn + Playwright) now asserts flows 1–3 end-to-end — register/verify, create → edit → draft-isolation (draft edits absent from live page) → publish → second edit → publish → rollback, cross-tenant draft/versions/publish attempts rejected 403/404 with no content leakage (isolated browser context), and a 390 px mobile create/edit/publish pass. Flows 4–7 remain covered by the API suites (`test_shop_*`, `test_site_leads`, `test_payments`, `test_members`, `test_wave5_matrix`); live gateway sandbox execution is still pending owner credentials (Phase 5).
 
 **Done when:** tests assert API response, database state, permissions, and published/file output—not only that a button exists or returns HTTP 200.
 
