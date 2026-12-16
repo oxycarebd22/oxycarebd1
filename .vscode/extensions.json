@@ -4,6 +4,8 @@
     "ms-python.vscode-pylance",
     "ms-azuretools.vscode-docker",
     "dbaeumer.vscode-eslint",
-    "gustavoasc.google-drive-vscode"
+    "gustavoasc.google-drive-vscode",
+    "piiq.code-comfyui",
+    "saoudrizwan.claude-dev"
   ]
 }

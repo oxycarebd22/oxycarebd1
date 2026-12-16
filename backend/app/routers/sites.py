@@ -287,7 +287,9 @@ def publish_site(site_id: int, request: Request, db: Session = Depends(get_db),
         db.commit()
     except Exception:
         db.rollback()
-        remove_published(s)  # compensating cleanup (Wave 2.12)
+        # write_published is atomic: on failure the previous published version
+        # is preserved, so do not remove it here. remove_published is only
+        # called explicitly via /unpublish or /suspend.
         raise
     db.refresh(s)
     from ..services.webhooks import emit

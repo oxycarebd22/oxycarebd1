@@ -3,15 +3,74 @@
 Over-limit policy after downgrade (also docs/DECISIONS.md): existing sites
 keep working; creating a site, or newly publishing a draft site, beyond
 the limit is blocked with a structured error and the UI shows an
-"over limit" notice (Wave 4)."""
+"over limit" notice (Wave 4).
+
+Subscription expiration is validated in `effective_plan()` so that the
+scheduler is never the only mechanism preventing expired paid access.
+All paid entitlement checks flow through this function.
+"""
+from datetime import timezone
+
 from ..errors import ApiError
-from ..models import Media, Plan, Site
+from ..models import Media, Plan, Site, Subscription, utcnow
+
+
+def _aware(dt):
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+
+def get_active_subscription(db, user) -> Subscription | None:
+    """Return the user's subscription only if it currently grants paid access.
+
+    A subscription grants paid access when:
+      - status is "active" and current_period_end is in the future, or
+      - status is "canceled" but current_period_end is in the future
+        (paid period remains after cancellation), or
+      - status is "past_due" and current_period_end is in the future
+        (grace period while payment is retried).
+
+    Returns None for: no subscription, expired status, or a period that has
+    ended. Missing current_period_end is treated as expired.
+    """
+    if user is None:
+        return None
+    sub = db.query(Subscription).filter(Subscription.user_id == user.id).first()
+    if sub is None:
+        return None
+    end = _aware(getattr(sub, "current_period_end", None))
+    now = utcnow()
+    if end is None:
+        return None
+    if sub.status in {"active", "past_due", "canceled"} and end > now:
+        return sub
+    return None
 
 
 def effective_plan(db, user) -> Plan | None:
+    """Return the plan the user is currently entitled to.
+
+    Free plan always applies. Paid plans (Pro/Business) require an active,
+    non-expired subscription; when the subscription has expired or is missing,
+    the user falls back to Free entitlements so the scheduler is never the only
+    mechanism preventing expired paid access.
+    """
     if user is None or not getattr(user, "plan_id", None):
         return None
-    return db.get(Plan, user.plan_id)
+    plan = db.get(Plan, user.plan_id)
+    if plan is None:
+        return None
+    # Free plan always applies (price_bdt == 0 and price_usd == 0).
+    if (plan.price_bdt or 0) <= 0 and (plan.price_usd or 0) <= 0:
+        return plan
+    # Paid plans require an active, non-expired subscription.
+    sub = get_active_subscription(db, user)
+    if sub is None:
+        # Paid subscription expired/missing → fall back to Free entitlements.
+        free = db.query(Plan).filter(Plan.name == "Free").first()
+        return free
+    return plan
 
 
 def require_verified(user) -> None:

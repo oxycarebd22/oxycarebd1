@@ -32,12 +32,27 @@ def _site(client, h):
 
 
 def _upgrade_to_pro(application, email):
-    from app.models import Plan, User
+    from datetime import timedelta
+
+    from app.models import Plan, Subscription, User, utcnow
 
     db = application.state.session_factory()
     user = db.query(User).filter(User.email == email).first()
     pro = db.query(Plan).filter(Plan.name == "Pro").first()
     user.plan_id = pro.id
+    sub = db.query(Subscription).filter(Subscription.user_id == user.id).first()
+    if sub is None:
+        sub = Subscription(
+            user_id=user.id, plan_id=pro.id, gateway="manual",
+            status="active", period="monthly",
+            current_period_start=utcnow(),
+            current_period_end=utcnow() + timedelta(days=30),
+        )
+        db.add(sub)
+    else:
+        sub.plan_id = pro.id
+        sub.status = "active"
+        sub.current_period_end = utcnow() + timedelta(days=30)
     db.commit(); db.close()
 
 
