@@ -8,6 +8,7 @@ if not os.environ.get("JWT_SECRET"):
 
 import pytest  # noqa: E402
 from app import config  # noqa: E402
+from app.config import DEFAULT_ADMIN_PASSWORD, DEFAULT_JWT_SECRET, Settings
 
 
 def test_production_guard_rejects_default_secrets(monkeypatch):
@@ -48,3 +49,49 @@ def test_relative_sqlite_url_is_normalised_to_absolute():
     # Absolute URLs are untouched.
     assert config._normalize_database_url("sqlite:////tmp/x.db") == "sqlite:////tmp/x.db"
     assert config._normalize_database_url("sqlite:///C:/tmp/x.db") == "sqlite:///C:/tmp/x.db"
+
+
+def test_settings_production_guard_rejects_http_scheme(monkeypatch):
+    s = Settings(
+        app_env="production",
+        jwt_secret="a-long-random-production-secret-value",
+        bootstrap_admin_password="a-strong-admin-password",
+        public_scheme="http",
+        scheduler_enabled=True,
+    )
+    with pytest.raises(RuntimeError, match="PUBLIC_SCHEME"):
+        config.validate_config(s)
+
+
+def test_settings_production_guard_rejects_disabled_scheduler(monkeypatch):
+    s = Settings(
+        app_env="production",
+        jwt_secret="a-long-random-production-secret-value",
+        bootstrap_admin_password="a-strong-admin-password",
+        public_scheme="https",
+        scheduler_enabled=False,
+    )
+    with pytest.raises(RuntimeError, match="SCHEDULER_ENABLED"):
+        config.validate_config(s)
+
+
+def test_settings_production_guard_allows_strong_config(monkeypatch):
+    s = Settings(
+        app_env="production",
+        jwt_secret="a-long-random-production-secret-value",
+        bootstrap_admin_password="a-strong-admin-password",
+        public_scheme="https",
+        scheduler_enabled=True,
+    )
+    config.validate_config(s)  # must not raise
+
+
+def test_settings_development_guard_is_noop(monkeypatch):
+    s = Settings(
+        app_env="development",
+        jwt_secret=DEFAULT_JWT_SECRET,
+        bootstrap_admin_password=DEFAULT_ADMIN_PASSWORD,
+        public_scheme="http",
+        scheduler_enabled=False,
+    )
+    config.validate_config(s)  # must not raise

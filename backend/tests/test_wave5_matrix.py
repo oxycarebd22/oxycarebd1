@@ -107,7 +107,8 @@ def test_production_hides_api_docs(make_client, isolated_settings):
         isolated_settings, app_env="production",
         jwt_secret="prod-secret-key-long-enough-1234567890",
         database_url=isolated_settings.database_url.replace("iso.db", "prod2.db"),
-        publish_dir=isolated_settings.publish_dir / "prod2")
+        publish_dir=isolated_settings.publish_dir / "prod2",
+        public_scheme="https", scheduler_enabled=True)
     client, _app = make_client(prod)
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404

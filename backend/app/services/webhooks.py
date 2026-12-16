@@ -6,10 +6,13 @@ failed deliveries stay in webhook_deliveries for inspection/replay later.
 import hashlib
 import hmac
 import json
+import logging
 
 from sqlalchemy.orm import Session
 
 from ..models import User, WebhookDelivery, WebhookEndpoint
+
+logger = logging.getLogger("oxycarebd.webhooks")
 
 EVENT_TYPES = {
     "site.published", "order.created", "order.status_changed",
@@ -60,7 +63,8 @@ def emit(db: Session, user_id: int, event_type: str, payload: dict) -> list[Webh
         try:
             made.append(_deliver(db, ep, event_type, payload))
         except Exception:
-            pass
+            logger.exception("webhook delivery failed for endpoint %s event %s",
+                             ep.id, event_type)
     if made:
         db.commit()
     return made

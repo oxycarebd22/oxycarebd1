@@ -50,7 +50,7 @@ Key variables (see `.env.example` for all): `DATABASE_URL`, `BASE_DOMAIN`,
 `TRANSLATE_API_URL`, `TRANSLATE_API_KEY`, `TRANSLATE_TIMEOUT_SECONDS`,
 `SOCIAL_FACEBOOK` … (social icons render only when set), payment keys.
 
-Existing databases are migrated on startup by `backend/app/migrations.py`
+Existing databases are migrated on startup by `backend/app/migrate.py`
 (adds missing columns, backfills plan USD prices: Pro $9.00, Business $25.00).
 
 ## What is implemented (v2.0.0)
@@ -85,16 +85,18 @@ no custom domains, no refunds/proration — see Upgrade V2 §10.
 
 ## Tests
 
-116 tests (`pytest backend/tests -q`): the original 62 (auth/publish flow,
+191 tests (`pytest backend/tests -q`): the original 62 (auth/publish flow,
 payments + currency matrix, migrations/backfill, config guard, editor/media,
 i18n negotiation, Banglish gates, translation protection, templates,
 zero-dead-controls audit) plus Waves 1–6 coverage (app factory/Alembic,
 Security Lab regressions, invoices/scheduler/analytics/drafts, UI/perf/
-contrast, permission matrix, subdomain routing, Playwright e2e).
-Screenshots (360/768/1280 px, Banglish/English, light/dark) are in
-`docs/screenshots/v2/`. Quality gates per wave: pytest ×2 (shuffled +
-fixed), `ruff check`, `scripts/check_banglish.py`, `scripts/check_links.py`,
-`scripts/check_contrast.py`. See `docs/UPGRADE_PROGRESS.md`.
+contrast, permission matrix, subdomain routing, Playwright e2e) plus Phase 0-9
+regression tests (billing expiration, atomic publishing, reserved slugs,
+production config guard). Screenshots (360/768/1280 px, Banglish/English,
+light/dark) are in `docs/screenshots/v2/`. Quality gates per wave: pytest ×2
+(shuffled + fixed), `ruff check`, `scripts/check_banglish.py`,
+`scripts/check_links.py`, `scripts/check_contrast.py`. See
+`docs/UPGRADE_PROGRESS.md`.
 
 ## Layout
 

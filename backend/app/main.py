@@ -25,6 +25,19 @@ from .services.security_ops import RateLimiter
 logger = logging.getLogger("oxycarebd")
 
 
+def _setup_logging(app_env: str) -> None:
+    """Configure structured logging for the oxycarebd logger."""
+    level = logging.INFO if app_env == "production" else logging.DEBUG
+    logger.setLevel(level)
+    # Avoid duplicate handlers if create_app is called multiple times.
+    if not any(isinstance(h, logging.StreamHandler) for h in logger.handlers):
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter(
+            "%(asctime)s %(levelname)s [oxycarebd] %(name)s: %(message)s"
+        ))
+        logger.addHandler(handler)
+
+
 def _apply(settings) -> None:
     settings.apply_to_module(config)
     config._applied_settings_id = id(settings)
@@ -50,6 +63,7 @@ from .services.bootstrap import init_db_for  # noqa: E402,F401  (re-exported)
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    _setup_logging(settings.app_env)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):

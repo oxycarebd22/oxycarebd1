@@ -56,7 +56,8 @@ def test_styleguide_dev_only(make_client, isolated_settings):
     prod = dataclasses.replace(isolated_settings, app_env="production",
                                 jwt_secret="prod-secret-key-long-enough-1234567890",
                                 database_url=isolated_settings.database_url.replace("iso.db", "prod.db"),
-                                publish_dir=isolated_settings.publish_dir / "prod")
+                                publish_dir=isolated_settings.publish_dir / "prod",
+                                public_scheme="https", scheduler_enabled=True)
     client2, _ = make_client(prod)
     assert client2.get("/_styleguide").status_code == 404
 

@@ -11,6 +11,8 @@ All paid entitlement checks flow through this function.
 """
 from datetime import timezone
 
+from sqlalchemy import func
+
 from ..errors import ApiError
 from ..models import Media, Plan, Site, Subscription, utcnow
 
@@ -95,7 +97,8 @@ def published_used(db, user_id: int) -> int:
 
 
 def storage_used_bytes(db, user_id: int) -> int:
-    return sum(m.size_bytes or 0 for m in db.query(Media).filter(Media.owner_id == user_id).all())
+    total = db.query(func.coalesce(func.sum(Media.size_bytes), 0)).filter(Media.owner_id == user_id).scalar()
+    return int(total or 0)
 
 
 def check_site_limit(db, user) -> None:

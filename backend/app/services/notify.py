@@ -5,9 +5,12 @@ can change later; the user's `email_notifications` preference controls
 email copies (dev-log mode when SMTP is empty).
 """
 import json
+import logging
 
 from ..models import ActivityEvent, Notification, User
 from .email import send_email
+
+logger = logging.getLogger("oxycarebd.notify")
 
 
 def notify(db, user_id, ntype, params=None, dedupe_key=None, settings=None, outbox=None,
@@ -28,7 +31,8 @@ def notify(db, user_id, ntype, params=None, dedupe_key=None, settings=None, outb
                     json.dumps(params or {}, ensure_ascii=False))
             send_email(user.email, f"OxyCare BD — {ntype}", body, outbox=outbox)
         except Exception:
-            pass
+            logger.exception("notification email failed for user %s type %s",
+                             user_id, ntype)
     return row
 
 

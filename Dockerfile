@@ -5,6 +5,8 @@ EXPOSE 8000
 
 # Keeps Python from generating .pyc files in the container
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/backend
+# Published sites live inside /app so the non-root user can write them.
+ENV PUBLISH_DIR=/app/published_sites
 
 WORKDIR /app
 
