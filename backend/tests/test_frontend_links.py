@@ -49,7 +49,8 @@ def test_landing_admin_links_match_panel_routes():
     registered_routes = {route["path"] for route in routes}
     linked_routes = set(re.findall(r'href="/app(#[^"]+)"', landing))
 
-    assert {"#/admin/plans", "#/admin/payments"}.issubset(linked_routes)
+    assert "#/admin" in linked_routes
+    assert landing.count('href="/app#/admin"') >= 2
     assert linked_routes.issubset(registered_routes)
 
 

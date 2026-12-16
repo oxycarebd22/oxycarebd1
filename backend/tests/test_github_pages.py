@@ -26,7 +26,7 @@ def test_github_pages_build_resolves_subpath_links_and_static_previews(
     home = (output / "index.html").read_text(encoding="utf-8")
     app = (output / "app" / "index.html").read_text(encoding="utf-8")
     assert 'href="assets/css/landing.css"' in home
-    assert 'href="app/index.html#/admin/system"' in home
+    assert 'href="app/index.html#/admin"' in home
     assert 'id="i18n-data-en"' in home
     assert "window.OXY_STATIC_PREVIEW = true" in app
     assert "pages.github_pages_static_notice" in app
