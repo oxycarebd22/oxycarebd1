@@ -241,7 +241,7 @@ details { padding: var(--space-3); }
 @media (max-width: 420px) { .tpl-grid, .features-grid { grid-template-columns: 1fr; } }
 
 /* Compact, client-facing entry to the admin workspace. */
-.admin-header-link { white-space: nowrap; }
+.hero-admin-link { white-space: nowrap; }
 .control-kicker {
   margin: 0;
   color: var(--brand);
@@ -294,7 +294,7 @@ details { padding: var(--space-3); }
 .admin-panel-action .btn { width: 100%; min-width: 180px; justify-content: center; }
 .admin-panel-note { margin: 0; color: var(--muted); font-size: .84rem; }
 @media (max-width: 820px) {
-  .admin-header-link { display: none; }
+  .hero-admin-link { display: none; }
   .admin-panel-cta { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) { .admin-panel-cta { padding: 20px; } .admin-panel-action .btn { min-width: 0; } }
